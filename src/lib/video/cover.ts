@@ -15,7 +15,7 @@ export const COVER_PREFIX = 'covers';
 /**
  * Longest edge kept. The poster is drawn far larger on the clip page, before
  * play, than in the roll's 72px row, so this is set by the former — but it is
- * also fetched for every row on /motion, so it stops well short of the photos'
+ * also fetched for every row on /films, so it stops well short of the photos'
  * 2560. The generated posters are 480px wide.
  */
 export const COVER_MAX_EDGE = 1280;

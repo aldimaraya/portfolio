@@ -273,7 +273,7 @@ export function StillInspector({
             </button>
           )}
           <Link
-            href={returnTo ?? `/stills?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
+            href={returnTo ?? `/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
             className="rounded border border-hairline px-3 py-2 transition hover:border-white/40"
           >
             {returnTo ? '‹ Back to the wall' : 'Open on wall ↗'}

@@ -103,7 +103,7 @@ export function videoSchema(video: {
     description: video.description || video.title,
     thumbnailUrl: video.posterImageUrl,
     uploadDate: video.createdAt.toISOString(),
-    contentUrl: absolute(`/motion/${video.id}`),
+    contentUrl: absolute(`/films/${video.id}`),
     // ISO 8601 duration, the only format Schema.org accepts. Rounded to whole
     // seconds: fractional durations are not representable in the short form.
     ...(video.durationSeconds

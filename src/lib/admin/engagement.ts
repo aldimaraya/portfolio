@@ -19,8 +19,8 @@ export type Range = (typeof RANGES)[number];
 export type Surface = 'all' | ContentKind;
 export const SURFACES: { key: Surface; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'stills', label: 'Stills' },
-  { key: 'motion', label: 'Motion' },
+  { key: 'stills', label: 'Photos' },
+  { key: 'motion', label: 'Films' },
   { key: 'journal', label: 'Journal' },
 ];
 
@@ -135,7 +135,7 @@ export type TopItem = {
   kind: ContentKind;
   id: string;
   title: string;
-  /** "Motion · Korea 2025" — the surface, and the roll for a clip. */
+  /** "Films · Korea 2025" — the surface, and the roll for a clip. */
   detail: string;
   likes: number;
   views: number;
@@ -288,11 +288,11 @@ async function loadTop(surface: Surface, sort: Ranking, start: Date): Promise<To
       if (!p) continue;
       const { avgHue, avgChroma, avgLightness } = p;
       const swatch = { avgHue, avgChroma, avgLightness };
-      items.push({ ...base, title: p.title || p.location, detail: 'Stills', image: p.imageUrl, swatch });
+      items.push({ ...base, title: p.title || p.location, detail: 'Photos', image: p.imageUrl, swatch });
     } else if (row.kind === 'motion') {
       const v = video.get(row.refId);
       if (!v) continue;
-      const detail = v.roll ? `Motion · ${v.roll.name}` : 'Motion';
+      const detail = v.roll ? `Films · ${v.roll.name}` : 'Films';
       items.push({ ...base, title: v.title, detail, image: v.posterImageUrl, swatch: null });
     } else {
       const p = post.get(row.refId);

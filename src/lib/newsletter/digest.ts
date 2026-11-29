@@ -170,7 +170,7 @@ const CLIP_THUMB_PERCENT = 36;
 function clipRows(site: string, images: string, clips: DigestClip[]): string {
   return clips
     .map((clip) => {
-      const href = escapeHtml(`${site}/motion/${encodeURIComponent(clip.id)}`);
+      const href = escapeHtml(`${site}/films/${encodeURIComponent(clip.id)}`);
       return `<tr><td style="padding:16px 0 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;"><tr>
   <td width="${CLIP_THUMB_PERCENT}%" style="padding:0 14px 0 0;vertical-align:top;"><a href="${href}"><img src="${escapeHtml(emailImageUrl(images, clip.posterImageUrl))}" alt="${escapeHtml(clip.title)}" width="${CLIP_THUMB_WIDTH}" style="display:block;width:100%;height:auto;border:0;"></a></td>
@@ -348,8 +348,8 @@ ${body}
 
 const SECTION_LABELS: Record<ContentKind, string> = {
   journal: 'Journal',
-  motion: 'Motion',
-  stills: 'Stills',
+  motion: 'Films',
+  stills: 'Photos',
 };
 
 export interface DigestLinks {
@@ -420,7 +420,7 @@ export function renderDigest(
       sections.push(sectionHeading(SECTION_LABELS.motion), clipRows(site, images, content.motion));
       text.push(SECTION_LABELS.motion.toUpperCase());
       for (const clip of content.motion) {
-        text.push(clip.title, ...(clip.description ? [clip.description] : []), `${site}/motion/${clip.id}`, '');
+        text.push(clip.title, ...(clip.description ? [clip.description] : []), `${site}/films/${clip.id}`, '');
       }
     } else if (kind === 'stills' && content.stills.length) {
       sections.push(sectionHeading(SECTION_LABELS.stills), photoGrid(site, images, content.stills));

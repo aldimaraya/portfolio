@@ -469,7 +469,7 @@ function ClipEditor(props: EditorBlockProps & { block: BlockOf<'clip'> }) {
         </>
       ) : (
         <div className="editor-empty">
-          <p>Pick a clip from Motion.</p>
+          <p>Pick a clip from Films.</p>
           {!library ? (
             <p className="editor-muted">Loading clips…</p>
           ) : library.videos.length === 0 ? (

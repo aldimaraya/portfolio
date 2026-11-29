@@ -89,7 +89,7 @@ describe('renderDigest', () => {
   it('links posts and clips to their own pages', () => {
     const { text } = renderDigest({ ...empty, journal: [post], motion: [clip] }, DEFAULT_PREFERENCES, { site, manage });
     expect(text).toContain(`${site}/journal/on-grain`);
-    expect(text).toContain(`${site}/motion/v1`);
+    expect(text).toContain(`${site}/films/v1`);
   });
 
   it('shows a limited number of thumbnails and counts the rest', () => {
@@ -103,10 +103,10 @@ describe('renderDigest', () => {
     const photos = Array.from({ length: MAX_PHOTO_THUMBNAILS + 3 }, (_, i) => photo(`p${i}`));
     const batch = photos.map((p) => p.id).join(',');
     const { html, text } = renderDigest({ ...empty, stills: photos }, DEFAULT_PREFERENCES, { site, manage });
-    expect(html).toContain(`${escapeHtml(`${site}/stills?batch=${batch}`)}"`);
-    expect(html).toContain(escapeHtml(`${site}/stills?batch=${batch}&photo=p0`));
-    expect(text).toContain(`${site}/stills?batch=${batch}`);
-    expect(html).not.toContain(`${site}/stills"`);
+    expect(html).toContain(`${escapeHtml(`${site}/photos?batch=${batch}`)}"`);
+    expect(html).toContain(escapeHtml(`${site}/photos?batch=${batch}&photo=p0`));
+    expect(text).toContain(`${site}/photos?batch=${batch}`);
+    expect(html).not.toContain(`${site}/photos"`);
   });
 
   it('serves images through the optimiser, never full size', () => {
@@ -117,7 +117,7 @@ describe('renderDigest', () => {
 
   it('names only the chosen kinds in the footer', () => {
     const { html } = renderDigest({ ...empty, journal: [post] }, { journal: true, motion: false, stills: true }, { site, manage });
-    expect(html).toContain('Journal and Stills updates');
+    expect(html).toContain('Journal and Photos updates');
   });
 });
 
@@ -157,7 +157,7 @@ describe('separate image origin', () => {
       images: site,
       manage: `${local}/newsletter`,
     });
-    expect(html).toContain(escapeHtml(`${local}/stills?batch=a&photo=a`));
+    expect(html).toContain(escapeHtml(`${local}/photos?batch=a&photo=a`));
     expect(html).toContain(escapeHtml(emailImageUrl(site, 'https://media.example.com/a.jpg')));
     expect(html).not.toContain(`${local}/_next/image`);
   });
@@ -252,7 +252,7 @@ describe('renderDigest layout', () => {
 
   it('lays sections out in the order given, journal first by default', () => {
     const order = (html: string) =>
-      ['>Journal<', '>Motion<', '>Stills<'].map((label) => html.indexOf(label)).map((at) => (at === -1 ? Infinity : at));
+      ['>Journal<', '>Films<', '>Photos<'].map((label) => html.indexOf(label)).map((at) => (at === -1 ? Infinity : at));
     const [journal, motion, stills] = order(renderDigest(content, DEFAULT_PREFERENCES, { site, manage }).html);
     expect(journal).toBeLessThan(motion);
     expect(motion).toBeLessThan(stills);

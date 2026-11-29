@@ -15,7 +15,7 @@ describe('parseBatch', () => {
 describe('batchHref', () => {
   it('round-trips through parseBatch', () => {
     const href = batchHref('https://idlabs.me', ['a', 'b']);
-    expect(href).toBe('https://idlabs.me/stills?batch=a,b');
+    expect(href).toBe('https://idlabs.me/photos?batch=a,b');
     expect(parseBatch(new URL(href).searchParams)).toEqual(['a', 'b']);
   });
 
@@ -34,8 +34,8 @@ describe('batchHref cap', () => {
   });
 
   it('falls back to the plain wall past it, still opening the photo', () => {
-    expect(batchHref('https://x', ids(MAX_BATCH_IDS + 1))).toBe('https://x/stills');
-    expect(batchHref('https://x', ids(MAX_BATCH_IDS + 1), 'p3')).toBe('https://x/stills?photo=p3');
+    expect(batchHref('https://x', ids(MAX_BATCH_IDS + 1))).toBe('https://x/photos');
+    expect(batchHref('https://x', ids(MAX_BATCH_IDS + 1), 'p3')).toBe('https://x/photos?photo=p3');
   });
 });
 

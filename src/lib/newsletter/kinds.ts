@@ -13,8 +13,8 @@ export type Preferences = Record<ContentKind, boolean>;
 
 export const KIND_LABELS: Record<ContentKind, { label: string; blurb: string }> = {
   journal: { label: 'Journal', blurb: 'New posts' },
-  motion: { label: 'Motion', blurb: 'New clips' },
-  stills: { label: 'Stills', blurb: 'New photos' },
+  motion: { label: 'Films', blurb: 'New clips' },
+  stills: { label: 'Photos', blurb: 'New photos' },
 };
 
 /** What a new subscriber starts with: everything, unticked by choice. */

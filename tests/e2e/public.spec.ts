@@ -15,18 +15,18 @@ test('the root is a home page that leads on to each surface', async ({ page }) =
 });
 
 test('the three public tabs are navigable, and back again', async ({ page }) => {
-  await page.goto('/stills');
+  await page.goto('/photos');
 
   // exact, because the wordmark link's accessible name is the site name plus the
   // tagline, and a substring match on a tab label can find that too.
-  await page.getByRole('link', { name: 'Motion', exact: true }).click();
-  await expect(page).toHaveURL(/\/motion$/);
+  await page.getByRole('link', { name: 'Films', exact: true }).click();
+  await expect(page).toHaveURL(/\/films$/);
 
   await page.getByRole('link', { name: 'Journal', exact: true }).click();
   await expect(page).toHaveURL(/\/journal$/);
 
-  await page.getByRole('link', { name: 'Stills', exact: true }).click();
-  await expect(page).toHaveURL(/\/stills$/);
+  await page.getByRole('link', { name: 'Photos', exact: true }).click();
+  await expect(page).toHaveURL(/\/photos$/);
 });
 
 test('the wordmark returns home from a sub-page', async ({ page }) => {
@@ -37,25 +37,25 @@ test('the wordmark returns home from a sub-page', async ({ page }) => {
 });
 
 test('the active tab is marked for assistive tech', async ({ page }) => {
-  await page.goto('/motion');
-  await expect(page.locator('a[aria-current="page"]')).toHaveText('Motion');
+  await page.goto('/films');
+  await expect(page.locator('a[aria-current="page"]')).toHaveText('Films');
 });
 
 test('the admin area is not linked from the public site', async ({ page }) => {
-  for (const path of ['/', '/stills', '/motion', '/journal']) {
+  for (const path of ['/', '/photos', '/films', '/journal']) {
     await page.goto(path);
     await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
   }
 });
 
 test('a clip on the roll opens its own page, and comes back', async ({ page }) => {
-  await page.goto('/motion');
+  await page.goto('/films');
 
-  const rows = page.locator('ul a[href^="/motion/"]');
+  const rows = page.locator('ul a[href^="/films/"]');
   if ((await rows.count()) === 0) test.skip(true, 'No clips on the roll');
 
   await rows.first().click();
-  await expect(page).toHaveURL(/\/motion\/[^/]+$/);
+  await expect(page).toHaveURL(/\/films\/[^/]+$/);
 
   // The clip is there and addressable. Whether it is *running* is deliberately
   // not asserted: autoplay is a request every browser is free to refuse, and
@@ -69,17 +69,17 @@ test('a clip on the roll opens its own page, and comes back', async ({ page }) =
   await expect(page.getByRole('button', { name: /^Play / })).toHaveCount(playing ? 0 : 1);
 
   await page.getByRole('link', { name: /Back to the roll/ }).click();
-  await expect(page).toHaveURL(/\/motion$/);
+  await expect(page).toHaveURL(/\/films$/);
 });
 
 test('a clip can be liked, and the like taken back', async ({ page }) => {
-  await page.goto('/motion');
+  await page.goto('/films');
 
-  const rows = page.locator('ul a[href^="/motion/"]');
+  const rows = page.locator('ul a[href^="/films/"]');
   if ((await rows.count()) === 0) test.skip(true, 'No clips on the roll');
 
   await rows.first().click();
-  await expect(page).toHaveURL(/\/motion\/[^/]+$/);
+  await expect(page).toHaveURL(/\/films\/[^/]+$/);
 
   // Disabled until the counts arrive after hydration, so this is also the check
   // that they do. A fresh browser context has no visitor cookie, so it starts
@@ -102,8 +102,25 @@ test('a clip can be liked, and the like taken back', async ({ page }) => {
 });
 
 test('an unknown clip id is a 404', async ({ page }) => {
-  const response = await page.goto('/motion/no-such-clip-exists');
+  const response = await page.goto('/films/no-such-clip-exists');
   expect(response?.status()).toBe(404);
+});
+
+// The sections were /stills and /motion until November 2026, and every newsletter
+// sent before then links there — /stills?batch=… narrows the wall to one batch,
+// so losing the query would land a reader on the whole wall instead.
+test('the old section URLs redirect permanently, query intact', async ({ request }) => {
+  const cases = [
+    ['/stills?batch=a,b&photo=p0', '/photos?batch=a%2Cb&photo=p0'],
+    ['/motion', '/films'],
+    ['/motion/some-clip', '/films/some-clip'],
+  ];
+  for (const [from, to] of cases) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(308);
+    const location = new URL(response.headers()['location'], 'http://x');
+    expect(location.pathname + location.search, from).toBe(to);
+  }
 });
 
 test('an unknown journal slug is a 404', async ({ page }) => {

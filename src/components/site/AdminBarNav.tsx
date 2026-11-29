@@ -11,8 +11,8 @@ import { setAdminState } from './useIsAdmin';
  * would matter if these ever nested; they do not, so a find is enough.
  */
 const SECTIONS = [
-  { prefix: '/stills', href: '/admin/photos', label: 'Manage photos' },
-  { prefix: '/motion', href: '/admin/videos', label: 'Manage videos' },
+  { prefix: '/photos', href: '/admin/photos', label: 'Manage photos' },
+  { prefix: '/films', href: '/admin/videos', label: 'Manage videos' },
   { prefix: '/journal', href: '/admin/posts', label: 'Manage posts' },
 ];
 

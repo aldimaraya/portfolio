@@ -14,7 +14,7 @@ const text = (value: string, marks?: unknown[]) => (marks ? { type: 'text', text
 
 describe('isSafeHref', () => {
   it('allows the web, email and the site itself', () => {
-    for (const href of ['https://example.com', 'http://example.com/a', 'mailto:a@b.c', '/stills', '#day-2']) {
+    for (const href of ['https://example.com', 'http://example.com/a', 'mailto:a@b.c', '/photos', '#day-2']) {
       expect(isSafeHref(href)).toBe(true);
     }
   });

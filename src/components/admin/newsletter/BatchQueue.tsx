@@ -261,10 +261,10 @@ export function BatchQueue({
           <h3 className="flex h-10 items-center border-b border-white/6 bg-white/[0.02] px-4 font-mono text-[10px] tracking-[0.15em] text-ash uppercase md:px-5">
             Left out · {skipped.length}
           </h3>
-          {/* Stills as tiles, then posts and clips as rows: newest-first holds within
+          {/* Photos as tiles, then posts and clips as rows: newest-first holds within
               each, and the labels say why it does not hold across them. */}
           {skipped.some((item) => item.kind === 'stills') && skipped.some((item) => item.kind !== 'stills') ? (
-            <p className="px-4 pt-3 text-xs text-ash md:px-5">Stills</p>
+            <p className="px-4 pt-3 text-xs text-ash md:px-5">Photos</p>
           ) : null}
           {skipped.some((item) => item.kind === 'stills') ? (
             <SkippedStills

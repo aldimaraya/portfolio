@@ -29,7 +29,7 @@ async function waitForAssets(page: Page) {
 }
 
 test('public pages animate in', async ({ page }) => {
-  await page.goto('/stills');
+  await page.goto('/photos');
   expect(await animationOf(page)).toMatchObject({
     name: 'page-enter',
     // Kept short deliberately — this animation is on the critical path of every
@@ -40,14 +40,14 @@ test('public pages animate in', async ({ page }) => {
 });
 
 test('the header sits outside the transition', async ({ page }) => {
-  await page.goto('/stills');
+  await page.goto('/photos');
   // Chrome that re-animates on every navigation reads as a full page reload.
   const headerInside = await page.locator('.page-enter header').count();
   expect(headerInside).toBe(0);
 });
 
 test('the animation re-runs on navigation, not just first load', async ({ page }) => {
-  await page.goto('/stills');
+  await page.goto('/photos');
   const before = await page.locator('.page-enter').first().getAttribute('class');
 
   await page.getByRole('link', { name: 'Journal', exact: true }).click();
@@ -60,7 +60,7 @@ test('the animation re-runs on navigation, not just first load', async ({ page }
 });
 
 test('it settles to no transform, leaving sticky positioning intact', async ({ page }) => {
-  await page.goto('/motion');
+  await page.goto('/films');
 
   const transform = await page
     .locator('.page-enter')
@@ -85,7 +85,7 @@ test('it settles to no transform, leaving sticky positioning intact', async ({ p
  */
 async function openScrollableRoll(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 900, height: 400 });
-  await page.goto('/motion');
+  await page.goto('/films');
 
   if ((await page.locator('.spool-head').count()) === 0) test.skip(true, 'No clips on the roll');
 
@@ -141,7 +141,7 @@ test('the roll scrolls the page itself, and does not drive it', async ({ page })
   // instead of the page — which is what read as broken on a phone.
   await openScrollableRoll(page);
 
-  const rows = page.locator('ul a[href^="/motion/"]');
+  const rows = page.locator('ul a[href^="/films/"]');
   const before = await rows.first().boundingBox();
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(300);
@@ -155,7 +155,7 @@ test('the roll scrolls the page itself, and does not drive it', async ({ page })
 
 test.describe('the stills wall', () => {
   test('staggers each frame in, capped so the wall never crawls', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     const items = page.locator('.stagger-in');
     const count = await items.count();
@@ -176,7 +176,7 @@ test.describe('the stills wall', () => {
   });
 
   test('every frame settles to no transform', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
     const items = page.locator('.stagger-in');
     if ((await items.count()) === 0) test.skip(true, 'No photos on the wall');
     await waitForAssets(page);
@@ -192,7 +192,7 @@ test.describe('the stills wall', () => {
 test.describe('scroll reveal', () => {
   test('holds back frames below the fold, and releases them on scroll', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     // The hold is applied by an effect, so it does not exist at first paint —
     // counting immediately after goto reads zero and skips the whole test.
@@ -213,7 +213,7 @@ test.describe('scroll reveal', () => {
 
   test('a revealed frame ends up fully visible', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     const items = page.locator('.stagger-in');
     if ((await items.count()) < 2) test.skip(true, 'Not enough photos');
@@ -230,7 +230,7 @@ test.describe('scroll reveal', () => {
 test.describe('filtering the wall', () => {
   test('surviving frames slide to their new places', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 1000 });
-    await page.goto('/stills');
+    await page.goto('/photos');
     await page.waitForTimeout(800);
 
     const chips = page.locator('[aria-pressed]');
@@ -267,7 +267,7 @@ test.describe('filtering the wall', () => {
 
 test.describe('the lightbox', () => {
   test('scales in when opened', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
     const first = page.locator('.stagger-in button, .stagger-in').first();
     if ((await first.count()) === 0) test.skip(true, 'No photos on the wall');
 
@@ -280,7 +280,7 @@ test.describe('the lightbox', () => {
   });
 
   test('plays its exit before unmounting rather than vanishing', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
     const first = page.locator('.stagger-in').first();
     if ((await first.count()) === 0) test.skip(true, 'No photos on the wall');
 
@@ -302,7 +302,7 @@ test.describe('the lightbox', () => {
   });
 
   test('closing restores scrolling behind it', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
     const first = page.locator('.stagger-in').first();
     if ((await first.count()) === 0) test.skip(true, 'No photos on the wall');
 
@@ -317,7 +317,7 @@ test.describe('the lightbox', () => {
 
 test.describe('the film strip', () => {
   test('staggers its frames like the wall', async ({ page }) => {
-    await page.goto('/motion');
+    await page.goto('/films');
 
     const frames = page.locator('.stagger-in');
     const count = await frames.count();
@@ -334,10 +334,10 @@ test.describe('the film strip', () => {
 
 test.describe('the tab underline', () => {
   test('sits under the active tab', async ({ page }) => {
-    await page.goto('/motion');
+    await page.goto('/films');
 
     const bar = page.getByTestId('tab-underline');
-    const tab = page.getByRole('link', { name: 'Motion', exact: true });
+    const tab = page.getByRole('link', { name: 'Films', exact: true });
     const barBox = await bar.boundingBox();
     const tabBox = await tab.boundingBox();
 
@@ -346,7 +346,7 @@ test.describe('the tab underline', () => {
   });
 
   test('slides to the next tab rather than jumping', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     // Sampled every frame from inside the page rather than polled from the test:
     // a fixed delay races the dev server's navigation, and arriving late looks
@@ -384,7 +384,7 @@ test.describe('the tab underline', () => {
   });
 
   test('there is exactly one underline, not one per tab', async ({ page }) => {
-    await page.goto('/stills');
+    await page.goto('/photos');
     await expect(page.getByTestId('tab-underline')).toHaveCount(1);
   });
 });
@@ -396,7 +396,7 @@ test.describe('reduced motion', () => {
   // against the ordinary animation.
   test('drops the drift but keeps a short dissolve', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/stills');
+    await page.goto('/photos');
     expect(await animationOf(page)).toMatchObject({
       name: 'page-fade',
       duration: '0.12s',
@@ -405,7 +405,7 @@ test.describe('reduced motion', () => {
 
   test('flattens the wall stagger', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     const items = page.locator('.stagger-in');
     if ((await items.count()) === 0) test.skip(true, 'No photos on the wall');
@@ -420,7 +420,7 @@ test.describe('reduced motion', () => {
   test('never hides a frame behind the scroll', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1280, height: 600 });
-    await page.goto('/stills');
+    await page.goto('/photos');
     await page.waitForTimeout(300);
 
     // Withholding content until it is scrolled to is motion in its own right,
@@ -430,7 +430,7 @@ test.describe('reduced motion', () => {
 
   test('drops the underline slide and the row shift', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     const barTransition = await page
       .getByTestId('tab-underline')
@@ -457,7 +457,7 @@ test.describe('reduced motion', () => {
     // The strip only mounts once a preview is asked for, and never under this
     // preference — so it is fetched first, and the preference turned on after,
     // as it would be by someone changing it mid-visit.
-    await page.goto('/motion');
+    await page.goto('/films');
     const row = page.locator('.sprite-window').first();
     if ((await row.count()) === 0) test.skip(true, 'No clips to preview');
     await row.hover();
@@ -469,7 +469,7 @@ test.describe('reduced motion', () => {
 
   test('never fetches a sprite sheet it would not play', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/motion');
+    await page.goto('/films');
     const row = page.locator('.sprite-window').first();
     if ((await row.count()) === 0) test.skip(true, 'No clips to preview');
     await row.hover();

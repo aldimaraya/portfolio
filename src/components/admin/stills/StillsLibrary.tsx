@@ -153,14 +153,14 @@ export function StillsLibrary({
     <div ref={shell} className="lg:flex" style={{ '--inspector-w': `${inspectorWidth}px` } as React.CSSProperties}>
       <div className="min-w-0 flex-1">
         <AdminPage
-          title="Stills"
+          title="Photos"
           count={photos.length}
           bleed
           actions={
             <>
               <label className="flex h-9 min-w-0 flex-[1_1_220px] items-center gap-2 rounded-lg border border-hairline bg-film px-3 text-ash md:max-w-90">
                 <Icon name="search" size={15} />
-                <span className="sr-only">Search stills</span>
+                <span className="sr-only">Search photos</span>
                 <input
                   ref={search}
                   type="search"

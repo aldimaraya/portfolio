@@ -13,7 +13,7 @@ describe('editPhotoHref', () => {
     const url = new URL(href, 'https://site.invalid');
     expect(url.pathname).toBe('/admin/photos');
     expect(url.searchParams.get('photo')).toBe('abc');
-    expect(returnOf(href)).toBe('/stills?photo=abc');
+    expect(returnOf(href)).toBe('/photos?photo=abc');
   });
 
   it('keeps the filters and sort the wall was showing', () => {

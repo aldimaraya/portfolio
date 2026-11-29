@@ -25,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { id: true, createdAt: true },
       orderBy: { sortOrder: 'asc' },
     }),
-    // The wall has no per-photo page, so /stills only needs the date of its
+    // The wall has no per-photo page, so /photos only needs the date of its
     // newest photo to carry a meaningful lastModified.
     db.photo.findFirst({
       where: { draft: false },
@@ -42,13 +42,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: base, changeFrequency: 'monthly', priority: 1 },
     {
-      url: `${base}/stills`,
+      url: `${base}/photos`,
       lastModified: lastPhoto?.createdAt,
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      url: `${base}/motion`,
+      url: `${base}/films`,
       lastModified: newestVideo,
       changeFrequency: 'weekly',
       priority: 0.9,
@@ -60,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     ...videos.map((video) => ({
-      url: `${base}/motion/${video.id}`,
+      url: `${base}/films/${video.id}`,
       lastModified: video.createdAt,
       changeFrequency: 'yearly' as const,
       priority: 0.7,

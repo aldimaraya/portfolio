@@ -149,7 +149,7 @@ export function useGateHold(active: boolean) {
 
 /**
  * The enclosing gate's loader, wherever the caller puts it — over the strip on
- * the home page, over the first roll on /motion. Overlaid rather than in flow:
+ * the home page, over the first roll on /films. Overlaid rather than in flow:
  * the content beneath is already laid out, only held at opacity 0. The caller
  * provides the positioned ancestor.
  */

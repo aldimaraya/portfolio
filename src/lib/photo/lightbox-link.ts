@@ -4,7 +4,7 @@ import { queryString } from '@/lib/filters/parse';
  * The round trip from the lightbox to a photo's admin form and back.
  *
  * The lightbox is component state, not a route, so nothing about it survives a
- * navigation away from /stills. What survives is the URL: the edit link carries
+ * navigation away from /photos. What survives is the URL: the edit link carries
  * the wall's own query string — filters, sort, seed — plus the photo that was
  * open, and the wall reopens that photo when it arrives back.
  */
@@ -16,14 +16,14 @@ export const OPEN_PHOTO_PARAM = 'photo';
 export const RETURN_PARAM = 'return';
 
 /**
- * The photo open in the admin Stills library, with a way back to this exact
+ * The photo open in the admin Photos library, with a way back to this exact
  * wall with the photo open. `search` is the wall's current query string, with
  * or without `?`.
  */
 export function editPhotoHref(id: string, search: string): string {
   const params = new URLSearchParams(search);
   params.set(OPEN_PHOTO_PARAM, id);
-  const back = `/stills?${params.toString()}`;
+  const back = `/photos?${params.toString()}`;
   return `/admin/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(id)}&${RETURN_PARAM}=${encodeURIComponent(back)}`;
 }
 

@@ -146,7 +146,7 @@ export function Header({ links }: { links: readonly SiteLink[] }) {
         {/* Outside the nav on purpose: it is not a place, so it takes no part in
             the underline, and it is outlined rather than tabbed so it does not
             read as a fourth section competing with the work. The footer link
-            alone went unseen — it sits below the entire wall on /stills. */}
+            alone went unseen — it sits below the entire wall on /photos. */}
         <Link
           href="/newsletter"
           aria-current={pathname === '/newsletter' ? 'page' : undefined}

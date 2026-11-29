@@ -50,7 +50,7 @@ export default function OpengraphImage() {
             color: GOLD,
           }}
         >
-          Stills · Motion · Journal
+          Photos · Films · Journal
         </div>
         <div
           style={{

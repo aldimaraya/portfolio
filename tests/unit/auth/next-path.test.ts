@@ -44,6 +44,6 @@ describe('safeNextPath', () => {
   it('falls back to the caller’s own default when given one', () => {
     expect(safeNextPath(undefined, '/admin/photos')).toBe('/admin/photos');
     expect(safeNextPath('//evil.example', '/admin/photos')).toBe('/admin/photos');
-    expect(safeNextPath('/stills?photo=abc', '/admin/photos')).toBe('/stills?photo=abc');
+    expect(safeNextPath('/photos?photo=abc', '/admin/photos')).toBe('/photos?photo=abc');
   });
 });

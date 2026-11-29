@@ -42,7 +42,7 @@ export default async function AdminVideosPage({ searchParams }: { searchParams: 
 
   // Rows older than rolls, until scripts/backfill-rolls.mjs files them or they
   // are dragged onto one. Listed first and on their own rather than under the
-  // first roll, where /motion shows them: here the point is to notice them.
+  // first roll, where /films shows them: here the point is to notice them.
   const unfiled = videos.filter((video) => !video.rollId);
   const groups: ClipGroup[] = [
     ...(unfiled.length ? [{ rollId: null, name: 'Not on a roll', description: '', clips: unfiled.map(toClip) }] : []),

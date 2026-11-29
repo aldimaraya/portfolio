@@ -7,7 +7,7 @@ import { OPEN_PHOTO_PARAM } from './lightbox-link';
  * on the whole library with the new ones scattered through it by colour.
  *
  * The set travels as the photo ids themselves, not as a Dispatch id to look up.
- * /stills is static and filters on the client (StillsGallery), so a lookup
+ * /photos is static and filters on the client (StillsGallery), so a lookup
  * would mean a fetch after hydration and a wall drawn in full and then cut
  * down; ids filter the array the page already holds. It also needs nothing from
  * the database at render time, so the admin's preview — rendered before any
@@ -48,7 +48,7 @@ export function batchHref(site: string, ids: string[], open?: string): string {
       ? [`${BATCH_PARAM}=${ids.map(encodeURIComponent).join(',')}`]
       : [];
   if (open) params.push(`${OPEN_PHOTO_PARAM}=${encodeURIComponent(open)}`);
-  return params.length ? `${site}/stills?${params.join('&')}` : `${site}/stills`;
+  return params.length ? `${site}/photos?${params.join('&')}` : `${site}/photos`;
 }
 
 /** The query string with the batch dropped, `?` included when anything is left. */

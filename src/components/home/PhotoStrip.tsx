@@ -32,7 +32,7 @@ const CAPTION_ALLOWANCE = 58;
 
 /**
  * A fresh deal of stills on every load, as justified rows of the wall's own
- * polaroids — the same packing as /stills, cut off after the first row (two on a
+ * polaroids — the same packing as /photos, cut off after the first row (two on a
  * phone). Shuffled before packing rather than after, so the rows are justified
  * around the photos actually shown. Rows rather
  * than a fixed count: a row is complete at every width, where a fixed count
@@ -129,7 +129,7 @@ function StripFrame({
   const onSettled = useGatedAsset();
   return (
     <Link
-      href={`/stills?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
+      href={`/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
       className="stagger-in block"
       style={{ '--stagger': `${index * 45}ms` } as React.CSSProperties}
     >

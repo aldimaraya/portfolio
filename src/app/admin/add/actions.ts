@@ -6,7 +6,7 @@ import { db } from '@/lib/db';
 import { isAuthenticated } from '@/lib/auth/guard';
 import { attempt } from '@/lib/actions/errors';
 import { announce } from '@/lib/newsletter/queue';
-import { MOTION_LAYOUT } from '@/lib/revalidate';
+import { FILMS_LAYOUT } from '@/lib/revalidate';
 import { pruneUnusedTags, tagConnections } from '@/lib/tags';
 import { deleteObjectsByUrl } from '@/lib/storage/r2';
 import { inputValueToTakenAt } from '@/lib/photo/date';
@@ -144,7 +144,7 @@ export async function saveDraftStill(id: string, fields: StillFields): Promise<R
 
     const row = await db.photo.findUnique({ where: { id }, select: { draft: true } });
     if (!row) return { error: 'That photo no longer exists' };
-    if (!row.draft) return { error: 'Already published — edit it in Stills' };
+    if (!row.draft) return { error: 'Already published — edit it in Photos' };
 
     const connections = await tagConnections(parsed.data.tags);
     // One transaction, as in savePhotoDetails: a tag delete that lands without its
@@ -166,7 +166,7 @@ export async function saveDraftClip(id: string, fields: ClipFields): Promise<Res
 
     const row = await db.video.findUnique({ where: { id }, select: { draft: true } });
     if (!row) return { error: 'That clip no longer exists' };
-    if (!row.draft) return { error: 'Already published — edit it in Motion' };
+    if (!row.draft) return { error: 'Already published — edit it in Films' };
     if (parsed.data.rollId) {
       const roll = await db.roll.findUnique({ where: { id: parsed.data.rollId }, select: { id: true } });
       if (!roll) return { error: 'That roll no longer exists — pick another' };
@@ -274,8 +274,8 @@ export async function publishDrafts(input: z.infer<typeof publishSchema>): Promi
     const published = [...liveStills, ...liveClips.map((clip) => clip.id)];
     if (published.length) {
       revalidatePath('/admin', 'layout');
-      revalidatePath('/stills');
-      revalidatePath(MOTION_LAYOUT, 'layout');
+      revalidatePath('/photos');
+      revalidatePath(FILMS_LAYOUT, 'layout');
       revalidatePath('/');
     }
     return { published, refused };
@@ -294,7 +294,7 @@ export async function discardDraft(kind: 'still' | 'clip', id: string): Promise<
     if (kind === 'still') {
       const row = await db.photo.findUnique({ where: { id }, select: { draft: true, imageUrl: true } });
       if (!row) return {};
-      if (!row.draft) return { error: 'Already published — delete it from Stills' };
+      if (!row.draft) return { error: 'Already published — delete it from Photos' };
       await db.photo.delete({ where: { id } });
       objects = [row.imageUrl];
     } else {
@@ -303,7 +303,7 @@ export async function discardDraft(kind: 'still' | 'clip', id: string): Promise<
         select: { draft: true, videoUrl: true, posterImageUrl: true, spriteUrl: true },
       });
       if (!row) return {};
-      if (!row.draft) return { error: 'Already published — delete it from Motion' };
+      if (!row.draft) return { error: 'Already published — delete it from Films' };
       await db.video.delete({ where: { id } });
       objects = [row.videoUrl, row.posterImageUrl, row.spriteUrl];
     }

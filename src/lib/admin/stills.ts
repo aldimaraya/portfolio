@@ -1,7 +1,7 @@
 import { sortPhotosForWall, type SortablePhoto } from '@/lib/color/sort';
 
 /**
- * The admin Stills library's filters and orders. Kept apart from the public
+ * The admin Photos library's filters and orders. Kept apart from the public
  * wall's (lib/filters) because they answer a different question: not "show me
  * Seoul at night" but "what still needs fixing".
  */

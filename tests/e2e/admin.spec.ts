@@ -112,7 +112,7 @@ test.describe('signed in', () => {
   // this follows the link out and the return path back without writing a row.
   test('editing from the lightbox finds its way back to the open photo', async ({ page }) => {
     await signIn(page);
-    await page.goto('/stills');
+    await page.goto('/photos');
 
     await page.getByRole('button', { name: /full screen$/ }).first().click();
     const dialog = page.getByRole('dialog');
@@ -122,7 +122,7 @@ test.describe('signed in', () => {
     await dialog.getByRole('link', { name: 'Edit photo' }).click();
     await page.waitForURL('**/admin/photos/*?return=*', { timeout: 60_000 });
     const back = new URL(page.url()).searchParams.get('return');
-    expect(back).toMatch(/^\/stills\?photo=/);
+    expect(back).toMatch(/^\/photos\?photo=/);
 
     await page.goto(back!);
     await expect(page.getByRole('dialog')).toHaveAttribute('aria-label', title!);
@@ -135,10 +135,10 @@ test.describe('signed in', () => {
   // to come back to.
   test('editing from a clip page finds its way back to the clip', async ({ page }) => {
     await signIn(page);
-    await page.goto('/motion');
+    await page.goto('/films');
 
-    await page.locator('ul a[href^="/motion/"]').first().click();
-    await page.waitForURL(/\/motion\/[^/]+$/);
+    await page.locator('ul a[href^="/films/"]').first().click();
+    await page.waitForURL(/\/films\/[^/]+$/);
     const clipPath = new URL(page.url()).pathname;
 
     await page.getByRole('link', { name: 'Edit clip' }).click();

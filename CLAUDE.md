@@ -36,8 +36,11 @@ single-admin session · Zod 4 · Vitest + Playwright · Vercel.
 
 ## Architecture
 
-Three public surfaces under `src/app/(site)`: **stills** (colour-sorted photo wall), **motion** (a list of
-clips, each with its own page at `/motion/[id]`), **journal** (posts built from blocks in a visual editor — `lib/post/`). One password-protected `src/app/admin` area manages all of it.
+Three public surfaces under `src/app/(site)`: **photos** (`/photos`, colour-sorted photo wall), **films** (`/films`, a list of
+clips, each with its own page at `/films/[id]`), **journal** (posts built from blocks in a visual editor — `lib/post/`). One password-protected `src/app/admin` area manages all of it.
+The first two were `/stills` and `/motion` and still are internally — `ContentKind`, `components/stills`,
+`components/motion`, `lib/admin/{stills,motion}` — because some of those are stored values; `next.config.ts`
+redirects the old URLs, which sent newsletters link to. Use the new names in anything a visitor or the admin reads.
 Shared domain logic lives in `src/lib/<concern>/`, and every pure module there has a mirrored suite in
 `tests/unit/<concern>/`.
 
@@ -105,9 +108,9 @@ Load-bearing constraints — these are why the code is shaped this way:
   helpers with queries does not demand a live `DATABASE_URL` (unit tests rely on this) — never replace it
   with a top-level `new PrismaClient()`.
 - **`revalidatePath(path, 'layout')` takes the route, not the URL.** The public pages sit in the `(site)`
-  group, and Next tags a page's layouts by route — `/(site)/motion/layout` — so `revalidatePath('/motion',
-  'layout')` matches nothing and fails silently; /motion updated only on deploys for months because of it.
-  Use `MOTION_LAYOUT` / `JOURNAL_LAYOUT` from `lib/revalidate.ts`. A plain `revalidatePath('/stills')`
+  group, and Next tags a page's layouts by route — `/(site)/films/layout` — so `revalidatePath('/films',
+  'layout')` matches nothing and fails silently; /films (then /motion) updated only on deploys for months because of it.
+  Use `FILMS_LAYOUT` / `JOURNAL_LAYOUT` from `lib/revalidate.ts`. A plain `revalidatePath('/photos')`
   matches the pathname tag and is fine.
 - **Never `window.history.replaceState` the query string on a page whose server actions revalidate.** Next
   adopts the URL but keeps the page tree keyed by the old query, so the next revalidating action re-renders a

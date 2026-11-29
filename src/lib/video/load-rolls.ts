@@ -1,7 +1,7 @@
 import { db } from '@/lib/db';
 
 /**
- * The orderings /motion and /motion/[id] both read by. Shared rather than
+ * The orderings /films and /films/[id] both read by. Shared rather than
  * written out twice because the two pages' numbering has to agree — see
  * groupIntoRolls. createdAt breaks ties, so two rows left on the same sortOrder
  * (a failed reorder, a hand edit) still come out the same way on both pages.

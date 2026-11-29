@@ -13,8 +13,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Content',
     items: [
-      { href: '/admin/photos', label: 'Stills', icon: 'stills' },
-      { href: '/admin/videos', label: 'Motion', icon: 'motion' },
+      { href: '/admin/photos', label: 'Photos', icon: 'stills' },
+      { href: '/admin/videos', label: 'Films', icon: 'motion' },
       { href: '/admin/posts', label: 'Journal', icon: 'journal' },
     ],
   },

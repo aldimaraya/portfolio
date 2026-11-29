@@ -1,7 +1,7 @@
 import type { Slot } from '@/lib/video/board';
 
 /**
- * The admin Motion board's pure half: what a search matches, and where ⌥↑/⌥↓
+ * The admin Films board's pure half: what a search matches, and where ⌥↑/⌥↓
  * sends a clip. The drag itself is lib/video/board.ts.
  */
 

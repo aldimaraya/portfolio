@@ -34,7 +34,7 @@ export const HOME_INTRO =
   'photos I took along the way, and the occasional film.';
 
 export const NAV_TABS = [
-  { href: '/stills', label: 'Stills' },
-  { href: '/motion', label: 'Motion' },
+  { href: '/photos', label: 'Photos' },
+  { href: '/films', label: 'Films' },
   { href: '/journal', label: 'Journal' },
 ] as const;
