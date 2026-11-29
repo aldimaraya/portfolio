@@ -131,6 +131,8 @@ interface AddQueue {
   retouched: (key: string, image: { imageUrl: string; width: number; height: number }) => void;
   publish: () => Promise<{ published: number; refused: number } | { error: string }>;
   publishing: boolean;
+  /** A location was filled from GPS in this tab, so the OpenStreetMap credit is owed. */
+  lookedUp: boolean;
 }
 
 const Context = createContext<AddQueue | null>(null);
@@ -251,6 +253,7 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
   const current = (key: string) => itemsRef.current.find((item) => item.key === key);
   /** Location lookups by rounded point, so a batch from one street asks once. */
   const places = useRef(new Map<string, Promise<string | null>>());
+  const [lookedUp, setLookedUp] = useState(false);
   const alive = (key: string) => Boolean(current(key));
 
   const objectUrl = useCallback((key: string, blob: Blob) => {
@@ -388,7 +391,8 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
       });
     }
     void lookup.then((location) => {
-      if (!location) return;
+      if (!location || !alive(key)) return;
+      setLookedUp(true);
       patch(key, (item) =>
         item.kind === 'still' && !item.fields.location.trim()
           ? ({ fields: { ...item.fields, location } } as Partial<QueueItem>)
@@ -1096,6 +1100,7 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
     retouched,
     publish,
     publishing,
+    lookedUp,
   };
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
