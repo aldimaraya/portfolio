@@ -160,7 +160,7 @@ export function StillsLibrary({
             <>
               <label className="flex h-9 min-w-0 flex-[1_1_220px] items-center gap-2 rounded-lg border border-hairline bg-film px-3 text-ash md:max-w-90">
                 <Icon name="search" size={15} />
-                <span className="sr-only">Search stills</span>
+                <span className="sr-only">Search photos</span>
                 <input
                   ref={search}
                   type="search"

@@ -71,7 +71,7 @@ Wrong output, wrong order, or a dead end for the person using it.
 | ~~22~~ | ~~4.1~~ | **FIXED** alongside #5. The stills query now orders by `createdAt desc`, so `sortPhotosForWall` — which is stable — has a deterministic input and photos that tie on hue keep their relative order between renders. | `app/(site)/stills/page.tsx` |
 | 23 | 4.3 | The lightbox declares `role="dialog"` and `aria-modal` but never moves focus into itself, traps nothing, and restores nothing — Tab walks the wall behind the overlay while the visitor sees only the photo. | `components/stills/Lightbox.tsx:300` |
 | 24 | 3.4 | **Half fixed.** `capturedAt` now has a column — `Photo.takenAt`, prefilled from EXIF at upload — so capture date is no longer lost. `coordinates` is still parsed and never consumed, and remains the obvious prefill for `location`, a required field typed by hand on every upload. | `lib/photo/exif.ts:96` |
-| 25 | N6 | **Every dynamic page runs its query twice, because `generateMetadata` and the page body each load independently and neither is wrapped in React's `cache()`.** The journal post is fixed — its loader is in `cache()` now that it also resolves the post's media. On a clip page it is worse: `loadClip` reads the *entire* video table — it has to, since a clip's frame code and pager are positions in an ordering — so every render is two full table scans, and `generateStaticParams` multiplies that across every clip at build time, making the build O(clips²). One `cache()` import around both loaders halves it; a `sortOrder`-window query would fix the scan itself. | `app/(site)/motion/[id]/page.tsx:28` |
+| 25 | N6 | **Every dynamic page runs its query twice, because `generateMetadata` and the page body each load independently and neither is wrapped in React's `cache()`.** The journal post is fixed — its loader is in `cache()` now that it also resolves the post's media. On a clip page it is worse: `loadClip` reads the *entire* video table — it has to, since a clip's frame code and pager are positions in an ordering — so every render is two full table scans, and `generateStaticParams` multiplies that across every clip at build time, making the build O(clips²). One `cache()` import around both loaders halves it; a `sortOrder`-window query would fix the scan itself. | `app/(site)/films/[id]/page.tsx:28` |
 | 26 | 3.6 | Every keystroke in a trim input re-runs `prepareUpload`: a full-resolution crop plus a WebP encode of a 2560px image, on the main thread, undebounced. A three-digit inset queues three full encodes. | `components/admin/PhotoForm.tsx:138` |
 | ~~27~~ | ~~2.4~~ | **FIXED.** `postJson` reads the route's `{ error }` body and throws that, falling back to the status only when there is no JSON to read — a gateway's HTML 502 has no message to surface. Failures now carry the status on an `UploadHttpError`, which is what lets 2.1 tell a retryable failure from a permanent one, so this landed first. | `lib/storage/upload-client.ts` |
 | 28 | 2.3 | Part size is pinned at the 5 MiB minimum with one `POST /api/upload/part-url` per part, so a 1 GB video costs 200 sequential serverless round-trips. Scale part size with file size and sign all part URLs in the `create` response. | `lib/storage/upload-client.ts:70` |
@@ -127,7 +127,7 @@ so it errs towards leaving a hair of frame. Re-cropping always works from the
 decoded original, so nudging an inset does not compound WebP loss. EXIF is read
 before the canvas round-trip, and prefill never overwrites a typed value.
 
-**4. Stills wall** (`app/(site)/stills`, `lib/color/sort.ts`,
+**4. Photos wall** (`app/(site)/photos`, `lib/color/sort.ts`,
 `lib/photo/justify.ts`, `components/stills/*`) — FLIP re-flow and entry stagger
 both honour `prefers-reduced-motion`, and the reveal observer is skipped entirely
 under it (hiding content until scrolled to is itself motion — the right call).
@@ -138,7 +138,7 @@ implemented exactly as documented; facets come from values actually present; the
 options query deliberately ignores active filters so chips do not vanish under
 the cursor; tag facets exclude video-only tags.
 
-**6. Motion** (`lib/video/*`, `app/(site)/motion`, `components/motion/*`) — seeks
+**6. Films** (`lib/video/*`, `app/(site)/films`, `components/motion/*`) — seeks
 are sequential for a documented reason (one playhead per `<video>`); the object
 URL and decoder are released in a `finally`; canvas width is reasoned against the
 browser limit; the sampling-window rationale is well argued and correctly clamped

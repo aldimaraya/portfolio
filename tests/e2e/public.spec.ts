@@ -106,6 +106,23 @@ test('an unknown clip id is a 404', async ({ page }) => {
   expect(response?.status()).toBe(404);
 });
 
+// The sections were /stills and /motion until November 2026, and every newsletter
+// sent before then links there — /stills?batch=… narrows the wall to one batch,
+// so losing the query would land a reader on the whole wall instead.
+test('the old section URLs redirect permanently, query intact', async ({ request }) => {
+  const cases = [
+    ['/stills?batch=a,b&photo=p0', '/photos?batch=a%2Cb&photo=p0'],
+    ['/motion', '/films'],
+    ['/motion/some-clip', '/films/some-clip'],
+  ];
+  for (const [from, to] of cases) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(308);
+    const location = new URL(response.headers()['location'], 'http://x');
+    expect(location.pathname + location.search, from).toBe(to);
+  }
+});
+
 test('an unknown journal slug is a 404', async ({ page }) => {
   const response = await page.goto('/journal/no-such-post-exists');
   expect(response?.status()).toBe(404);
