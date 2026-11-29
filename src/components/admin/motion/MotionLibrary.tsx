@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { deleteRoll, reorderRolls, reorderVideos, saveRoll } from '@/app/admin/videos/actions';
 import { matchesClip, nudgeTarget } from '@/lib/admin/motion';
@@ -12,6 +12,7 @@ import { AdminPage } from '../shell/AdminPage';
 import { Icon } from '../shell/Icon';
 import { InspectorDrawer } from '../stills/InspectorDrawer';
 import { INSPECTOR_DEFAULT, InspectorResizer, clampInspector } from '../stills/InspectorResizer';
+import { useQuerySync } from '../useQuerySync';
 import { useStoredPreference } from '../useStoredPreference';
 import { ClipInspector } from './ClipInspector';
 
@@ -74,7 +75,6 @@ export function MotionLibrary({
   /** The clip page the public Edit link came from; offered as the way back. */
   returnTo: string | null;
 }) {
-  const pathname = usePathname();
   const router = useRouter();
   const [lists, setLists] = useState(groups);
   const [dragging, setDragging] = useState<Slot | null>(null);
@@ -86,6 +86,8 @@ export function MotionLibrary({
   // What the drawer shows: the selection, held on through the close animation so
   // the panel slides away with its clip instead of emptying first.
   const [shownId, setShownId] = useState(initial.clip);
+  // Held for the same reason as Stills' openedId: `initial` follows the URL.
+  const [openedId] = useState(initial.clip);
   if (selectedId && selectedId !== shownId) setShownId(selectedId);
   const search = useRef<HTMLInputElement>(null);
   const [inspectorPref, setInspectorPref] = useStoredPreference('admin.motion.inspector', String(INSPECTOR_DEFAULT));
@@ -253,15 +255,8 @@ export function MotionLibrary({
     return '';
   }
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const set = (key: string, value: string | null) => (value ? params.set(key, value) : params.delete(key));
-    set('q', query.trim() || null);
-    set(CLIP_PARAM, selectedId);
-    const next = params.toString();
-    // The hash is kept: it is what opens the new-roll form.
-    window.history.replaceState(null, '', (next ? `${pathname}?${next}` : pathname) + window.location.hash);
-  }, [pathname, query, selectedId]);
+  // The hash is kept: it is what opens the new-roll form.
+  useQuerySync({ q: query.trim() || null, [CLIP_PARAM]: selectedId });
 
   // Effect events, so the listener is attached once yet always acts on the
   // current board.
@@ -460,7 +455,7 @@ export function MotionLibrary({
             rolls={rolls}
             tagOptions={tagOptions}
             // Only for the clip the public page sent; another one has its own page.
-            returnTo={shownId === initial.clip ? returnTo : null}
+            returnTo={shownId === openedId ? returnTo : null}
             canNudge={{ up: nudgeFor(-1) !== null, down: nudgeFor(1) !== null }}
             onNudge={nudge}
             onStep={step}

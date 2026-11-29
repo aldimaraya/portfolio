@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FIELD } from "./fields";
+import { replaceUrl } from "./useQuerySync";
 
 type Draft = { name: string; description: string };
 
@@ -132,6 +134,7 @@ export function NewRoll({
   onAdd: (draft: Draft) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(startOpen);
+  const router = useRouter();
 
   useEffect(() => {
     function onHash() {
@@ -145,11 +148,10 @@ export function NewRoll({
   function close() {
     setOpen(false);
     // Dropped, or following the same link again would change nothing and so
-    // never reopen the form.
-    if (window.location.hash) {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, "", pathname + search);
-    }
+    // never reopen the form. Through the router, like the board's query
+    // (useQuerySync): queued behind any replace still in flight rather than
+    // overwritten by it when that one lands, and building on its query.
+    replaceUrl(router, (current) => current.pathname + current.search);
   }
 
   return (

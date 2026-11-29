@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { placeholderColor } from '@/lib/color/analyze';
 import {
@@ -18,6 +17,7 @@ import {
 import type { PhotoSettings } from '@/lib/photo/settings';
 import { AdminPage } from '../shell/AdminPage';
 import { Icon } from '../shell/Icon';
+import { useQuerySync } from '../useQuerySync';
 import { useStoredPreference } from '../useStoredPreference';
 import { InspectorDrawer } from './InspectorDrawer';
 import { INSPECTOR_DEFAULT, InspectorResizer, clampInspector } from './InspectorResizer';
@@ -71,7 +71,6 @@ export function StillsLibrary({
   /** Where the public wall's Edit link came from; offered as the way back. */
   returnTo: string | null;
 }) {
-  const pathname = usePathname();
   const [filter, setFilter] = useState(initial.filter);
   const [order, setOrder] = useState(initial.order);
   const [query, setQuery] = useState(initial.query);
@@ -79,6 +78,9 @@ export function StillsLibrary({
   // What the drawer shows: the selection, held on through the close animation so
   // the panel slides away with its photo instead of emptying first.
   const [shownId, setShownId] = useState(initial.photo);
+  // The photo the page was opened on. Held, because `initial` is re-rendered
+  // from the query string each time useQuerySync moves it.
+  const [openedId] = useState(initial.photo);
   if (selectedId && selectedId !== shownId) setShownId(selectedId);
   // Fixed for the life of the page, so "this week" does not shift under a render.
   const [now] = useState(() => Date.now());
@@ -114,16 +116,12 @@ export function StillsLibrary({
     if (next >= 0 && next < visible.length) setSelectedId(visible[next].id);
   }
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const set = (key: string, value: string | null) => (value ? params.set(key, value) : params.delete(key));
-    set('filter', filter === 'all' ? null : filter);
-    set('order', order === DEFAULT_ORDER ? null : order);
-    set('q', query.trim() || null);
-    set('photo', selectedId);
-    const next = params.toString();
-    window.history.replaceState(null, '', next ? `${pathname}?${next}` : pathname);
-  }, [pathname, filter, order, query, selectedId]);
+  useQuerySync({
+    filter: filter === 'all' ? null : filter,
+    order: order === DEFAULT_ORDER ? null : order,
+    q: query.trim() || null,
+    photo: selectedId,
+  });
 
   // An effect event, so the listener is attached once yet always steps through
   // the current visible set.
@@ -284,7 +282,7 @@ export function StillsLibrary({
             wallIndex={wall.findIndex((photo) => photo.id === shown.id)}
             position={shownIndex === -1 ? null : { index: shownIndex, total: visible.length }}
             // Only for the photo the wall sent; another one has its own wall link.
-            returnTo={shown.id === initial.photo ? returnTo : null}
+            returnTo={shown.id === openedId ? returnTo : null}
             tagOptions={tagOptions}
             locationOptions={locationOptions}
             onStep={step}
