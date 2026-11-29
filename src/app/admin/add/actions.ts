@@ -10,6 +10,9 @@ import { MOTION_LAYOUT } from '@/lib/revalidate';
 import { pruneUnusedTags, tagConnections } from '@/lib/tags';
 import { deleteObjectsByUrl } from '@/lib/storage/r2';
 import { inputValueToTakenAt } from '@/lib/photo/date';
+import { listPhotoLocations } from '@/lib/photo/facets';
+import { matchKnownPlace, roundCoordinates } from '@/lib/geo/place';
+import { lookUpPlace } from '@/lib/geo/reverse';
 import { nextSortOrder } from '@/lib/video/roll-order';
 import {
   clipFieldsSchema,
@@ -43,6 +46,30 @@ function stillColumns({ title, location, camera, settings, takenAt }: StillField
  */
 function clipColumns({ title, description, youtubeUrl, rollId }: ClipFields) {
   return { title, description, youtubeId: draftYoutubeColumn(youtubeUrl), rollId: rollId || null };
+}
+
+const locateSchema = z.object({ latitude: z.number(), longitude: z.number() });
+
+/**
+ * A location to prefill a queued still with, from the GPS fix read off the
+ * original before the re-encode strips it. Only the name comes back and nothing
+ * is stored: a still keeps no coordinates, so this is the one chance to name it
+ * from them. Rounded before it leaves for Nominatim, which then needs no more
+ * than the town. Best-effort — no fix, no answer or no network is no location,
+ * and the field stays blank for typing.
+ */
+export async function locateStill(input: z.input<typeof locateSchema>): Promise<Result<{ location: string | null }>> {
+  return attempt('locateStill', async () => {
+    if (!(await isAuthenticated())) return { error: 'Unauthorized' };
+    const parsed = locateSchema.safeParse(input);
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+    const coordinates = roundCoordinates(parsed.data.latitude, parsed.data.longitude);
+    if (!coordinates) return { location: null };
+    const place = await lookUpPlace(coordinates);
+    if (!place) return { location: null };
+    return { location: matchKnownPlace(place, await listPhotoLocations()) };
+  });
 }
 
 const createStillSchema = z.object({ upload: stillUploadSchema, fields: stillFieldsSchema });

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { analyzePixels } from '@/lib/color/analyze';
 import { hasBorder, type BorderInsets } from '@/lib/photo/border';
 import { decodeImage, detectBorder, prepareUpload } from '@/lib/photo/trim-client';
-import { extractPhotoExif } from '@/lib/photo/exif';
+import { extractPhotoExif, type PhotoExif } from '@/lib/photo/exif';
+import { roundCoordinates } from '@/lib/geo/place';
 import { exifCapturedAtToInputValue } from '@/lib/photo/date';
 import { EMPTY_SETTINGS, settingsFromExif, type PhotoSettings } from '@/lib/photo/settings';
 import { encodedFilename } from '@/lib/photo/compress';
@@ -42,6 +43,7 @@ import {
   createDraftClip,
   createDraftStill,
   discardDraft,
+  locateStill,
   publishDrafts,
   saveDraftClip,
   saveDraftStill,
@@ -247,6 +249,8 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
   );
 
   const current = (key: string) => itemsRef.current.find((item) => item.key === key);
+  /** Location lookups by rounded point, so a batch from one street asks once. */
+  const places = useRef(new Map<string, Promise<string | null>>());
   const alive = (key: string) => Boolean(current(key));
 
   const objectUrl = useCallback((key: string, blob: Blob) => {
@@ -362,6 +366,38 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
   }
 
   /**
+   * Names a still from its GPS fix, off the lane: the lookup is a network round
+   * trip spaced a second apart on the server, and the next photo need not wait
+   * for it. Fills the location only while it is still blank, so a name typed or
+   * bulk-filled in the meantime stands.
+   */
+  function locate(key: string, exif: PhotoExif) {
+    const point = roundCoordinates(exif.latitude, exif.longitude);
+    if (!point) return;
+    const id = `${point.latitude},${point.longitude}`;
+    let lookup = places.current.get(id);
+    if (!lookup) {
+      lookup = locateStill(point).then(
+        (result) => (result.error === undefined ? result.location : null),
+        () => null,
+      );
+      places.current.set(id, lookup);
+      // A miss is not remembered: the next photo from here gets another go.
+      void lookup.then((location) => {
+        if (!location) places.current.delete(id);
+      });
+    }
+    void lookup.then((location) => {
+      if (!location) return;
+      patch(key, (item) =>
+        item.kind === 'still' && !item.fields.location.trim()
+          ? ({ fields: { ...item.fields, location } } as Partial<QueueItem>)
+          : {},
+      );
+    });
+  }
+
+  /**
    * A picked photo, processed: EXIF off the original before anything strips
    * it, the border found and cut, the re-encode, and colour from the cropped
    * pixels. The same steps the one-at-a-time form ran, minus the upload.
@@ -373,6 +409,7 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
       const [decoded, exif] = await Promise.all([decodeImage(file), extractPhotoExif(file)]);
       bitmap = decoded;
       if (!alive(key)) return;
+      locate(key, exif);
 
       const insets = detectBorder(decoded);
       // Never keeps the original bytes when they carry EXIF — that is the GPS.

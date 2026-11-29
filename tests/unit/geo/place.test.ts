@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PLACE_LENGTH, normalizePlace, placeFromAddress, roundCoordinates } from '@/lib/geo/place';
+import { MAX_PLACE_LENGTH, matchKnownPlace, normalizePlace, placeFromAddress, roundCoordinates } from '@/lib/geo/place';
 
 describe('roundCoordinates', () => {
   it('rounds to three decimals, about 110 m', () => {
@@ -65,5 +65,21 @@ describe('normalizePlace', () => {
 
   it('caps the length', () => {
     expect(normalizePlace('x'.repeat(200))).toHaveLength(MAX_PLACE_LENGTH);
+  });
+});
+
+describe('matchKnownPlace', () => {
+  it('takes the spelling already in use, ignoring case and accents', () => {
+    expect(matchKnownPlace('Kyōto', ['Berlin', 'Kyoto'])).toBe('Kyoto');
+    expect(matchKnownPlace('são paulo', ['São Paulo'])).toBe('São Paulo');
+  });
+
+  it('keeps the looked-up name when nothing matches', () => {
+    expect(matchKnownPlace('Nara', ['Kyoto'])).toBe('Nara');
+    expect(matchKnownPlace('Nara', [])).toBe('Nara');
+  });
+
+  it('does not match a place that merely contains the name', () => {
+    expect(matchKnownPlace('York', ['New York'])).toBe('York');
   });
 });
