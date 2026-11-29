@@ -109,6 +109,11 @@ Load-bearing constraints — these are why the code is shaped this way:
   'layout')` matches nothing and fails silently; /motion updated only on deploys for months because of it.
   Use `MOTION_LAYOUT` / `JOURNAL_LAYOUT` from `lib/revalidate.ts`. A plain `revalidatePath('/stills')`
   matches the pathname tag and is fine.
+- **Never `window.history.replaceState` the query string on a page whose server actions revalidate.** Next
+  adopts the URL but keeps the page tree keyed by the old query, so the next revalidating action re-renders a
+  "new" page segment and scrolls the window to the top — once per URL change, so it reads as random. The admin
+  libraries move their query through `router.replace(…, { scroll: false })` in `useQuerySync`; the public
+  stills wall can write history directly only because nothing there calls a server action.
 - **Auth is checked twice.** `proxy.ts` gates `/admin/*` pages, and every server action and route handler
   re-checks with `isAuthenticated()` / `requireSession()` (`lib/auth/guard.ts`), because server actions are
   publicly reachable endpoints regardless of which page rendered the form.
