@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { MAX_PHOTO_THUMBNAILS } from '@/lib/newsletter/digest';
 import { featuredIds } from '@/lib/newsletter/layout';
-import { gapAt, isNoop } from '@/lib/video/board';
+import { isNoop, nearestBox } from '@/lib/video/board';
 import type { QueueItem } from './BatchQueue';
 
 /**
@@ -28,7 +28,10 @@ export function StillsGrid({
   onMove: (from: number, to: number) => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
+  // The tile pointed at and which side of it, rather than a bare gap: the gap
+  // either side of a row break is one number but two places on screen, and the
+  // gold line belongs on the tile under the pointer, not the next row's first.
+  const [over, setOver] = useState<Target | null>(null);
 
   const featured = featuredIds(items, included, MAX_PHOTO_THUMBNAILS);
   // The fold sits after the last shown still, so a held or deleted tile below it
@@ -46,33 +49,55 @@ export function StillsGrid({
     setOver(null);
   }
 
-  function drop(gap: number) {
-    if (dragging !== null && !isNoop({ group: 0, index: dragging }, { group: 0, index: gap })) onMove(dragging, gap);
-    endDrag();
+  const gapOf = (target: Target) => (target.side === 'before' ? target.index : target.index + 1);
+  const moves = (target: Target | null): target is Target =>
+    dragging !== null && target !== null && !isNoop({ group: 0, index: dragging }, { group: 0, index: gapOf(target) });
+
+  /** The tile nearest the pointer, and the half of it the pointer is on. */
+  function targetAt(event: React.DragEvent<HTMLUListElement>): Target | null {
+    const tiles = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-tile]')];
+    const boxes = tiles.map((tile) => tile.getBoundingClientRect());
+    const nearest = nearestBox(boxes, event.clientX, event.clientY);
+    if (nearest === -1) return null;
+    const box = boxes[nearest];
+    const side = event.clientX < box.left + box.width / 2 ? 'before' : 'after';
+    return { index: Number(tiles[nearest].dataset.tile), side };
   }
 
-  /** Hovering the fold means "the end of the shown strip". */
-  function overGap(event: React.DragEvent, gap: number) {
-    if (dragging === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (over !== gap) setOver(gap);
+  /**
+   * One handler for the whole grid, so tiles, gutters and padding all agree.
+   * The two headings are named targets: the top one means the front, the fold
+   * means the last thumbnail slot.
+   */
+  function targetFor(event: React.DragEvent<HTMLUListElement>): Target | null {
+    const role = (event.target as HTMLElement).closest<HTMLElement>('[data-drop]')?.dataset.drop;
+    if (role === 'front') return items.length ? { index: 0, side: 'before' } : null;
+    // A full strip takes the last slot, bumping its holder behind the fold; one
+    // with room takes the next slot. Either way the drop ends up shown.
+    if (role === 'fold') return { index: fold, side: featured.size >= MAX_PHOTO_THUMBNAILS ? 'before' : 'after' };
+    return targetAt(event);
   }
 
-  const pending =
-    dragging !== null && over !== null && !isNoop({ group: 0, index: dragging }, { group: 0, index: over });
+  const marked = moves(over) ? over : null;
 
   return (
     <ul
       className="grid grid-cols-3 gap-1.5 p-3 sm:grid-cols-4 md:grid-cols-6 md:px-5 lg:grid-cols-8"
-      onDragOver={(event) => overGap(event, items.length)}
+      onDragOver={(event) => {
+        if (dragging === null) return;
+        event.preventDefault();
+        const target = targetFor(event);
+        if (target?.index !== over?.index || target?.side !== over?.side) setOver(target);
+      }}
       onDrop={(event) => {
         event.preventDefault();
-        drop(items.length);
+        const target = targetFor(event);
+        if (dragging !== null && moves(target)) onMove(dragging, gapOf(target));
+        endDrag();
       }}
     >
       {featured.size ? (
-        <li className="col-span-full flex items-baseline gap-2 pb-0.5 text-xs text-ash">
+        <li data-drop="front" className="col-span-full flex items-baseline gap-2 pb-0.5 text-xs text-ash">
           <span className="text-gold">In the email</span>
           <span>
             {featured.size} of {MAX_PHOTO_THUMBNAILS} thumbnails
@@ -89,31 +114,16 @@ export function StillsGrid({
             rank={isFeatured ? [...featured].indexOf(item.id) + 1 : null}
             draggable={draggable}
             dimmed={dragging === index}
-            marker={
-              pending && over === index
-                ? 'before'
-                : pending && over === index + 1 && (index === fold || index === items.length - 1)
-                  ? 'after'
-                  : null
-            }
+            marker={marked?.index === index ? marked.side : null}
             onToggle={onToggle}
             action={index > 0 ? { label: 'Move to the front', run: () => onMove(index, 0) } : null}
             onNudge={(delta) => {
               const gap = delta < 0 ? index - 1 : index + 2;
               if (gap >= 0 && gap <= items.length) onMove(index, gap);
             }}
+            index={index}
             onDragStart={() => setDragging(index)}
             onDragEnd={endDrag}
-            onDragOver={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              overGap(event, gapAt(index, event.clientX, rect.left, rect.width));
-            }}
-            onDrop={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              const rect = event.currentTarget.getBoundingClientRect();
-              drop(gapAt(index, event.clientX, rect.left, rect.width));
-            }}
           />
         );
         if (index !== fold || !below) return tile;
@@ -121,12 +131,7 @@ export function StillsGrid({
           tile,
           <li
             key="fold"
-            onDragOver={(event) => overGap(event, fold + 1)}
-            onDrop={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              drop(fold + 1);
-            }}
+            data-drop="fold"
             className="col-span-full mt-2 flex flex-wrap items-baseline gap-x-2 border-t border-white/8 pt-3 pb-0.5 text-xs text-ash"
           >
             <span className="text-bone">Behind “See all”</span>
@@ -161,6 +166,11 @@ export function SkippedStills({
   );
 }
 
+interface Target {
+  index: number;
+  side: 'before' | 'after';
+}
+
 const TILE_BUTTON =
   'flex size-7 items-center justify-center rounded-md bg-black/70 text-bone backdrop-blur-sm transition hover:bg-black';
 
@@ -172,12 +182,11 @@ function StillTile({
   dimmed = false,
   marker = null,
   action,
+  index,
   onToggle,
   onNudge,
   onDragStart,
   onDragEnd,
-  onDragOver,
-  onDrop,
 }: {
   item: QueueItem;
   included: boolean;
@@ -191,13 +200,14 @@ function StillTile({
   onNudge?: (delta: -1 | 1) => void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
-  onDragOver?: (event: React.DragEvent<HTMLLIElement>) => void;
-  onDrop?: (event: React.DragEvent<HTMLLIElement>) => void;
+  /** Its place in the queue, for the grid's drop targeting; none in the left-out list. */
+  index?: number;
 }) {
   const title = item.title || 'Untitled';
   const missing = item.state === 'missing';
   const goes = included && item.state === 'live';
-  const status = !included ? 'Left out' : item.state === 'held' ? 'Back in draft' : missing ? 'Deleted' : null;
+  // Deleted and drafted first: they say why a tile cannot go, which "Left out" alone would hide.
+  const status = missing ? 'Deleted' : item.state === 'held' ? 'Back in draft' : !included ? 'Left out' : null;
   return (
     <li
       draggable={draggable}
@@ -206,8 +216,7 @@ function StillTile({
       title={title}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
+      data-tile={index}
       onKeyDown={(event) => {
         if (!onNudge || !event.altKey || event.target !== event.currentTarget) return;
         if (event.key === 'ArrowLeft') {
