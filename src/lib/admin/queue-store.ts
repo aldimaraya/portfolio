@@ -46,6 +46,8 @@ export type StoredItem =
       fields: StillFields;
       /** The border cut from the original, or null if none was. */
       insets: BorderInsets | null;
+      /** The location the GPS lookup filled in, kept so its credit survives a refresh. See StillItem. */
+      located?: string;
       colour: { avgHue: number; avgChroma: number; avgLightness: number; warmth: number; isMonochrome: boolean };
     })
   | (StoredBase & {

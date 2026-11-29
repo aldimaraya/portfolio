@@ -182,6 +182,15 @@ export function AddMedia({
                   </li>
                 ))}
               </ul>
+              {/* Nominatim's terms ask for this wherever its names are shown. */}
+              {queue.lookedUp ? (
+                <p className="pt-3 text-xs text-ash">
+                  Locations from GPS are named by{' '}
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
+                    © OpenStreetMap contributors
+                  </a>
+                </p>
+              ) : null}
             </div>
 
             <footer className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-film px-4 py-3 md:bottom-0 md:px-6">

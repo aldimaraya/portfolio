@@ -87,6 +87,12 @@ export type StillItem = ItemBase & {
   insets: BorderInsets | null;
   /** The stored copy, for an uploaded draft. */
   imageUrl: string;
+  /**
+   * The name the GPS lookup wrote into the location, if it wrote one. The
+   * OpenStreetMap credit is owed while a row still shows it, and only then —
+   * not for a name typed over it, nor once the row is published or removed.
+   */
+  located?: string;
 };
 
 export type ClipItem = ItemBase & {
@@ -131,6 +137,8 @@ interface AddQueue {
   retouched: (key: string, image: { imageUrl: string; width: number; height: number }) => void;
   publish: () => Promise<{ published: number; refused: number } | { error: string }>;
   publishing: boolean;
+  /** A queued still shows a location named by the GPS lookup, so the OpenStreetMap credit is owed. */
+  lookedUp: boolean;
 }
 
 const Context = createContext<AddQueue | null>(null);
@@ -174,7 +182,7 @@ function toStored(item: QueueItem, extra: { colour?: Colour; spriteFrames?: numb
     sentUrl: item.sentUrl,
   };
   return item.kind === 'still'
-    ? { ...base, kind: 'still', fields: item.fields, insets: item.insets, colour: extra.colour! }
+    ? { ...base, kind: 'still', fields: item.fields, insets: item.insets, located: item.located, colour: extra.colour! }
     : {
         ...base,
         kind: 'clip',
@@ -312,7 +320,7 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
           };
           restoredItems.push(
             entry.kind === 'still'
-              ? { ...base, kind: 'still', fields: entry.fields, insets: entry.insets, imageUrl: '' }
+              ? { ...base, kind: 'still', fields: entry.fields, insets: entry.insets, imageUrl: '', located: entry.located }
               : {
                   ...base,
                   kind: 'clip',
@@ -389,9 +397,11 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
     }
     void lookup.then((location) => {
       if (!location) return;
+      // Marked in the same write that fills the field, so the credit appears
+      // only for a name that actually landed, and is stored with it.
       patch(key, (item) =>
         item.kind === 'still' && !item.fields.location.trim()
-          ? ({ fields: { ...item.fields, location } } as Partial<QueueItem>)
+          ? ({ fields: { ...item.fields, location }, located: location } as Partial<QueueItem>)
           : {},
       );
     });
@@ -1078,6 +1088,10 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const lookedUp = items.some(
+    (item) => item.kind === 'still' && Boolean(item.located) && item.fields.location.trim() === item.located,
+  );
+
   const value: AddQueue = {
     items,
     restored,
@@ -1096,6 +1110,7 @@ export function AddQueueProvider({ children }: { children: React.ReactNode }) {
     retouched,
     publish,
     publishing,
+    lookedUp,
   };
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
