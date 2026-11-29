@@ -99,6 +99,16 @@ describe('renderDigest', () => {
     expect(html).toContain(`See all ${photos.length} on the wall`);
   });
 
+  it('links the wall narrowed to the whole batch, thumbnails included', () => {
+    const photos = Array.from({ length: MAX_PHOTO_THUMBNAILS + 3 }, (_, i) => photo(`p${i}`));
+    const batch = photos.map((p) => p.id).join(',');
+    const { html, text } = renderDigest({ ...empty, stills: photos }, DEFAULT_PREFERENCES, { site, manage });
+    expect(html).toContain(`${escapeHtml(`${site}/stills?batch=${batch}`)}"`);
+    expect(html).toContain(escapeHtml(`${site}/stills?batch=${batch}&photo=p0`));
+    expect(text).toContain(`${site}/stills?batch=${batch}`);
+    expect(html).not.toContain(`${site}/stills"`);
+  });
+
   it('serves images through the optimiser, never full size', () => {
     const { html } = renderDigest({ ...empty, stills: [photo('a')] }, DEFAULT_PREFERENCES, { site, manage });
     expect(html).toContain(escapeHtml(emailImageUrl(site, 'https://media.example.com/a.jpg')));
@@ -147,7 +157,7 @@ describe('separate image origin', () => {
       images: site,
       manage: `${local}/newsletter`,
     });
-    expect(html).toContain(escapeHtml(`${local}/stills?photo=a`));
+    expect(html).toContain(escapeHtml(`${local}/stills?batch=a&photo=a`));
     expect(html).toContain(escapeHtml(emailImageUrl(site, 'https://media.example.com/a.jpg')));
     expect(html).not.toContain(`${local}/_next/image`);
   });

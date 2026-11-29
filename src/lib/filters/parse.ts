@@ -37,6 +37,17 @@ export function serializeFilters(filters: MediaFilters): URLSearchParams {
   return params;
 }
 
+/**
+ * A query string with its commas left as commas. URLSearchParams encodes them as
+ * %2C, which triples every separator in a comma list — a filter's values, or a
+ * newsletter batch's ids — and turns a link someone might share into noise. The
+ * two spellings parse identically, since every list here is split on the comma
+ * after decoding.
+ */
+export function queryString(params: URLSearchParams): string {
+  return params.toString().replace(/%2C/gi, ',');
+}
+
 export function hasActiveFilters(filters: MediaFilters): boolean {
   return (
     filters.cameras.length > 0 || filters.locations.length > 0 || filters.tags.length > 0

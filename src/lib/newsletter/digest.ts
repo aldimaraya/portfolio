@@ -1,7 +1,7 @@
 import { NEWSLETTER_NAME, SITE_NAME } from '@/lib/site';
 import { formatTakenAt } from '@/lib/photo/date';
 import { justifyRows } from '@/lib/photo/justify';
-import { OPEN_PHOTO_PARAM } from '@/lib/photo/lightbox-link';
+import { batchHref } from '@/lib/photo/batch-link';
 import { chosenKinds, KIND_LABELS, type ContentKind, type Preferences } from './kinds';
 import { messageParagraphs, sectionOrder } from './layout';
 
@@ -120,8 +120,14 @@ export function emailImageUrl(site: string, source: string): string {
   return `${site}/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`;
 }
 
-export function photoLink(site: string, id: string): string {
-  return `${site}/stills?${OPEN_PHOTO_PARAM}=${encodeURIComponent(id)}`;
+/**
+ * Every stills link in an email lands on the wall narrowed to that email's
+ * photos (lib/photo/batch-link.ts) — the whole batch, not just the thumbnails
+ * shown, since "see all 14" has to mean all 14. Past MAX_BATCH_IDS the links
+ * fall back to the plain wall, so the email stays small enough not to be clipped.
+ */
+export function stillsLink(site: string, photos: DigestPhoto[], open?: string): string {
+  return batchHref(site, photos.map((photo) => photo.id), open);
 }
 
 // Email clients strip <style> blocks unevenly, so everything is inline and laid
@@ -272,7 +278,7 @@ function photoGrid(site: string, images: string, photos: DigestPhoto[]): string 
   const rows = photoRows(shown).map((row) => {
     const cells = row.map(({ photo, width, height, percent, padLeft, padRight }) => {
       const { heading, meta } = photoEmailCaption(photo);
-      const href = escapeHtml(photoLink(site, photo.id));
+      const href = escapeHtml(stillsLink(site, photos, photo.id));
       const alt = photo.title ? `${photo.title}, ${photo.location}` : photo.location;
       // width/height attributes for clients that ignore CSS (desktop Outlook);
       // everyone else scales by the cell's percentage.
@@ -298,7 +304,7 @@ function photoGrid(site: string, images: string, photos: DigestPhoto[]): string 
         : 'See them on the wall →';
   return `<tr><td style="padding:16px 0 0;">
   ${rows.join('\n  ')}
-  <p style="margin:4px 0 0;font:13px/1.4 ${SANS};"><a href="${escapeHtml(`${site}/stills`)}" style="color:${META};">${link}</a></p>
+  <p style="margin:4px 0 0;font:13px/1.4 ${SANS};"><a href="${escapeHtml(stillsLink(site, photos))}" style="color:${META};">${link}</a></p>
 </td></tr>`;
 }
 
@@ -425,7 +431,7 @@ export function renderDigest(
       }
       const more = content.stills.length - MAX_PHOTO_THUMBNAILS;
       if (more > 0) text.push(`…and ${more} more`);
-      text.push(`${site}/stills`, '');
+      text.push(stillsLink(site, content.stills), '');
     }
   }
 

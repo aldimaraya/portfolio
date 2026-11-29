@@ -249,6 +249,13 @@ generation every time a preview was redone.
   Filtering happens in the browser: the page reads no `searchParams`, because a
   page that reads them is dynamic by definition, and the wall already needs
   every photo to pack its rows.
+- **Newsletter batches.** `?batch=<id>,<id>,…` narrows the wall to the photos
+  one email was about ([`lib/photo/batch-link.ts`](../src/lib/photo/batch-link.ts));
+  every stills link in a digest uses it, thumbnails included. The facets work
+  within the batch and keep it across changes. Only "See the whole wall" drops
+  it. A batch with no photos left on the wall falls back to the whole wall. It
+  carries ids rather than a Dispatch id because a static page cannot look one up
+  without a fetch after hydration.
 - **Lightbox** with swipe, keyboard navigation, and a FLIP expand from the
   clicked frame. The caption carries the date and capture settings.
 - **Optional titles.** A titled photo prints its title as the caption's bold line
