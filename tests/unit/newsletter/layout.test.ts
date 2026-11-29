@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byPosition, messageParagraphs, sectionOrder, swapSections } from '@/lib/newsletter/layout';
+import { byPosition, featuredIds, messageParagraphs, sectionOrder, swapSections } from '@/lib/newsletter/layout';
 
 describe('sectionOrder', () => {
   it('defaults to journal, motion, stills', () => {
@@ -48,5 +48,28 @@ describe('messageParagraphs', () => {
 
   it('is empty for whitespace', () => {
     expect(messageParagraphs(' \n \n')).toEqual([]);
+  });
+});
+
+describe('featuredIds', () => {
+  const items = [
+    { id: 'a', state: 'live' },
+    { id: 'b', state: 'held' },
+    { id: 'c', state: 'live' },
+    { id: 'd', state: 'missing' },
+    { id: 'e', state: 'live' },
+    { id: 'f', state: 'live' },
+  ];
+
+  it('takes the first live, ticked items up to the limit', () => {
+    expect([...featuredIds(items, () => true, 2)]).toEqual(['a', 'c']);
+  });
+
+  it('gives an unticked item’s slot to the next one', () => {
+    expect([...featuredIds(items, (item) => item.id !== 'c', 2)]).toEqual(['a', 'e']);
+  });
+
+  it('shows everything when there is room', () => {
+    expect([...featuredIds(items, () => true, 6)]).toEqual(['a', 'c', 'e', 'f']);
   });
 });

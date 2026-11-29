@@ -4,13 +4,13 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useOptimistic, useState, useTransition } from 'react';
 import { reorderSection, setSectionOrder, setSkipped } from '@/app/admin/newsletter/actions';
-import { MAX_PHOTO_THUMBNAILS } from '@/lib/newsletter/digest';
 import { KIND_LABELS, type ContentKind } from '@/lib/newsletter/kinds';
 import { swapSections } from '@/lib/newsletter/layout';
 import type { BatchThumb, ItemState } from '@/lib/newsletter/queue';
 import { gapAt, isNoop, moveBetween, type Slot } from '@/lib/video/board';
 import { Icon } from '../shell/Icon';
 import { LocalTime } from './LocalTime';
+import { SkippedStills, StillsGrid } from './StillsGrid';
 
 export interface QueueItem {
   id: string;
@@ -37,9 +37,10 @@ const MOVE_BUTTON =
  * The next email's items, laid out as the email is: one section per kind, in
  * the email's order, each item where it will appear. Drag a row within its
  * section (or ⌥↑ ⌥↓ from its tick box) to move it; the arrows on a section's
- * heading move the whole section. Unticking leaves an item out — of this email
- * and every later one, since an item is only ever queued once — and ticking it
- * again under "Left out earlier" puts it back.
+ * heading move the whole section. Stills are a grid instead (StillsGrid): a
+ * batch of them is often too long to read as rows. Unticking leaves an item out
+ * — of this email and every later one, since an item is only ever queued once —
+ * and ticking it again under "Left out earlier" puts it back.
  */
 export function BatchQueue({
   sections,
@@ -162,9 +163,6 @@ export function BatchQueue({
       {lists.length ? (
         <div className="flex flex-col">
           {lists.map((section, group) => {
-            // Only the first few stills get a thumbnail; the rest are counted in
-            // the "See all" link. Ranked among what will actually go.
-            let shownStills = 0;
             return (
               <section key={section.kind} aria-label={KIND_LABELS[section.kind].label}>
                 <div className="flex h-10 items-center gap-2 border-b border-white/6 bg-white/[0.02] pr-2 pl-4 md:pl-5">
@@ -194,58 +192,64 @@ export function BatchQueue({
                     </span>
                   ) : null}
                 </div>
-                <ul
-                  onDragOver={(event) => {
-                    // The list's own space below its rows means its end.
-                    if (dragging?.group !== group) return;
-                    event.preventDefault();
-                    const slot = { group, index: section.items.length };
-                    if (over?.group !== slot.group || over.index !== slot.index) setOver(slot);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    if (dragging) move(dragging, { group, index: section.items.length });
-                    endDrag();
-                  }}
-                >
-                  {section.items.map((item, index) => {
-                    const counted =
-                      section.kind === 'stills' && item.state === 'live' && included(item) && ++shownStills > MAX_PHOTO_THUMBNAILS;
-                    return (
-                      <QueueRow
-                        key={item.id}
-                        item={item}
-                        included={included(item)}
-                        counted={counted}
-                        draggable={section.items.length > 1}
-                        dimmed={dragging?.group === group && dragging.index === index}
-                        marker={marker(group, index, index === section.items.length - 1)}
-                        first={index === 0}
-                        last={index === section.items.length - 1}
-                        onToggle={toggle}
-                        onNudge={(delta) => move({ group, index }, { group, index: delta < 0 ? index - 1 : index + 2 })}
-                        onDragStart={() => setDragging({ group, index })}
-                        onDragEnd={endDrag}
-                        onDragOver={(event) => {
-                          // Rows in another section refuse the drop: order is per section.
-                          if (dragging?.group !== group) return;
-                          event.preventDefault();
-                          event.stopPropagation();
-                          const rect = event.currentTarget.getBoundingClientRect();
-                          const slot = { group, index: gapAt(index, event.clientY, rect.top, rect.height) };
-                          if (over?.group !== slot.group || over.index !== slot.index) setOver(slot);
-                        }}
-                        onDrop={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          const rect = event.currentTarget.getBoundingClientRect();
-                          if (dragging) move(dragging, { group, index: gapAt(index, event.clientY, rect.top, rect.height) });
-                          endDrag();
-                        }}
-                      />
-                    );
-                  })}
-                </ul>
+                {section.kind === 'stills' ? (
+                  <StillsGrid
+                    items={section.items}
+                    included={included}
+                    onToggle={toggle}
+                    onMove={(from, to) => move({ group, index: from }, { group, index: to })}
+                  />
+                ) : (
+                  <ul
+                    onDragOver={(event) => {
+                      // The list's own space below its rows means its end.
+                      if (dragging?.group !== group) return;
+                      event.preventDefault();
+                      const slot = { group, index: section.items.length };
+                      if (over?.group !== slot.group || over.index !== slot.index) setOver(slot);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (dragging) move(dragging, { group, index: section.items.length });
+                      endDrag();
+                    }}
+                  >
+                    {section.items.map((item, index) => {
+                      return (
+                        <QueueRow
+                          key={item.id}
+                          item={item}
+                          included={included(item)}
+                          draggable={section.items.length > 1}
+                          dimmed={dragging?.group === group && dragging.index === index}
+                          marker={marker(group, index, index === section.items.length - 1)}
+                          first={index === 0}
+                          last={index === section.items.length - 1}
+                          onToggle={toggle}
+                          onNudge={(delta) => move({ group, index }, { group, index: delta < 0 ? index - 1 : index + 2 })}
+                          onDragStart={() => setDragging({ group, index })}
+                          onDragEnd={endDrag}
+                          onDragOver={(event) => {
+                            // Rows in another section refuse the drop: order is per section.
+                            if (dragging?.group !== group) return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            const slot = { group, index: gapAt(index, event.clientY, rect.top, rect.height) };
+                            if (over?.group !== slot.group || over.index !== slot.index) setOver(slot);
+                          }}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            if (dragging) move(dragging, { group, index: gapAt(index, event.clientY, rect.top, rect.height) });
+                            endDrag();
+                          }}
+                        />
+                      );
+                    })}
+                  </ul>
+                )}
               </section>
             );
           })}
@@ -257,10 +261,19 @@ export function BatchQueue({
           <h3 className="flex h-10 items-center border-b border-white/6 bg-white/[0.02] px-4 font-mono text-[10px] tracking-[0.15em] text-ash uppercase md:px-5">
             Left out · {skipped.length}
           </h3>
+          {skipped.some((item) => item.kind === 'stills') ? (
+            <SkippedStills
+              items={skipped.filter((item) => item.kind === 'stills')}
+              included={(item) => overrides.get(item.id) ?? false}
+              onToggle={toggle}
+            />
+          ) : null}
           <ul>
-            {skipped.map((item) => (
-              <QueueRow key={item.id} item={item} included={overrides.get(item.id) ?? false} onToggle={toggle} />
-            ))}
+            {skipped
+              .filter((item) => item.kind !== 'stills')
+              .map((item) => (
+                <QueueRow key={item.id} item={item} included={overrides.get(item.id) ?? false} onToggle={toggle} />
+              ))}
           </ul>
         </section>
       ) : null}
@@ -273,8 +286,8 @@ export function BatchQueue({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 pb-4 text-xs text-ash md:px-5">
         {lists.length ? (
           <span>
-            Untick to leave something out.
-            <span className="max-md:hidden"> Drag a row, or ⌥↑ ⌥↓ from its tick box, to move it in its section.</span>
+            Untick or × to leave something out.
+            <span className="max-md:hidden"> Drag to reorder within a section — ⌥↑ ⌥↓ from a row’s tick box, ⌥← ⌥→ on a still.</span>
           </span>
         ) : null}
         {skipped.length ? (
@@ -295,7 +308,6 @@ export function BatchQueue({
 function QueueRow({
   item,
   included,
-  counted = false,
   draggable = false,
   dimmed = false,
   marker = '',
@@ -310,8 +322,6 @@ function QueueRow({
 }: {
   item: QueueItem;
   included: boolean;
-  /** A still past the thumbnail limit: in the email's count, not its grid. */
-  counted?: boolean;
   draggable?: boolean;
   dimmed?: boolean;
   marker?: string;
@@ -365,7 +375,7 @@ function QueueRow({
       )}
       <Thumb item={item} />
       <label htmlFor={missing ? undefined : inputId} className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={`truncate text-sm ${included && item.state === 'live' && !counted ? 'text-bone' : 'text-ash'}`}>
+        <span className={`truncate text-sm ${included && item.state === 'live' ? 'text-bone' : 'text-ash'}`}>
           {item.title || 'Untitled'}
         </span>
         <span className={`truncate text-xs ${item.state === 'live' ? 'text-ash' : 'text-amber-400'}`}>
@@ -373,8 +383,6 @@ function QueueRow({
             'Back in draft — goes once it is published again'
           ) : missing ? (
             'Deleted — dropped on the next run'
-          ) : counted ? (
-            `Counted, not shown — the email has room for ${MAX_PHOTO_THUMBNAILS} stills`
           ) : (
             <>
               {item.kind === 'journal' ? 'Published' : 'Added'} <LocalTime value={item.at} />

@@ -58,3 +58,21 @@ export function messageParagraphs(message: string): string[] {
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
 }
+
+/**
+ * Which stills the email shows as thumbnails: the first `limit` that will go —
+ * live and still ticked — in their order. Held and deleted rows keep their place
+ * in the list but take no slot, so they can sit among the shown ones.
+ */
+export function featuredIds<T extends { id: string; state: string }>(
+  items: readonly T[],
+  included: (item: T) => boolean,
+  limit: number,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const item of items) {
+    if (ids.size >= limit) break;
+    if (item.state === 'live' && included(item)) ids.add(item.id);
+  }
+  return ids;
+}
