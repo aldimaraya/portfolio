@@ -4,8 +4,45 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { withQuery } from '@/lib/admin/query';
 
-/** Long enough that ←/→ through a dozen items costs one request, not a dozen. */
-const SYNC_MS = 300;
+/**
+ * Long enough that ←/→ through a run of items, or a word typed into search,
+ * costs one request rather than one per step.
+ */
+const SYNC_MS = 800;
+
+type Router = ReturnType<typeof useRouter>;
+
+/**
+ * The URL this page last asked the router for. Ahead of `window.location` while
+ * that replace is in flight (a force-dynamic page takes a moment to render), so
+ * every URL is built from here instead: built from `window.location`, a second
+ * change made inside that window would start from the stale query, and could be
+ * mistaken for no change at all and dropped. Module scope, so the hook and
+ * RollHeading's hash removal build on each other rather than overwriting each
+ * other. Cleared whenever a library mounts or unmounts, so a later visit never
+ * starts from an old one.
+ */
+let requested: string | null = null;
+
+function here(): string {
+  const { pathname, search, hash } = window.location;
+  return `${pathname}${search}${hash}`;
+}
+
+/**
+ * Moves the URL through the router, from wherever it is heading: see
+ * `requested`. The hash alone is read live, because the "+ New roll" link sets
+ * it natively and no replace ever records that.
+ */
+export function replaceUrl(router: Router, next: (current: URL) => string) {
+  const current = new URL(requested ?? here(), window.location.origin);
+  current.hash = window.location.hash;
+  const from = `${current.pathname}${current.search}${current.hash}`;
+  const href = next(current);
+  if (href === from) return;
+  requested = href;
+  router.replace(href, { scroll: false });
+}
 
 /**
  * Keeps a library page's view state (selection, filter, search) in its query
@@ -29,14 +66,20 @@ export function useQuerySync(entries: Record<string, string | null>) {
   const pending = useRef<(() => void) | null>(null);
   const key = JSON.stringify(entries);
 
+  // Declared first, so it runs before the sync effect below on mount.
+  useEffect(() => {
+    requested = null;
+    return () => {
+      requested = null;
+    };
+  }, []);
+
   useEffect(() => {
     const wanted = JSON.parse(key) as Record<string, string | null>;
     function sync() {
       pending.current = null;
       clearTimeout(timer);
-      const { pathname, search, hash } = window.location;
-      const href = withQuery({ pathname, search, hash }, wanted);
-      if (href !== `${pathname}${search}${hash}`) router.replace(href, { scroll: false });
+      replaceUrl(router, (current) => withQuery(current, wanted));
     }
     const timer = setTimeout(sync, SYNC_MS);
     pending.current = sync;
