@@ -425,8 +425,14 @@ with **Add media** at the top, which is where every upload starts.
   processed copy, never uploaded, so the trim review (`LocalTrimmer`) re-cuts
   from the uncut picture and can give a border back. Items are described in
   their rows or a selection at a time from the bulk bar (place, camera, roll,
-  added tags); a missing place or camera (still) or title or roll (clip) holds
-  an item back, a missing date only warns
+  added tags). A still with a GPS fix has a blank place prefilled with a
+  town-sized name, through the same Nominatim lookup the journal uses
+  (`locateStill`); the name is folded onto a location already in use when the
+  two differ only in case or accents, so the filter does not grow a twin, and
+  the coordinates are dropped once named — a still keeps none. Add media
+  credits OpenStreetMap while a queued row still shows a looked-up name. A
+  missing place or camera (still) or title or roll (clip) holds an item back,
+  a missing date only warns
   ([`lib/admin/drafts.ts`](../src/lib/admin/drafts.ts)).
   **Publish N** uploads each chosen item and writes it as a hidden draft row
   (`Photo.draft` / `Video.draft`), dropping the local copy once the row exists,
