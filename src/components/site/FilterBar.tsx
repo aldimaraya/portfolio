@@ -18,6 +18,7 @@ import {
   SORT_SHORT_LABELS,
   type WallSort,
 } from '@/lib/color/sort';
+import { BATCH_PARAM } from '@/lib/photo/batch-link';
 
 interface Props {
   options: FilterOptions;
@@ -132,6 +133,11 @@ export function FilterBar({ options, counts, totals, active, sort, seed }: Props
 
   function go(filters: MediaFilters, nextSort: WallSort = sort, nextSeed = seed) {
     const params = serializeFilters(filters);
+    // A newsletter's batch (lib/photo/batch-link.ts) is the scope the facets
+    // narrow within, not one of them, so a chip or a re-sort keeps it — only
+    // StillsGallery's "whole wall" link lets it go.
+    const batch = new URLSearchParams(window.location.search).get(BATCH_PARAM);
+    if (batch) params.set(BATCH_PARAM, batch);
     if (nextSort !== DEFAULT_SORT) params.set('sort', nextSort);
     // Only the shuffle reads a seed, and carrying a stale one into the other
     // orders would leave junk in a link the visitor might share.
