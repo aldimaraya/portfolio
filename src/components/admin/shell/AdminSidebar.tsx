@@ -88,7 +88,7 @@ export function AdminSidebar({ notes, unpublished }: { notes: NavNotes; unpublis
       ))}
 
       <div className="mt-auto flex flex-col gap-0.5 border-t border-hairline pt-3.5 text-sm text-ash">
-        <Link href="/stills" className="flex h-9 items-center px-2.5 transition hover:text-bone">
+        <Link href="/photos" className="flex h-9 items-center px-2.5 transition hover:text-bone">
           View site ↗
         </Link>
         <button

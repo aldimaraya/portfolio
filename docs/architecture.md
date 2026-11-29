@@ -25,11 +25,16 @@ One Next.js App Router application, four surfaces:
 
 | Surface | Route | What it is |
 | --- | --- | --- |
-| Stills | `/stills` | A photo wall whose order is derived entirely from colour |
-| Motion | `/motion`, `/motion/[id]` | Clips grouped into rolls of film, each clip with its own page |
+| Photos | `/photos` | A photo wall whose order is derived entirely from colour |
+| Films | `/films`, `/films/[id]` | Clips grouped into rolls of film, each clip with its own page |
 | Journal | `/journal`, `/journal/[slug]` | Posts — trips and the things around them — built from blocks |
 | Newsletter | `/newsletter`, `/newsletter/{confirm,manage}` | Email when something new goes up — see [Newsletter](#newsletter) |
 | Admin | `/admin/**`, `/login` | One password-protected area managing all of it |
+
+Photos and Films were `/stills` and `/motion` until November 2026; `next.config.ts` redirects the
+old paths permanently, because sent newsletters link to them. The internal names — the
+`ContentKind` enum, `components/stills`, `components/motion` — were left alone on purpose: some are
+stored values, and none are seen.
 
 `/` is a home page summarising the other three — the latest posts, a justified
 row of stills and a few clips dealt at random on every load, and the newsletter
@@ -232,7 +237,7 @@ generation every time a preview was redone.
 
 ## Features, surface by surface
 
-### Stills
+### Photos
 
 - **Colour-sorted wall.** Justified rows, order derived as described above.
   The visitor can re-sort it — newest, oldest, **most liked**, cool → warm,
@@ -268,29 +273,29 @@ generation every time a preview was redone.
   ([`useAssetsReady`](../src/components/site/useAssetsReady.ts)). The same gate —
   hold the cascade, show the "Developing" loader after a 180ms grace and for at
   least 400ms once shown, open by 2.5s regardless — also covers the first rows of
-  `/motion` and the home page's strip and clips
+  `/films` and the home page's strip and clips
   ([`AssetGate`](../src/components/site/AssetGate.tsx)). While any gate is shut the
   page counts as busy, and the click-to-ready progress bar
   ([`NavigationProgress`](../src/components/site/NavigationProgress.tsx)) keeps
   running through it, so a click, the loader and the cascade read as one wait.
 
-### Motion
+### Films
 
-- **Rolls** (`/motion`) are stacked down the page, each its own strip: a
+- **Rolls** (`/films`) are stacked down the page, each its own strip: a
   heading (`Roll A — Travel`, clip count, running time, optional description),
   then a 26px perforated film rail down the left with clips as rows, on ordinary
   page scroll. Rolls are lettered A, B, C… by position and a clip's frame code
   carries its roll's letter (`01A`, `01B`), so reordering rolls renumbers every
   clip on them. Empty rolls are not shown, and lettering skips them.
   [`lib/video/roll.ts`](../src/lib/video/roll.ts) does the grouping for both
-  `/motion` and the clip pages, so the two cannot disagree about a frame code. Each row shows a sprite-sheet
+  `/films` and the clip pages, so the two cannot disagree about a frame code. Each row shows a sprite-sheet
   thumbnail, title, description and running time. Sprite previews animate on
   hover or keyboard focus only — six looping previews down a list is ambient
   motion competing for attention.
-- **A clip page** (`/motion/[id]`) per clip: the projector gate, the title, its
+- **A clip page** (`/films/[id]`) per clip: the projector gate, the title, its
   position on its roll, its running time, and prev/next along that roll —
   stopping at the roll's ends rather than splicing into the next one. "Back"
-  returns to the clip's roll (`/motion#roll-b`), not the top of the page. SSG,
+  returns to the clip's roll (`/films#roll-b`), not the top of the page. SSG,
   like a journal post.
 - **Clips run on arrival**, started from an effect rather than the `autoPlay`
   attribute — the attribute gives no way to learn that the browser refused,
@@ -405,7 +410,7 @@ links held to http(s), mailto and on-site targets.
 One password, one session. A grouped sidebar (a bottom tab bar on a phone)
 with **Add media** at the top, which is where every upload starts.
 
-- **Stills** (`/admin/photos`) is a library, not a list: every photo as a
+- **Photos** (`/admin/photos`) is a library, not a list: every photo as a
   justified grid, filtered to what needs fixing (no date, untagged, untitled)
   and ordered by date taken, wall order or upload. The selected photo is edited
   in a resizable inspector beside it that **autosaves** (`savePhotoDetails`) —
@@ -469,8 +474,8 @@ with **Add media** at the top, which is where every upload starts.
   The clip page offers it as a `YouTube ↗` link in the gate's slate rather than an
   embedded player, so the page loads no YouTube script or cookie unless the
   visitor follows it.
-- **Motion** (`/admin/videos`) is every roll as a list of clips, one per row,
-  with the Stills inspector's drawer beside it. The inspector **autosaves**
+- **Films** (`/admin/videos`) is every roll as a list of clips, one per row,
+  with the Photos inspector's drawer beside it. The inspector **autosaves**
   title, description, roll, YouTube link and tags (`saveVideoDetails`), and the
   thumbnail is picked from the clip's own scrub frames: one frame is cut out of
   the stored strip in the browser (read back through `photo-source`, so the
@@ -494,7 +499,7 @@ with **Add media** at the top, which is where every upload starts.
   wordmark and again in the footer of every public page. Added, edited
   (the fields open in the row), dragged or ⌥↑/⌥↓-nudged into order, and deleted
   in place, beside a preview of the header and footer drawn from the list and
-  any unsaved edit. Ordering is optimistic, as on Motion; a save is not, since
+  any unsaved edit. Ordering is optimistic, as on Films; a save is not, since
   the URL check is the likely refusal. Each save revalidates the whole site, because
   every page carries them. The icon is derived from the URL's host
   ([`lib/links/link.ts`](../src/lib/links/link.ts)), never stored, and a host

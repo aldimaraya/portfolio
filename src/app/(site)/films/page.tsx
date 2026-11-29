@@ -7,9 +7,9 @@ import { groupIntoRolls } from '@/lib/video/roll';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Motion',
+  title: 'Films',
   description: 'Rolls of films and motion work by Aldi Maraya.',
-  alternates: { canonical: '/motion' },
+  alternates: { canonical: '/films' },
 };
 
 /**
@@ -25,7 +25,7 @@ const GATED_CLIPS = 6;
  * behind a tab would cost more than it saves. No filter bar: videos carry
  * neither a camera nor a location.
  *
- * The clips themselves live at /motion/[id], so this page mounts no video
+ * The clips themselves live at /films/[id], so this page mounts no video
  * element at all: arriving costs one poster per row and nothing else, and a
  * row's sprite sheet waits until its preview is asked for — see SpritePreview.
  */
@@ -63,7 +63,7 @@ export default async function MotionPage() {
   return (
     <main>
       <div className="mb-6 flex items-baseline gap-4">
-        <h2 className="text-xl font-semibold tracking-tight uppercase">Motion</h2>
+        <h2 className="text-xl font-semibold tracking-tight uppercase">Films</h2>
         <span className="font-mono text-xs text-ash">
           {/* One roll is not worth counting — it is just "the roll". */}
           {grouped.length > 1 ? `${grouped.length} rolls · ` : ''}

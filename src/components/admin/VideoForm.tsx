@@ -91,7 +91,7 @@ export function VideoForm({
   const [form, setForm] = useState<VideoInput>(() =>
     // The first roll rather than a blank "pick one": most uploads go to it, and
     // a clip with no roll cannot be saved anyway. That includes a clip older than
-    // rolls, which /motion already shows on the first roll — so saving it there
+    // rolls, which /films already shows on the first roll — so saving it there
     // files it where it was already being read.
     buildForm({ ...initial, rollId: initial?.rollId || rolls[0]?.id }),
   );

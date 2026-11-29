@@ -2,7 +2,7 @@
  * Rolls as the public reads them: the ordered rolls, each holding its ordered
  * clips, lettered by position.
  *
- * /motion and every /motion/[id] page build their numbering from this one
+ * /films and every /films/[id] page build their numbering from this one
  * function, because a clip's frame code and its prev/next are a claim about the
  * whole page — if the two surfaces grouped differently, a clip labelled 03B on
  * the roll could open as 02A.
@@ -44,7 +44,7 @@ export function frameCode(index: number, letter = 'A'): string {
  *
  * A clip with no roll is filed at the end of the first one rather than dropped.
  * Only rows older than rolls can be in that state (saveVideo requires one), and
- * a clip silently vanishing from /motion between the schema push and the
+ * a clip silently vanishing from /films between the schema push and the
  * backfill is worse than one briefly sitting on the wrong roll. With no rolls
  * at all, they get an unnamed one of their own for the same reason.
  *

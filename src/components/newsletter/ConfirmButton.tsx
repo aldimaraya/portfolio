@@ -37,7 +37,7 @@ export function ConfirmButton({ token }: { token: string }) {
         <p className="text-bone">You’re subscribed. You’ll hear from me when something new goes up.</p>
         <p className="text-ash">
           Every email has a link to change what you get or unsubscribe.{' '}
-          <Link href="/stills" className="text-gold hover:underline">
+          <Link href="/photos" className="text-gold hover:underline">
             Back to the site
           </Link>
         </p>

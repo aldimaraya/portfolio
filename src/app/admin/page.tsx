@@ -135,7 +135,7 @@ export default async function AdminOverview() {
     rows.push({
       href: "/admin/videos",
       text: `${countOf(counts.unfiled, ["clip isn’t", "clips aren’t"])} on a roll`,
-      note: "Shown under the first roll on /motion until filed",
+      note: "Shown under the first roll on /films until filed",
       action: "File",
       urgent: true,
       icon: "motion",
@@ -324,7 +324,7 @@ export default async function AdminOverview() {
                   <li key={photo.id} className="shrink-0">
                     <Link
                       href={`/admin/photos?order=added&${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
-                      aria-label="Open in Stills"
+                      aria-label="Open in Photos"
                       className="relative block overflow-hidden rounded-sm outline-offset-2 hover:outline hover:outline-gold"
                       style={{
                         width,

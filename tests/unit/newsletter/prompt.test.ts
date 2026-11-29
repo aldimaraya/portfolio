@@ -44,7 +44,7 @@ describe('promptSuppressedOn', () => {
   });
 
   it('is allowed everywhere else', () => {
-    expect(promptSuppressedOn('/stills')).toBe(false);
+    expect(promptSuppressedOn('/photos')).toBe(false);
     expect(promptSuppressedOn('/newsletters-elsewhere')).toBe(false);
   });
 });

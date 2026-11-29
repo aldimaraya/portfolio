@@ -29,7 +29,7 @@ export async function generateStaticParams() {
 /**
  * The clip, its neighbours, and its place on its roll. Position exists only as
  * an ordering, so every roll has to be read to know it — and read through the
- * same grouping /motion uses, or the frame code printed here could disagree
+ * same grouping /films uses, or the frame code printed here could disagree
  * with the one on the row that linked to it.
  */
 async function loadClip(id: string) {
@@ -62,12 +62,12 @@ async function loadClip(id: string) {
 export async function generateMetadata({ params }: Params) {
   const { id } = await params;
   const found = await loadClip(id);
-  if (!found) return { title: 'Motion' };
+  if (!found) return { title: 'Films' };
 
   return {
     title: found.clip.title,
     description: found.clip.description || undefined,
-    alternates: { canonical: `/motion/${id}` },
+    alternates: { canonical: `/films/${id}` },
   };
 }
 
@@ -91,7 +91,7 @@ export default async function ClipPage({ params }: Params) {
         {/* To this clip's roll, not the top of the page: from the fourth roll,
             "back" means back to the fourth roll. */}
         <Link
-          href={`/motion#roll-${roll.letter.toLowerCase()}`}
+          href={`/films#roll-${roll.letter.toLowerCase()}`}
           className="min-w-0 truncate font-mono text-xs tracking-[0.1em] text-ash uppercase transition hover:text-gold"
         >
           ← {rollLabel}
@@ -179,7 +179,7 @@ function ClipLink({
 
   return (
     <Link
-      href={`/motion/${clip.id}`}
+      href={`/films/${clip.id}`}
       // min-w-0 is what lets the title below actually truncate: a flex item
       // defaults to min-width:auto, so without it the pair is forced as wide as
       // its longest clip title and pushes the whole page sideways on a phone.

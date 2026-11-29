@@ -6,7 +6,7 @@
  *   npm run backfill:rolls -- --apply --name Travel # …or one named something else
  *
  * If a roll already exists, clips go onto the first one and --name is ignored —
- * the same roll /motion has been showing them on in the meantime (see
+ * the same roll /films has been showing them on in the meantime (see
  * groupIntoRolls), so running this changes nothing a visitor can see. Otherwise
  * one roll is created to hold them.
  *

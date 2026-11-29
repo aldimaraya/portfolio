@@ -74,7 +74,7 @@ export function AdminTabBar() {
               </Link>
             ))}
             <div className="my-1 border-t border-hairline" />
-            <Link href="/stills" className="flex h-12 items-center px-3 text-ash">
+            <Link href="/photos" className="flex h-12 items-center px-3 text-ash">
               View site ↗
             </Link>
             <button

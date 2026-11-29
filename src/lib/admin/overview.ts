@@ -11,7 +11,7 @@ import { countOf } from './format';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** "1 still", "5 stills", "2 clips". The kinds' own labels are surface names ("Motion"), not things you count. */
+/** "1 still", "5 stills", "2 clips". The kinds' own labels are surface names ("Films"), not things you count. */
 const NOUNS: Record<ContentKind, [string, string]> = {
   stills: ['still', 'stills'],
   motion: ['clip', 'clips'],

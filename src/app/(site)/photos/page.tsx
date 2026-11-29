@@ -7,13 +7,13 @@ import { toSettings } from '@/lib/photo/settings';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Stills',
+  title: 'Photos',
   description:
     'A wall of still photography by Aldi Maraya, arranged by colour rather than by date.',
   // The wall's filters live in the query string and are read on the client, so
   // every ?camera= combination is a URL a crawler can reach. All of them are the
   // same page and canonicalise to the bare one.
-  alternates: { canonical: '/stills' },
+  alternates: { canonical: '/photos' },
 };
 
 /**

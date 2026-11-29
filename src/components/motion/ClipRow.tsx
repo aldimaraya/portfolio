@@ -87,7 +87,7 @@ export function ClipRow({
 
   return (
     <Link
-      href={`/motion/${clip.id}`}
+      href={`/films/${clip.id}`}
       // The whole row is the target, not the title inside it: a line of title in
       // a 72px row is a small thing to hit on a phone.
       className="stagger-in group flex items-center gap-6 px-4 py-4 transition-colors [--thumb-h:104px] hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none max-strip:gap-3.5 max-strip:px-3 max-strip:py-3 max-strip:[--thumb-h:72px]"

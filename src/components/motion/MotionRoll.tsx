@@ -5,7 +5,7 @@ import { ClipRow, type RollClip } from './ClipRow';
 import { FilmRail, PERFORATION_PITCH } from './FilmRail';
 
 /**
- * One roll as a list. /motion stacks one of these per roll, each with its own
+ * One roll as a list. /films stacks one of these per roll, each with its own
  * rail and spool — the spool is sticky within its own rail, so it parks at the
  * top of the roll being read and leaves with it.
  *

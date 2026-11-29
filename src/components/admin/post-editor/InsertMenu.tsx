@@ -10,7 +10,7 @@ const ITEMS: { kind: Insertable; glyph: string; label: string; hint: string }[] 
   { kind: 'photos', glyph: '▦', label: 'Photos', hint: 'Stacked, a row, a grid or a carousel' },
   { kind: 'tip', glyph: '!', label: 'Tip', hint: 'A travel hack, set apart from the story' },
   { kind: 'list', glyph: '≡', label: 'List with notes', hint: 'What I bring: each item with a reason' },
-  { kind: 'clip', glyph: '▶', label: 'Clip', hint: 'A clip from Motion' },
+  { kind: 'clip', glyph: '▶', label: 'Clip', hint: 'A clip from Films' },
   { kind: 'embed', glyph: '↗', label: 'YouTube', hint: 'A video hosted on YouTube' },
   { kind: 'quote', glyph: '“', label: 'Quote', hint: 'A line worth pulling out' },
   { kind: 'divider', glyph: '—', label: 'Divider', hint: 'A pause between parts' },

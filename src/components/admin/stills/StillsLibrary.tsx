@@ -153,7 +153,7 @@ export function StillsLibrary({
     <div ref={shell} className="lg:flex" style={{ '--inspector-w': `${inspectorWidth}px` } as React.CSSProperties}>
       <div className="min-w-0 flex-1">
         <AdminPage
-          title="Stills"
+          title="Photos"
           count={photos.length}
           bleed
           actions={

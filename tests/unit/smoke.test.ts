@@ -11,6 +11,6 @@ describe('site config', () => {
   });
 
   it('exposes the three public tabs', () => {
-    expect(NAV_TABS.map((tab) => tab.href)).toEqual(['/stills', '/motion', '/journal']);
+    expect(NAV_TABS.map((tab) => tab.href)).toEqual(['/photos', '/films', '/journal']);
   });
 });

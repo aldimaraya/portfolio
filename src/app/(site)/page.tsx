@@ -124,7 +124,7 @@ export default async function HomePage() {
       <AssetGate className="flex flex-col gap-14 max-strip:gap-10">
         {strip.length > 0 ? (
           <section aria-labelledby="home-stills">
-            <SectionHeading id="home-stills" title="Stills" href="/stills" more="The whole wall" />
+            <SectionHeading id="home-stills" title="Photos" href="/photos" more="The whole wall" />
             <PhotoStrip photos={strip} />
           </section>
         ) : null}
@@ -133,9 +133,9 @@ export default async function HomePage() {
           <section aria-labelledby="home-motion">
             <SectionHeading
               id="home-motion"
-              title="Motion"
+              title="Films"
               count={`${videos.length} ${videos.length === 1 ? 'clip' : 'clips'}`}
-              href="/motion"
+              href="/films"
               more="Every roll"
             />
             <ClipSample clips={clips} count={SAMPLE_CLIPS} />

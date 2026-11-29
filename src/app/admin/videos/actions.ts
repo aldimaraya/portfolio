@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { JOURNAL_LAYOUT, MOTION_LAYOUT } from '@/lib/revalidate';
+import { JOURNAL_LAYOUT, FILMS_LAYOUT } from '@/lib/revalidate';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { forgetEngagement } from '@/lib/engagement/counts';
@@ -103,7 +103,7 @@ export async function saveVideo(input: VideoInput): Promise<{ error?: string }> 
       // the ones this row used to point at become unreachable the moment the row
       // is updated — but only once it is. Dropped *after* the write, the way
       // retouchPhoto handles a replaced image: doing it first and then failing the
-      // update leaves the row naming a poster that no longer exists, and /motion
+      // update leaves the row naming a poster that no longer exists, and /films
       // renders the gap.
       const stored = await db.video.findUnique({
         where: { id },
@@ -160,11 +160,11 @@ export async function saveVideo(input: VideoInput): Promise<{ error?: string }> 
     await pruneUnusedTags();
 
     revalidatePath('/admin/videos');
-    // 'layout' rather than the default, so the clip pages under /motion go too.
+    // 'layout' rather than the default, so the clip pages under /films go too.
     // Every one of them carries its own position on the roll — the frame code and
     // the prev/next pager — so a change to any clip can invalidate all of them,
     // and a reorder always does.
-    revalidatePath(MOTION_LAYOUT, 'layout');
+    revalidatePath(FILMS_LAYOUT, 'layout');
     revalidatePath('/');
     return {};
   });
@@ -245,7 +245,7 @@ export async function setVideoPoster(id: string, posterImageUrl: string): Promis
 
 /**
  * What every clip edit invalidates. 'layout' rather than the default for
- * /motion, so the clip pages under it go too: each carries its own position on
+ * /films, so the clip pages under it go too: each carries its own position on
  * the roll — the frame code and the prev/next pager — so a change to any clip
  * can invalidate all of them. The journal too: a clip block renders the clip's
  * title and poster, and a replaced poster is deleted from R2, so a post left
@@ -253,7 +253,7 @@ export async function setVideoPoster(id: string, posterImageUrl: string): Promis
  */
 function revalidateMotion() {
   revalidatePath('/admin', 'layout');
-  revalidatePath(MOTION_LAYOUT, 'layout');
+  revalidatePath(FILMS_LAYOUT, 'layout');
   revalidatePath(JOURNAL_LAYOUT, 'layout');
   revalidatePath('/');
 }
@@ -288,11 +288,11 @@ export async function reorderVideos(rollId: string, ids: string[]): Promise<{ er
     );
 
     revalidatePath('/admin/videos');
-    // 'layout' rather than the default, so the clip pages under /motion go too.
+    // 'layout' rather than the default, so the clip pages under /films go too.
     // Every one of them carries its own position on the roll — the frame code and
     // the prev/next pager — so a change to any clip can invalidate all of them,
     // and a reorder always does.
-    revalidatePath(MOTION_LAYOUT, 'layout');
+    revalidatePath(FILMS_LAYOUT, 'layout');
     revalidatePath('/');
     return {};
   });
@@ -310,7 +310,7 @@ export async function deleteVideo(id: string): Promise<{ error?: string }> {
 
     // The row first, then the objects — see deletePhoto for the reasoning. A clip
     // owns three objects, so an orphan here costs more than a stray photo does,
-    // which is an argument for sweeping the log, not for leaving /motion pointing
+    // which is an argument for sweeping the log, not for leaving /films pointing
     // at a clip that will not play.
     const objects = [video.videoUrl, video.posterImageUrl, video.spriteUrl];
     await db.video.delete({ where: { id } });
@@ -325,11 +325,11 @@ export async function deleteVideo(id: string): Promise<{ error?: string }> {
     await pruneUnusedTags();
 
     revalidatePath('/admin/videos');
-    // 'layout' rather than the default, so the clip pages under /motion go too.
+    // 'layout' rather than the default, so the clip pages under /films go too.
     // Every one of them carries its own position on the roll — the frame code and
     // the prev/next pager — so a change to any clip can invalidate all of them,
     // and a reorder always does.
-    revalidatePath(MOTION_LAYOUT, 'layout');
+    revalidatePath(FILMS_LAYOUT, 'layout');
     revalidatePath('/');
     // A clip block in a journal post refers to it by id; rebuilt, the post leaves
     // it out rather than showing a player for a file that is gone.
@@ -367,7 +367,7 @@ export async function saveRoll(input: RollInput): Promise<{ error?: string }> {
 
     revalidatePath('/admin/videos');
     // A roll's name is printed on every clip page in it.
-    revalidatePath(MOTION_LAYOUT, 'layout');
+    revalidatePath(FILMS_LAYOUT, 'layout');
     revalidatePath('/');
     return {};
   });
@@ -389,7 +389,7 @@ export async function reorderRolls(ids: string[]): Promise<{ error?: string }> {
 
     revalidatePath('/admin/videos');
     // Reordering rolls re-letters them, which changes every clip's frame code.
-    revalidatePath(MOTION_LAYOUT, 'layout');
+    revalidatePath(FILMS_LAYOUT, 'layout');
     revalidatePath('/');
     return {};
   });
@@ -418,7 +418,7 @@ export async function deleteRoll(id: string): Promise<{ error?: string }> {
     ]);
 
     revalidatePath('/admin/videos');
-    revalidatePath(MOTION_LAYOUT, 'layout');
+    revalidatePath(FILMS_LAYOUT, 'layout');
     revalidatePath('/');
     return {};
   });

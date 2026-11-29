@@ -39,6 +39,18 @@ const nextConfig: NextConfig = {
   // whole page down rather than showing a broken image. PostMarkdown checks this
   // to decide which images it may hand to the optimiser.
   env: { NEXT_PUBLIC_MEDIA_HOST: mediaHostname ?? '' },
+  // The sections were /stills and /motion until November 2026. Those URLs are in
+  // every newsletter already sent (/stills?batch=… narrows the wall to a batch),
+  // in journal posts' typed Markdown, and in search indexes, so they must keep
+  // landing. Next carries the query string across on its own; the browser keeps
+  // the #roll-b fragment. Permanent, so crawlers move the canonical over.
+  async redirects() {
+    return [
+      { source: '/stills', destination: '/photos', permanent: true },
+      { source: '/motion', destination: '/films', permanent: true },
+      { source: '/motion/:id', destination: '/films/:id', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

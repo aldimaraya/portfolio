@@ -204,7 +204,7 @@ export function ClipInspector({
         </p>
 
         <div className="flex flex-wrap gap-2 border-t border-hairline pt-4 text-sm">
-          <Link href={returnTo ?? `/motion/${encodeURIComponent(clip.id)}`} className={ACTION}>
+          <Link href={returnTo ?? `/films/${encodeURIComponent(clip.id)}`} className={ACTION}>
             {returnTo ? '‹ Back to the clip' : 'Open page ↗'}
           </Link>
           <Link href={`/admin/videos/${encodeURIComponent(clip.id)}`} className={ACTION}>

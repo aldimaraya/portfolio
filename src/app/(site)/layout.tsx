@@ -7,7 +7,7 @@ import { SiteLinks } from '@/components/site/SiteLinks';
 import { loadSiteLinks } from '@/lib/links/load';
 
 /**
- * Chrome for the public pages. A route group, so it wraps /stills, /motion and
+ * Chrome for the public pages. A route group, so it wraps /photos, /films and
  * /journal without appearing in their URLs — and, unlike the wrapper component it
  * replaces, cannot be forgotten when a new public page is added.
  *

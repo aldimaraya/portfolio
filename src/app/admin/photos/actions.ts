@@ -78,7 +78,7 @@ export async function savePhotoDetails(input: PhotoDetailsInput): Promise<{ erro
     await pruneUnusedTags();
 
     revalidatePath('/admin', 'layout');
-    revalidatePath('/stills');
+    revalidatePath('/photos');
     revalidatePath('/');
     return {};
   });
@@ -133,7 +133,7 @@ export async function retouchPhoto(input: RetouchInput): Promise<{ error?: strin
 
     revalidatePath('/admin/photos');
     revalidatePath(`/admin/photos/${id}`);
-    revalidatePath('/stills');
+    revalidatePath('/photos');
     revalidatePath('/');
     return {};
   });
@@ -166,7 +166,7 @@ export async function deletePhoto(id: string): Promise<{ error?: string }> {
     await pruneUnusedTags();
 
     revalidatePath('/admin/photos');
-    revalidatePath('/stills');
+    revalidatePath('/photos');
     revalidatePath('/');
     // A journal post can show this photo (a photos block refers to it by id).
     // The prerendered post would otherwise keep serving its now-404 image; rebuilt,

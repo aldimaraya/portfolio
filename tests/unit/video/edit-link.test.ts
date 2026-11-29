@@ -8,7 +8,7 @@ describe("editVideoHref", () => {
     const url = new URL(href, "https://example.invalid");
     expect(url.pathname).toBe("/admin/videos");
     expect(url.searchParams.get("clip")).toBe("clip123");
-    expect(url.searchParams.get("return")).toBe("/motion/clip123");
+    expect(url.searchParams.get("return")).toBe("/films/clip123");
   });
 
   // The edit page runs the return path through safeNextPath before the form may
@@ -19,7 +19,7 @@ describe("editVideoHref", () => {
       "https://example.invalid",
     ).searchParams.get("return");
     expect(safeNextPath(back ?? undefined, "/admin/videos")).toBe(
-      "/motion/clip123",
+      "/films/clip123",
     );
   });
 });

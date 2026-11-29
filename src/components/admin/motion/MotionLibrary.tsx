@@ -298,7 +298,7 @@ export function MotionLibrary({
     <div ref={shell} className="lg:flex" style={{ '--inspector-w': `${inspectorWidth}px` } as React.CSSProperties}>
       <div className="min-w-0 flex-1">
         <AdminPage
-          title="Motion"
+          title="Films"
           count={
             <>
               {clipCount} {clipCount === 1 ? 'clip' : 'clips'}
@@ -358,7 +358,7 @@ export function MotionLibrary({
                         Not on a roll <span className="font-mono text-xs text-ash">({length})</span>
                       </h2>
                       <span className="text-xs text-ash">
-                        /motion shows {length === 1 ? 'it' : 'them'} under the first roll. Drag onto one below, or
+                        /films shows {length === 1 ? 'it' : 'them'} under the first roll. Drag onto one below, or
                         pick a roll in the inspector.
                       </span>
                     </div>
