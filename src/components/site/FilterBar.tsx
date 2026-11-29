@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   EMPTY_FILTERS,
   hasActiveFilters,
+  queryString,
   serializeFilters,
   type MediaFilters,
 } from '@/lib/filters/parse';
@@ -29,6 +30,8 @@ interface Props {
   active: MediaFilters;
   sort: WallSort;
   seed: number;
+  /** The newsletter batch the wall is narrowed to; empty for none. */
+  batch: string[];
 }
 
 type FilterKey = keyof MediaFilters;
@@ -85,7 +88,7 @@ const SHEET_CLOSE_MS = 180;
  * than a narrow dropdown, which showed ten locations at a time and made the
  * rest a scroll through a slot.
  */
-export function FilterBar({ options, counts, totals, active, sort, seed }: Props) {
+export function FilterBar({ options, counts, totals, active, sort, seed, batch }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState<FilterKey | 'sort' | null>(null);
   /**
@@ -136,13 +139,12 @@ export function FilterBar({ options, counts, totals, active, sort, seed }: Props
     // A newsletter's batch (lib/photo/batch-link.ts) is the scope the facets
     // narrow within, not one of them, so a chip or a re-sort keeps it — only
     // StillsGallery's "whole wall" link lets it go.
-    const batch = new URLSearchParams(window.location.search).get(BATCH_PARAM);
-    if (batch) params.set(BATCH_PARAM, batch);
+    if (batch.length) params.set(BATCH_PARAM, batch.join(','));
     if (nextSort !== DEFAULT_SORT) params.set('sort', nextSort);
     // Only the shuffle reads a seed, and carrying a stale one into the other
     // orders would leave junk in a link the visitor might share.
     if (nextSort === 'random') params.set('seed', String(nextSeed));
-    const query = params.toString();
+    const query = queryString(params);
     // No scroll reset: the wall re-flows in place, and jumping to the top on
     // every chip would lose the reader's position.
     window.history.pushState(null, '', query ? `${pathname}?${query}` : pathname);

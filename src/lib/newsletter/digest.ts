@@ -123,7 +123,8 @@ export function emailImageUrl(site: string, source: string): string {
 /**
  * Every stills link in an email lands on the wall narrowed to that email's
  * photos (lib/photo/batch-link.ts) — the whole batch, not just the thumbnails
- * shown, since "see all 14" has to mean all 14.
+ * shown, since "see all 14" has to mean all 14. Past MAX_BATCH_IDS the links
+ * fall back to the plain wall, so the email stays small enough not to be clipped.
  */
 export function stillsLink(site: string, photos: DigestPhoto[], open?: string): string {
   return batchHref(site, photos.map((photo) => photo.id), open);

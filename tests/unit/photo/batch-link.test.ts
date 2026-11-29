@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { batchHref, parseBatch, photosInBatch, withoutBatch } from '@/lib/photo/batch-link';
+import { batchHref, MAX_BATCH_IDS, parseBatch, photosInBatch, withoutBatch } from '@/lib/photo/batch-link';
+import { withoutOpenPhoto } from '@/lib/photo/lightbox-link';
 
 describe('parseBatch', () => {
   it('reads comma-separated ids, deduplicated', () => {
@@ -25,10 +26,28 @@ describe('batchHref', () => {
   });
 });
 
+describe('batchHref cap', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
+
+  it('carries a batch up to the cap', () => {
+    expect(parseBatch(new URL(batchHref('https://x', ids(MAX_BATCH_IDS))).searchParams)).toHaveLength(MAX_BATCH_IDS);
+  });
+
+  it('falls back to the plain wall past it, still opening the photo', () => {
+    expect(batchHref('https://x', ids(MAX_BATCH_IDS + 1))).toBe('https://x/stills');
+    expect(batchHref('https://x', ids(MAX_BATCH_IDS + 1), 'p3')).toBe('https://x/stills?photo=p3');
+  });
+});
+
 describe('withoutBatch', () => {
   it('keeps the other parameters', () => {
     expect(withoutBatch('?batch=a,b&sort=random&seed=4')).toBe('?sort=random&seed=4');
     expect(withoutBatch('?batch=a')).toBe('');
+  });
+
+  it('leaves commas readable when the wall rewrites the URL', () => {
+    expect(withoutBatch('?batch=a,b&camera=X,Y')).toBe('?camera=X,Y');
+    expect(withoutOpenPhoto('?batch=a,b&photo=a')).toBe('?batch=a,b');
   });
 });
 

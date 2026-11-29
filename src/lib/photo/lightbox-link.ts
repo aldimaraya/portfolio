@@ -1,3 +1,5 @@
+import { queryString } from '@/lib/filters/parse';
+
 /**
  * The round trip from the lightbox to a photo's admin form and back.
  *
@@ -33,6 +35,6 @@ export function editPhotoHref(id: string, search: string): string {
 export function withoutOpenPhoto(search: string): string {
   const params = new URLSearchParams(search);
   params.delete(OPEN_PHOTO_PARAM);
-  const query = params.toString();
+  const query = queryString(params);
   return query ? `?${query}` : '';
 }

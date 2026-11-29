@@ -1,3 +1,4 @@
+import { queryString } from '@/lib/filters/parse';
 import { OPEN_PHOTO_PARAM } from './lightbox-link';
 
 /**
@@ -17,6 +18,15 @@ import { OPEN_PHOTO_PARAM } from './lightbox-link';
 
 export const BATCH_PARAM = 'batch';
 
+/**
+ * The most ids a link may carry. A digest repeats the link on every thumbnail
+ * as well as "see all", so a few hundred ids would put tens of kilobytes into
+ * the email — past Gmail's 102 KB clip, which hides the unsubscribe footer —
+ * and some link-rewriting proxies refuse URLs that long. Sixty is about 1.5 KB
+ * a link. A batch larger than that is most of a wall anyway.
+ */
+export const MAX_BATCH_IDS = 60;
+
 /** The ids in the URL, deduplicated; empty for no batch. */
 export function parseBatch(params: URLSearchParams): string[] {
   const raw = params.get(BATCH_PARAM);
@@ -28,19 +38,24 @@ export function parseBatch(params: URLSearchParams): string[] {
  * The wall showing only `ids`, with `open` opened in the lightbox on arrival —
  * so a thumbnail in the email lands on its photo with the lightbox stepping
  * through the batch, not through the whole library. Ids are cuids, but are
- * encoded one by one anyway so the comma stays a readable separator.
+ * encoded one by one anyway; the comma stays a comma, as it does when the wall
+ * rewrites the URL later (queryString).
  */
 export function batchHref(site: string, ids: string[], open?: string): string {
-  const params = [`${BATCH_PARAM}=${ids.map(encodeURIComponent).join(',')}`];
+  // Past the cap the link is the plain wall, which still opens `open`.
+  const params =
+    ids.length && ids.length <= MAX_BATCH_IDS
+      ? [`${BATCH_PARAM}=${ids.map(encodeURIComponent).join(',')}`]
+      : [];
   if (open) params.push(`${OPEN_PHOTO_PARAM}=${encodeURIComponent(open)}`);
-  return `${site}/stills?${params.join('&')}`;
+  return params.length ? `${site}/stills?${params.join('&')}` : `${site}/stills`;
 }
 
 /** The query string with the batch dropped, `?` included when anything is left. */
 export function withoutBatch(search: string): string {
   const params = new URLSearchParams(search);
   params.delete(BATCH_PARAM);
-  const query = params.toString();
+  const query = queryString(params);
   return query ? `?${query}` : '';
 }
 

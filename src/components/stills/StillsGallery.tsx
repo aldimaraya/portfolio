@@ -44,14 +44,18 @@ export function StillsGallery({ photos: library }: { photos: GalleryPhoto[] }) {
   );
   const photos = useMemo(() => photosInBatch(library, batchIds), [library, batchIds]);
   const inBatch = photos !== library;
+  // What FilterBar carries through its URL changes: the batch only when it
+  // matched something, so a dead one is not passed along by every chip.
+  const batch = inBatch ? batchIds : [];
 
   const filters = useMemo(
     () => parseFilters(new URLSearchParams(searchParams.toString())),
     [searchParams],
   );
 
-  // From the whole library, not the visible subset: a chip must not vanish from
-  // under the cursor that just clicked it.
+  // From the whole library — or the batch, when there is one — and never from
+  // the filtered subset: a chip must not vanish from under the cursor that just
+  // clicked it.
   const options = useMemo(() => optionsFromPhotos(photos), [photos]);
   const totals = useMemo(() => facetTotals(photos), [photos]);
   const counts = useMemo(() => facetCounts(photos, filters), [photos, filters]);
@@ -86,6 +90,17 @@ export function StillsGallery({ photos: library }: { photos: GalleryPhoto[] }) {
     window.history.replaceState(null, '', `${pathname}${withoutOpenPhoto(search)}${hash}`);
   }, [openPhotoId, waiting]);
 
+  // A batch none of whose photos are left falls back to the whole wall; drop it
+  // from the URL too, so the address bar does not claim a narrowing that is not
+  // shown — and a link copied from it does not start narrowing again if one of
+  // those photos comes back.
+  const deadBatch = batchIds.length > 0 && !inBatch;
+  useEffect(() => {
+    if (!deadBatch) return;
+    const { pathname, search, hash } = window.location;
+    window.history.replaceState(null, '', `${pathname}${withoutBatch(search)}${hash}`);
+  }, [deadBatch]);
+
   function showWholeWall() {
     const { pathname, search, hash } = window.location;
     window.history.pushState(null, '', `${pathname}${withoutBatch(search)}${hash}`);
@@ -115,6 +130,7 @@ export function StillsGallery({ photos: library }: { photos: GalleryPhoto[] }) {
         active={filters}
         sort={sort}
         seed={seed}
+        batch={batch}
       />
       {/* PageHold keeps the progress bar running through the wait. */}
       {waiting ? <PageHold /> : <PolaroidWall photos={visible} openPhotoId={openPhotoId} />}
