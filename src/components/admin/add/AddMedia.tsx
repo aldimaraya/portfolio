@@ -10,6 +10,7 @@ import { listPhrase } from '@/lib/text';
 import { BorderTrimmer } from '../BorderTrimmer';
 import { AdminPage } from '../shell/AdminPage';
 import { Icon } from '../shell/Icon';
+import { fold } from '@/lib/filters/facets';
 import { parseTagNames } from '@/lib/tags/parse';
 import { useAddQueue, type QueueItem } from './AddQueue';
 import { SelectField, SuggestField, TagField } from './SuggestField';
@@ -32,10 +33,20 @@ type Options = { places: string[]; cameras: string[]; tags: string[] };
  * The suggestions come from rows already in the database, so a place or tag
  * typed on one queued item was not offered on the next until it was published
  * — describing a batch meant retyping it on every row. What the queue holds
- * joins the list, the database's own order first.
+ * joins the list *ahead* of the database's: the list is capped at 50 shown, and
+ * the batch being described is what the next row most likely wants.
+ *
+ * A queued value the database already has, in any case or accent, is dropped
+ * rather than listed twice: offering both "lisbon" and "Lisbon" invites a pick
+ * that splits the place facet on the public wall.
  */
 function withQueued(options: Options, items: QueueItem[]): Options {
-  const merge = (known: string[], queued: string[]) => [...new Set([...known, ...queued.filter(Boolean)])];
+  const merge = (known: string[], queued: string[]) => {
+    const seen = new Set(known.map(fold));
+    // First spelling wins among queued values too, by the same fold.
+    const fresh = queued.filter((value) => value && !seen.has(fold(value)) && seen.add(fold(value)));
+    return [...fresh, ...known];
+  };
   return {
     places: merge(options.places, items.map((item) => (item.kind === 'still' ? item.fields.location.trim() : ''))),
     cameras: merge(options.cameras, items.map((item) => (item.kind === 'still' ? item.fields.camera.trim() : ''))),

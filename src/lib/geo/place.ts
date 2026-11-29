@@ -59,3 +59,19 @@ export function normalizePlace(value: unknown): string | null {
   const name = value.replace(/\s+/g, ' ').trim().slice(0, MAX_PLACE_LENGTH).trim();
   return name || null;
 }
+
+/** Case, accents and spacing folded away, for comparing two spellings of a place. */
+function placeKey(name: string): string {
+  return name.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * A looked-up name in the spelling the library already uses. A still's location
+ * is a public filter facet, so the geocoder's "Kyōto" beside a typed "Kyoto"
+ * would split one place into two chips; matching folds the two together, and
+ * the name in use wins. Anything not already in use is taken as looked up.
+ */
+export function matchKnownPlace(name: string, known: readonly string[]): string {
+  const key = placeKey(name);
+  return known.find((place) => placeKey(place) === key) ?? name;
+}
