@@ -68,6 +68,23 @@ body {
   }
 }
 
+/* iOS Safari zooms the page into any text field whose font-size is under 16px
+   when it takes focus, and does not zoom back out — so moving through the
+   photo metadata form on a phone meant pinching out after every field. The
+   fields are `text-sm`/`text-xs` by design on desktop, so this lifts them to
+   16px only where the pointer is a finger. Deliberately not done with
+   `maximum-scale=1` on the viewport, which also kills pinch-zoom on Android.
+
+   Deliberately unlayered: it has to outrank the `text-*` utilities, and an
+   unlayered rule beats every cascade layer regardless of specificity. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* The sprite-sheet preview on the Motion page. A stepped translateX across one
    wide image: a single request, compositor-driven, no per-tick main-thread
    work. Only the centred frame gets `running` — see SpritePreview. */
