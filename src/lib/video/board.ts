@@ -43,3 +43,28 @@ export function isNoop(from: Slot, to: Slot): boolean {
   // The gaps directly above and below an item are both where it already is.
   return from.group === to.group && (to.index === from.index || to.index === from.index + 1);
 }
+
+/**
+ * The box nearest a point, for a drop that lands in the gutter between grid
+ * tiles rather than on one: a wrapping grid has empty space on every side of a
+ * tile, and treating all of it as "the end" sent a near-miss to the back.
+ * Distance is to the box's edge, so a point inside one is distance 0. -1 if none.
+ */
+export function nearestBox(
+  boxes: readonly { left: number; top: number; right: number; bottom: number }[],
+  x: number,
+  y: number,
+): number {
+  let best = -1;
+  let bestDistance = Infinity;
+  boxes.forEach((box, i) => {
+    const dx = Math.max(box.left - x, 0, x - box.right);
+    const dy = Math.max(box.top - y, 0, y - box.bottom);
+    const distance = dx * dx + dy * dy;
+    if (distance < bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}

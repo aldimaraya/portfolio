@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapAt, isNoop, moveBetween } from '@/lib/video/board';
+import { gapAt, isNoop, moveBetween, nearestBox } from '@/lib/video/board';
 
 describe('gapAt', () => {
   // A 60px row starting at y=100.
@@ -74,5 +74,24 @@ describe('isNoop', () => {
     expect(isNoop({ group: 0, index: 1 }, { group: 0, index: 0 })).toBe(false);
     expect(isNoop({ group: 0, index: 1 }, { group: 0, index: 3 })).toBe(false);
     expect(isNoop({ group: 0, index: 0 }, { group: 1, index: 0 })).toBe(false);
+  });
+});
+
+describe('nearestBox', () => {
+  const box = (left: number, top: number) => ({ left, top, right: left + 10, bottom: top + 10 });
+  const grid = [box(0, 0), box(12, 0), box(0, 12), box(12, 12)];
+
+  it('picks the box a point is inside', () => {
+    expect(nearestBox(grid, 15, 15)).toBe(3);
+  });
+
+  it('picks the closer box for a point in the gutter', () => {
+    expect(nearestBox(grid, 10.5, 5)).toBe(0);
+    expect(nearestBox(grid, 11.5, 5)).toBe(1);
+    expect(nearestBox(grid, 5, 11.5)).toBe(2);
+  });
+
+  it('is -1 with nothing to pick', () => {
+    expect(nearestBox([], 0, 0)).toBe(-1);
   });
 });
