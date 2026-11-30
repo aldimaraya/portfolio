@@ -27,6 +27,8 @@ const INPUT =
 const QUIET = 'border-white/10';
 /** The bulk bar sits on film, so its fields take the frame grey to stand off it. */
 const BULK = 'border-white/12 bg-frame';
+/** Row actions are 11px text; on a touch screen they get a 40px-tall hit area, offset so the row's height barely moves. */
+const TOUCH = 'pointer-coarse:-my-2 pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center pointer-coarse:px-2 pointer-coarse:text-xs';
 
 type Options = { places: string[]; cameras: string[]; tags: string[] };
 /**
@@ -343,7 +345,7 @@ function BulkBar({
       </label>
       {selected.length ? (
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
           onSubmit={(event) => {
             event.preventDefault();
             if (!empty) apply();
@@ -351,7 +353,7 @@ function BulkBar({
         >
           {hasStill ? (
             <>
-              <div className="w-44">
+              <div className="w-full sm:w-44">
                 <SuggestField
                   label="Place for all selected"
                   placeholder="Place"
@@ -361,7 +363,7 @@ function BulkBar({
                   className={`${INPUT} ${BULK}`}
                 />
               </div>
-              <div className="w-44">
+              <div className="w-full sm:w-44">
                 <SuggestField
                   label="Camera for all selected"
                   placeholder="Camera"
@@ -374,7 +376,7 @@ function BulkBar({
             </>
           ) : null}
           {hasClip && rolls.length ? (
-            <div className="w-44">
+            <div className="w-full sm:w-44">
               <SelectField
                 label="Roll for all selected clips"
                 placeholder="Roll"
@@ -385,7 +387,7 @@ function BulkBar({
               />
             </div>
           ) : null}
-          <div className="w-56">
+          <div className="w-full sm:w-56">
             <TagField
               label="Tags to add to all selected"
               value={bulk.tags}
@@ -397,7 +399,7 @@ function BulkBar({
           <button
             type="submit"
             disabled={empty}
-            className="h-9 rounded-md border border-gold px-3.5 text-sm text-gold transition hover:bg-gold/10 disabled:opacity-40"
+            className="h-9 rounded-md border border-gold px-3.5 text-sm text-gold transition hover:bg-gold/10 disabled:opacity-40 pointer-coarse:h-11"
           >
             Apply
           </button>
@@ -447,7 +449,7 @@ function QueueRow({
             <button
               type="button"
               onClick={onReview}
-              className={`self-start text-[11px] ${item.insets ? 'rounded bg-gold/12 px-2 py-0.5 text-gold' : 'text-ash hover:text-bone'}`}
+              className={`self-start text-[11px] ${TOUCH} ${item.insets ? 'rounded bg-gold/12 px-2 py-0.5 text-gold' : 'text-ash hover:text-bone'}`}
             >
               {reviewing ? 'Close trim' : item.insets ? 'White border cut · review' : 'Trim border'}
             </button>
@@ -457,7 +459,7 @@ function QueueRow({
             <button
               type="button"
               onClick={onReview}
-              className="self-start rounded bg-gold/12 px-2 py-0.5 text-[11px] text-gold"
+              className={`self-start rounded bg-gold/12 px-2 py-0.5 text-[11px] text-gold ${TOUCH}`}
             >
               {reviewing ? 'Close preview' : item.hasCover ? 'Thumbnail picked · preview' : 'Preview frames · thumbnail'}
             </button>
@@ -626,7 +628,7 @@ function Status({ item, problems, locked }: { item: QueueItem; problems: string[
       onClick={() => void queue.remove(item.key)}
       disabled={locked}
       title={locked ? 'Finishing the upload…' : undefined}
-      className="text-[11px] text-ash underline-offset-2 hover:text-bone hover:underline disabled:opacity-40"
+      className={`text-[11px] text-ash underline-offset-2 hover:text-bone hover:underline disabled:opacity-40 ${TOUCH}`}
     >
       {item.stage === 'encoding' ? 'Cancel' : item.id ? 'Discard' : 'Remove'}
     </button>
@@ -637,7 +639,7 @@ function Status({ item, problems, locked }: { item: QueueItem; problems: string[
       <div className="flex flex-col gap-1 text-xs">
         <span className="text-red-400">{item.error}</span>
         <span className="flex gap-3">
-          <button type="button" onClick={() => queue.retry(item.key)} className="text-[11px] text-gold hover:underline">
+          <button type="button" onClick={() => queue.retry(item.key)} className={`text-[11px] text-gold hover:underline ${TOUCH}`}>
             Retry
           </button>
           {remove}

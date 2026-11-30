@@ -76,65 +76,67 @@ export function SubscriberTable({ subscribers }: { subscribers: SubscriberRow[] 
       </div>
 
       {shown.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-[11px] text-ash">
-                <th scope="col" className="px-4 py-2.5 font-normal md:px-5">
-                  Address
-                </th>
-                <th scope="col" className="w-px px-2 py-2.5 font-normal">
-                  Gets
-                </th>
-                <th scope="col" className="w-px px-2 py-2.5 font-normal whitespace-nowrap">
-                  {view === 'confirmed' ? 'Joined' : 'Signed up'}
-                </th>
-                <th scope="col" className="w-px px-4 py-2.5 md:px-5">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((subscriber) => (
-                <tr key={subscriber.id} className="border-t border-white/6">
-                  {/* max-w-0 with the other columns at w-px: Address takes every spare pixel
-                      and only truncates once the table is at its minimum width. */}
-                  <td
-                    title={subscriber.email}
-                    className={`max-w-0 truncate px-4 py-2.5 md:px-5 ${subscriber.confirmedAt ? '' : 'text-ash'}`}
-                  >
-                    {subscriber.email}
-                  </td>
-                  <td className="px-2 py-2.5 whitespace-nowrap">
-                    <div className="flex gap-1">
-                      {KIND_ORDER.filter((kind) => subscriber[kind]).map((kind) => (
-                        <span
-                          key={kind}
-                          className="flex h-5.5 items-center rounded-sm bg-[#2a2a30] px-1.5 text-[11px] text-[#d0d0d4]"
-                        >
-                          {KIND_LABELS[kind].label}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-2 py-2.5 pr-6 whitespace-nowrap text-ash">
-                    <LocalTime value={subscriber.confirmedAt ?? subscriber.createdAt} format="day" />
-                  </td>
-                  <td className="px-4 py-2.5 md:px-5">
-                    <div className="flex items-center justify-end gap-4">
-                      {subscriber.confirmedAt ? null : <ConfirmSubscriber id={subscriber.id} />}
-                      <DeleteButton
-                        id={subscriber.id}
-                        action={removeSubscriber}
-                        label="Remove"
-                      />
-                    </div>
-                  </td>
+        <>
+          {/* Below sm the table would scroll sideways and push Confirm/Remove off-screen, so
+            phones get a stacked list of the same rows with the actions on them. */}
+          <ul className="sm:hidden">
+            {shown.map((subscriber) => (
+              <li key={subscriber.id} className="flex flex-col gap-1.5 border-t border-white/6 px-4 py-3">
+                <span className={`min-w-0 text-sm break-all ${subscriber.confirmedAt ? '' : 'text-ash'}`}>
+                  {subscriber.email}
+                </span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ash">
+                  <KindChips subscriber={subscriber} />
+                  <LocalTime value={subscriber.confirmedAt ?? subscriber.createdAt} format="day" />
+                  <SubscriberActions subscriber={subscriber} className="ml-auto" />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[560px] border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-[11px] text-ash">
+                  <th scope="col" className="px-4 py-2.5 font-normal md:px-5">
+                    Address
+                  </th>
+                  <th scope="col" className="w-px px-2 py-2.5 font-normal">
+                    Gets
+                  </th>
+                  <th scope="col" className="w-px px-2 py-2.5 font-normal whitespace-nowrap">
+                    {view === 'confirmed' ? 'Joined' : 'Signed up'}
+                  </th>
+                  <th scope="col" className="w-px px-4 py-2.5 md:px-5">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.map((subscriber) => (
+                  <tr key={subscriber.id} className="border-t border-white/6">
+                    {/* max-w-0 with the other columns at w-px: Address takes every spare pixel
+                      and only truncates once the table is at its minimum width. */}
+                    <td
+                      title={subscriber.email}
+                      className={`max-w-0 truncate px-4 py-2.5 md:px-5 ${subscriber.confirmedAt ? '' : 'text-ash'}`}
+                    >
+                      {subscriber.email}
+                    </td>
+                    <td className="px-2 py-2.5 whitespace-nowrap">
+                      <KindChips subscriber={subscriber} />
+                    </td>
+                    <td className="px-2 py-2.5 pr-6 whitespace-nowrap text-ash">
+                      <LocalTime value={subscriber.confirmedAt ?? subscriber.createdAt} format="day" />
+                    </td>
+                    <td className="px-4 py-2.5 md:px-5">
+                      <SubscriberActions subscriber={subscriber} className="justify-end" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <p className="px-4 py-5 text-sm text-ash md:px-5">
           {needle ? 'No address matches.' : view === 'confirmed' ? 'No one yet.' : 'Every signup is confirmed.'}
@@ -146,6 +148,28 @@ export function SubscriberTable({ subscribers }: { subscribers: SubscriberRow[] 
         Unconfirmed addresses are deleted after a week
       </div>
     </section>
+  );
+}
+
+function KindChips({ subscriber }: { subscriber: SubscriberRow }) {
+  return (
+    <div className="flex gap-1">
+      {KIND_ORDER.filter((kind) => subscriber[kind]).map((kind) => (
+        <span key={kind} className="flex h-5.5 items-center rounded-sm bg-[#2a2a30] px-1.5 text-[11px] text-[#d0d0d4]">
+          {KIND_LABELS[kind].label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Shared by the phone list and the table, so the two cannot drift. */
+function SubscriberActions({ subscriber, className = '' }: { subscriber: SubscriberRow; className?: string }) {
+  return (
+    <div className={`flex flex-wrap items-center gap-4 ${className}`}>
+      {subscriber.confirmedAt ? null : <ConfirmSubscriber id={subscriber.id} />}
+      <DeleteButton id={subscriber.id} action={removeSubscriber} label="Remove" />
+    </div>
   );
 }
 
@@ -173,7 +197,7 @@ function ConfirmSubscriber({ id }: { id: string }) {
         type="button"
         onClick={confirm}
         disabled={busy}
-        className="text-sm text-gold transition hover:text-bone disabled:opacity-50"
+        className="text-sm text-gold transition hover:text-bone disabled:opacity-50 pointer-coarse:-my-2 pointer-coarse:px-2 pointer-coarse:py-2.5"
       >
         {busy ? 'Confirming…' : 'Confirm'}
       </button>

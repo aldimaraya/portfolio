@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminSidebar notes={notes} unpublished={counts.unpublished} />
         {/* The bottom padding clears the phone's tab bar and the whole floating Add button. */}
         <main className="min-w-0 flex-1 pb-(--admin-fab-clear) md:pb-0">{children}</main>
-        <AdminTabBar />
+        <AdminTabBar attention={attention} unpublished={counts.unpublished} />
       </div>
     </AddQueueProvider>
   );

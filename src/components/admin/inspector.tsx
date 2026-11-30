@@ -18,12 +18,12 @@ export type SaveState = { kind: 'saved' | 'pending' | 'saving' } | { kind: 'erro
 const AUTOSAVE_MS = 700;
 
 export const STEP =
-  'size-8 rounded-md border border-white/12 transition-colors hover:border-white/40 active:bg-white/8 disabled:pointer-events-none disabled:opacity-40';
+  'size-8 rounded-md border border-white/12 transition-colors pointer-coarse:size-11 hover:border-white/40 active:bg-white/8 disabled:pointer-events-none disabled:opacity-40';
 
 /** Something revealed in place — a remounted preview, an opened section — eases in instead of popping. */
 export const REVEAL = 'motion-safe:animate-[fade-in_220ms_ease-out]';
 
-const PILL = 'rounded border px-2 py-0.5 text-xs transition';
+const PILL = 'rounded border px-2 py-0.5 text-xs transition pointer-coarse:px-3 pointer-coarse:py-2';
 export const PILL_ON = `${PILL} border-gold bg-gold/10 text-gold`;
 export const PILL_OFF = `${PILL} border-white/15 hover:border-white/40`;
 
@@ -137,7 +137,7 @@ export function InspectorTags({
             type="button"
             onClick={() => emit(selected.filter((other) => other !== name))}
             aria-label={`Remove ${name}`}
-            className="flex h-6 items-center gap-1 rounded bg-[#2a2a30] px-2 text-xs hover:bg-[#34343b]"
+            className="flex h-6 items-center gap-1 rounded bg-[#2a2a30] px-2 text-xs hover:bg-[#34343b] pointer-coarse:h-9 pointer-coarse:px-3"
           >
             {name} <span aria-hidden="true" className="text-ash">×</span>
           </button>
@@ -156,7 +156,7 @@ export function InspectorTags({
           onBlur={commit}
           aria-label="Add a tag"
           placeholder={selected.length ? 'add…' : 'Add a tag'}
-          className="h-6 min-w-16 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-ash"
+          className="h-6 min-w-16 flex-1 pointer-coarse:h-9 bg-transparent px-1 text-sm outline-none placeholder:text-ash"
         />
       </div>
       {matches.length ? (

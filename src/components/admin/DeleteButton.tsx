@@ -40,7 +40,8 @@ export function DeleteButton({ id, action, redirectTo, onDeleted, label }: Props
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="self-start text-sm text-ash transition hover:text-red-400"
+        // The coarse-pointer padding grows the hit area; the negative margin keeps the layout where it was.
+        className="self-start rounded text-sm text-ash transition hover:text-red-400 pointer-coarse:-my-2 pointer-coarse:px-2 pointer-coarse:py-2.5"
       >
         {label}
       </button>
@@ -48,14 +49,27 @@ export function DeleteButton({ id, action, redirectTo, onDeleted, label }: Props
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="text-sm text-ash">This cannot be undone.</span>
-      <button type="button" onClick={remove} disabled={busy} className="text-sm text-red-400">
-        {busy ? 'Deleting…' : 'Delete'}
-      </button>
-      <button type="button" onClick={() => setConfirming(false)} className="text-sm text-ash">
-        Cancel
-      </button>
+      {/* Real buttons with a gap between them: a mis-tap on a phone must not land on Delete. */}
+      <span className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={remove}
+          disabled={busy}
+          className="h-8 rounded-md bg-red-500/15 px-3 text-sm text-red-300 transition hover:bg-red-500/25 disabled:opacity-50 pointer-coarse:h-10"
+        >
+          {busy ? 'Deleting…' : 'Delete'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirming(false)}
+          disabled={busy}
+          className="h-8 rounded-md border border-white/15 px-3 text-sm text-bone transition hover:border-white/40 disabled:opacity-50 pointer-coarse:h-10"
+        >
+          Cancel
+        </button>
+      </span>
       {error ? <span className="text-sm text-red-400">{error}</span> : null}
     </div>
   );
