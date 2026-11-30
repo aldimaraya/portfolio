@@ -55,7 +55,7 @@ function Suggestions({
             onPick(option);
           }}
           onMouseMove={() => onHover(index)}
-          className={`cursor-pointer truncate px-2.5 py-1.5 ${index === active ? 'bg-white/8 text-bone' : 'text-[#d0d0d4]'}`}
+          className={`cursor-pointer truncate px-2.5 py-1.5 ${index === active ? 'bg-white/8 text-bone' : 'text-mist'}`}
         >
           {option}
         </li>
@@ -380,7 +380,7 @@ export function SelectField({
                 pick(index);
               }}
               onMouseMove={() => setActive(index)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 ${index === active ? 'bg-white/8 text-bone' : 'text-[#d0d0d4]'}`}
+              className={`flex cursor-pointer items-center justify-between gap-3 px-2.5 py-1.5 ${index === active ? 'bg-white/8 text-bone' : 'text-mist'}`}
             >
               <span className="truncate">{option.label}</span>
               {option.value === value ? (

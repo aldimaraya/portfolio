@@ -46,7 +46,7 @@ export function SubscriberTable({ subscribers }: { subscribers: SubscriberRow[] 
             type="button"
             aria-pressed={view === 'confirmed'}
             onClick={() => setView('confirmed')}
-            className={`${CHIP} ${view === 'confirmed' ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-[#d0d0d4] hover:border-white/40'}`}
+            className={`${CHIP} ${view === 'confirmed' ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-mist hover:border-white/40'}`}
           >
             Confirmed {confirmed.length}
           </button>
@@ -54,10 +54,10 @@ export function SubscriberTable({ subscribers }: { subscribers: SubscriberRow[] 
             type="button"
             aria-pressed={view === 'unconfirmed'}
             onClick={() => setView('unconfirmed')}
-            className={`${CHIP} ${view === 'unconfirmed' ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-[#d0d0d4] hover:border-white/40'}`}
+            className={`${CHIP} ${view === 'unconfirmed' ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-mist hover:border-white/40'}`}
           >
             Unconfirmed{' '}
-            <span className={unconfirmed.length && view !== 'unconfirmed' ? 'text-amber-400' : ''}>
+            <span className={unconfirmed.length && view !== 'unconfirmed' ? 'text-warn' : ''}>
               {unconfirmed.length}
             </span>
           </button>
@@ -155,7 +155,7 @@ function KindChips({ subscriber }: { subscriber: SubscriberRow }) {
   return (
     <div className="flex gap-1">
       {KIND_ORDER.filter((kind) => subscriber[kind]).map((kind) => (
-        <span key={kind} className="flex h-5.5 items-center rounded-sm bg-[#2a2a30] px-1.5 text-[11px] text-[#d0d0d4]">
+        <span key={kind} className="flex h-5.5 items-center rounded-sm bg-chip px-1.5 text-[11px] text-mist">
           {KIND_LABELS[kind].label}
         </span>
       ))}

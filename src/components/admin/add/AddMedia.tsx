@@ -9,6 +9,7 @@ import { formatDuration } from '@/lib/video/duration';
 import { listPhrase } from '@/lib/text';
 import { BorderTrimmer } from '../BorderTrimmer';
 import { AdminPage } from '../shell/AdminPage';
+import { GOLD_OUTLINE_BUTTON } from '../fields';
 import { Icon } from '../shell/Icon';
 import { fold } from '@/lib/filters/facets';
 import { parseTagNames } from '@/lib/tags/parse';
@@ -57,7 +58,7 @@ function withQueued(options: Options, items: QueueItem[]): Options {
 }
 
 /** A field holding up a publish, or worth a look before one. */
-const WANTED = 'border-[#e0a050]';
+const WANTED = 'border-warn';
 
 /** The desktop row: select, thumbnail, file, the fields, status. Stacks below lg. */
 const ROW = 'lg:grid lg:grid-cols-[28px_112px_minmax(0,1fr)_minmax(0,2.4fr)_160px] lg:items-start lg:gap-4';
@@ -135,7 +136,7 @@ export function AddMedia({
 
   const count = items.length
     ? `${items.length} ${items.length === 1 ? 'file' : 'files'} · ${listPhrase(
-        [stills ? `${stills} ${stills === 1 ? 'still' : 'stills'}` : '', clips ? `${clips} ${clips === 1 ? 'clip' : 'clips'}` : ''].filter(Boolean),
+        [stills ? `${stills} ${stills === 1 ? 'photo' : 'photos'}` : '', clips ? `${clips} ${clips === 1 ? 'clip' : 'clips'}` : ''].filter(Boolean),
       )}`
     : undefined;
 
@@ -196,7 +197,7 @@ export function AddMedia({
             </div>
 
             <footer className="sticky bottom-(--admin-tabbar-h) z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-film px-4 py-3 md:bottom-0 md:px-6">
-              <span className="text-sm text-[#d0d0d4]" aria-live="polite">
+              <span className="text-sm text-mist" aria-live="polite">
                 {outcome ||
                   listPhrase(
                     [
@@ -257,7 +258,7 @@ function Picker({ compact = false, onPick }: { compact?: boolean; onPick: (files
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex h-11 items-center gap-2.5 rounded-lg border border-dashed border-gold/50 px-4 text-sm text-[#d0d0d4] transition hover:border-gold md:ml-auto"
+          className="flex h-11 items-center gap-2.5 rounded-lg border border-dashed border-gold/50 px-4 text-sm text-mist transition hover:border-gold md:ml-auto"
         >
           <Icon name="upload" className="text-gold" />
           <span className="hidden md:inline">Drop more here, or</span>
@@ -396,11 +397,7 @@ function BulkBar({
               className={`${INPUT} ${BULK}`}
             />
           </div>
-          <button
-            type="submit"
-            disabled={empty}
-            className="h-9 rounded-md border border-gold px-3.5 text-sm text-gold transition hover:bg-gold/10 disabled:opacity-40 pointer-coarse:h-11"
-          >
+          <button type="submit" disabled={empty} className={GOLD_OUTLINE_BUTTON}>
             Apply
           </button>
         </form>
@@ -444,7 +441,7 @@ function QueueRow({
         <div className="flex min-w-0 flex-1 flex-col gap-1 lg:pt-1">
           <span className="truncate text-sm">{item.name}</span>
           {item.note ? <span className="font-mono text-[11px] text-ash">{item.note}</span> : null}
-          {item.warning ? <span className="text-[11px] text-[#e0a050]">{item.warning}</span> : null}
+          {item.warning ? <span className="text-[11px] text-warn">{item.warning}</span> : null}
           {item.kind === 'still' && ready ? (
             <button
               type="button"
@@ -533,7 +530,7 @@ function QueueRow({
               className={`${INPUT} ${wanted(!item.fields.rollId)}`}
             />
           ) : (
-            <Link href="/admin/videos#new-roll" className="flex h-9 items-center text-xs text-[#e0a050] underline">
+            <Link href="/admin/videos#new-roll" className="flex h-9 items-center text-xs text-warn underline">
               Add a roll first
             </Link>
           )}
@@ -652,13 +649,13 @@ function Status({ item, problems, locked }: { item: QueueItem; problems: string[
     const showsBar = item.stage === 'uploading' || item.stage === 'encoding' || item.stage === 'framing';
     return (
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-[#d0d0d4]">
+        <span className="text-xs text-mist">
           {STAGE_LABEL[item.kind][item.stage]}
           {showsBar ? ` · ${item.progress}%` : ''}
         </span>
         {showsBar ? (
           <div
-            className="h-1 rounded-full bg-[#2a2a30]"
+            className="h-1 rounded-full bg-chip"
             role="progressbar"
             aria-valuenow={item.progress}
             aria-valuemin={0}
@@ -679,11 +676,11 @@ function Status({ item, problems, locked }: { item: QueueItem; problems: string[
   return (
     <div className="flex flex-col gap-1 text-xs">
       {problems.length ? (
-        <span className="text-[#e0a050]">Needs {listPhrase(problems)}</span>
+        <span className="text-warn">Needs {listPhrase(problems)}</span>
       ) : (
-        <span className="flex items-center gap-1.5 text-[#7fc49a]">
+        <span className="flex items-center gap-1.5 text-ok">
           <Icon name="check" size={14} />
-          Ready{needsDate(item) ? <span className="text-[#e0a050]"> · no date</span> : null}
+          Ready{needsDate(item) ? <span className="text-warn"> · no date</span> : null}
         </span>
       )}
       {item.error ? <span className="text-red-400">{item.error}</span> : null}

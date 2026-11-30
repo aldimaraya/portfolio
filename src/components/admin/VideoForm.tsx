@@ -801,7 +801,7 @@ export function VideoForm({
       ) : null}
 
       {audioWarning ? (
-        <p className="rounded border border-amber-400/40 bg-amber-400/10 p-2 text-xs text-amber-400">
+        <p className="rounded border border-warn/40 bg-warn/10 p-2 text-xs text-warn">
           {audioWarning}
         </p>
       ) : null}
@@ -940,7 +940,7 @@ export function VideoForm({
             hint="Shown until the clip is hovered, and before it plays. Without one, the first preview frame is used."
           />
           {preparingCover ? <p className="text-xs text-gold">Preparing the thumbnail…</p> : null}
-          {coverError ? <p className="text-xs text-amber-400">{coverError}</p> : null}
+          {coverError ? <p className="text-xs text-warn">{coverError}</p> : null}
           {keepsCover && !cover ? (
             <button
               type="button"
@@ -1010,7 +1010,7 @@ export function VideoForm({
           ) : (
             // A link rather than "below": this form is also the edit page, which
             // has no roll manager of its own.
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-warn">
               A clip needs a roll.{' '}
               <Link href="/admin/videos#new-roll" className="underline hover:text-gold">
                 Add one below the clips
@@ -1030,7 +1030,7 @@ export function VideoForm({
               ? progress !== null
                 ? `${uploadLabel}… ${progress}%`
                 : 'Saving…'
-              : 'Save video'}
+              : 'Save clip'}
           </button>
 
           {!busy && !ready ? (

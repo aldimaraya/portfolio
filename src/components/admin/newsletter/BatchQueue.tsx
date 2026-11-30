@@ -8,6 +8,7 @@ import { KIND_LABELS, type ContentKind } from '@/lib/newsletter/kinds';
 import { swapSections } from '@/lib/newsletter/layout';
 import type { BatchThumb, ItemState } from '@/lib/newsletter/queue';
 import { gapAt, isNoop, moveBetween, type Slot } from '@/lib/video/board';
+import { GHOST_BUTTON_SM } from '../fields';
 import { Icon } from '../shell/Icon';
 import { LocalTime } from './LocalTime';
 import { SkippedStills, StillsGrid } from './StillsGrid';
@@ -295,7 +296,7 @@ export function BatchQueue({
         {lists.length ? (
           <span>
             Untick or × to leave something out.
-            <span className="max-md:hidden"> Drag to reorder within a section — ⌥↑ ⌥↓ from a row’s tick box, ⌥← ⌥→ on a still.</span>
+            <span className="max-md:hidden"> Drag to reorder within a section — ⌥↑ ⌥↓ from a row’s tick box, ⌥← ⌥→ on a photo.</span>
           </span>
         ) : null}
         {skipped.length ? (
@@ -303,7 +304,7 @@ export function BatchQueue({
             type="button"
             aria-expanded={showSkipped}
             onClick={() => setShowSkipped(!showSkipped)}
-            className="ml-auto h-8 rounded-md border border-white/15 px-2.5 text-xs text-[#d0d0d4] transition hover:border-white/40"
+            className={`${GHOST_BUTTON_SM} ml-auto`}
           >
             {showSkipped ? 'Hide left out' : `Left out earlier · ${skipped.length}`}
           </button>
@@ -386,7 +387,7 @@ function QueueRow({
         <span className={`truncate text-sm ${included && item.state === 'live' ? 'text-bone' : 'text-ash'}`}>
           {item.title || 'Untitled'}
         </span>
-        <span className={`truncate text-xs ${item.state === 'live' ? 'text-ash' : 'text-amber-400'}`}>
+        <span className={`truncate text-xs ${item.state === 'live' ? 'text-ash' : 'text-warn'}`}>
           {item.state === 'held' ? (
             'Back in draft — goes once it is published again'
           ) : missing ? (

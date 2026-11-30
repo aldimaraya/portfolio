@@ -9,14 +9,14 @@ describe('kindCount', () => {
 });
 
 describe('batchSummary', () => {
-  it('lists stills, clips, then posts, leaving out empty kinds', () => {
+  it('lists photos, clips, then posts, leaving out empty kinds', () => {
     const items = [
       { kind: 'journal' as const },
       { kind: 'stills' as const },
       { kind: 'stills' as const },
       { kind: 'motion' as const },
     ];
-    expect(batchSummary(items)).toBe('2 stills · 1 clip · 1 post');
+    expect(batchSummary(items)).toBe('2 photos · 1 clip · 1 post');
     expect(batchSummary([{ kind: 'journal' }])).toBe('1 post');
     expect(batchSummary([])).toBe('');
   });
@@ -59,7 +59,7 @@ describe('dailySeries', () => {
 
 describe('countsSummary', () => {
   it('orders and pluralises tallied counts as batchSummary does', () => {
-    expect(countsSummary({ journal: 1, stills: 9 })).toBe('9 stills · 1 post');
+    expect(countsSummary({ journal: 1, stills: 9 })).toBe('9 photos · 1 post');
     expect(countsSummary({ motion: 0, journal: 2 })).toBe('2 posts');
     expect(countsSummary({})).toBe('');
   });

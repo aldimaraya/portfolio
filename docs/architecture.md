@@ -725,6 +725,9 @@ one rule.
   `new PrismaClient()`.
 - **Tailwind v4:** theme tokens live in an `@theme` block in
   [`globals.css`](../src/app/globals.css). There is no `tailwind.config.ts`.
+  The admin's status and secondary-text shades are tokens there too (`warn`, `ok`,
+  `mist`, `smoke`, `chip`) — use them rather than a literal hex or a Tailwind
+  amber/emerald.
 - **Env is validated in slices** ([`lib/env.ts`](../src/lib/env.ts)): `authEnv()`
   and `storageEnv()` are memoised and parsed lazily, so a half-configured
   environment only fails where it is actually missing something. Both are

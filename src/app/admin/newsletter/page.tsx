@@ -57,7 +57,7 @@ export default async function AdminNewsletterPage() {
     }),
   ]);
 
-  // What each sent email held, for "9 stills · 1 post". One grouped count
+  // What each sent email held, for "9 photos · 1 post". One grouped count
   // rather than the announcements themselves, which can run to hundreds.
   const sentKinds = history.length
     ? await db.announcement.groupBy({
@@ -100,29 +100,29 @@ export default async function AdminNewsletterPage() {
     <AdminPage
       title="Newsletter"
       count={countOf(confirmed.length, ['subscriber', 'subscribers'])}
-      actions={
-        <>
-          <p className="flex w-full items-center gap-2 text-xs text-ash md:order-last md:basis-full">
-            <span
-              aria-hidden="true"
-              className={`size-1.75 shrink-0 rounded-full ${
-                !configured ? 'bg-red-400' : production ? 'bg-[#7fc49a]' : 'bg-amber-400'
-              }`}
-            />
-            {!configured
-              ? 'Email isn’t configured here — items still queue as you publish'
-              : production
-                ? 'Sending from production · email configured'
-                : 'Not production — nothing goes to subscribers from here, only tests'}
-          </p>
-          <SendActions
-            pending={live.length}
-            recipients={reached}
-            canSend={configured && production}
-            canPreview={canPreview}
-            resuming={Boolean(unfinished)}
+      description={
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`size-1.75 shrink-0 rounded-full ${
+              !configured ? 'bg-red-400' : production ? 'bg-ok' : 'bg-warn'
+            }`}
           />
-        </>
+          {!configured
+            ? 'Email isn’t configured here — items still queue as you publish'
+            : production
+              ? 'Sending from production · email configured'
+              : 'Not production — nothing goes to subscribers from here, only tests'}
+        </span>
+      }
+      actions={
+        <SendActions
+          pending={live.length}
+          recipients={reached}
+          canSend={configured && production}
+          canPreview={canPreview}
+          resuming={Boolean(unfinished)}
+        />
       }
     >
       <div className="flex flex-col gap-7">
@@ -145,7 +145,7 @@ export default async function AdminNewsletterPage() {
         ) : null}
 
         {unfinished ? (
-          <p role="alert" className="rounded-xl border border-red-400/40 p-4 text-sm text-red-300 md:px-5">
+          <p role="alert" className="rounded-xl border border-red-400/40 p-4 text-sm text-red-400 md:px-5">
             A send that started <LocalTime value={unfinished.createdAt.toISOString()} /> stopped after{' '}
             {countOf(unfinished.sent, ['email', 'emails'])}. The next daily run finishes it, or use Finish sending.
           </p>
@@ -191,7 +191,7 @@ export default async function AdminNewsletterPage() {
               </>
             ) : (
               <span className="text-sm text-ash">
-                Nothing new since the last email. Publishing a post, clip or still adds it here.
+                Nothing new since the last email. Publishing a post, clip or photo adds it here.
               </span>
             )}
           </div>
@@ -240,7 +240,7 @@ export default async function AdminNewsletterPage() {
                         {dispatch.message ? ' · with a note' : ''}
                       </span>
                     </div>
-                    <span className="shrink-0 text-xs text-[#b4b4ba] tabular-nums">
+                    <span className="shrink-0 text-xs text-smoke tabular-nums">
                       {countOf(dispatch.sent, ['email', 'emails'])}
                     </span>
                   </li>

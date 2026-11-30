@@ -114,7 +114,7 @@ export default async function AdminOverview() {
   if (counts.undated) {
     rows.push({
       href: "/admin/photos?filter=undated",
-      text: `${countOf(counts.undated, ["still has", "stills have"])} no date`,
+      text: `${countOf(counts.undated, ["photo has", "photos have"])} no date`,
       note: "EXIF is stripped before upload, so the date can only be typed in",
       action: "Fix them",
       urgent: true,
@@ -124,7 +124,7 @@ export default async function AdminOverview() {
   if (counts.untagged) {
     rows.push({
       href: "/admin/photos?filter=untagged",
-      text: `${countOf(counts.untagged, ["still", "stills"])} untagged`,
+      text: `${countOf(counts.untagged, ["photo", "photos"])} untagged`,
       note: "They never turn up under a tag filter on the wall",
       action: "Show them",
       urgent: true,
@@ -170,27 +170,25 @@ export default async function AdminOverview() {
   return (
     <AdminPage
       title="Overview"
+      description={
+        attention
+          ? `${countOf(attention, ["thing wants", "things want"])} a look.`
+          : "Nothing needs a look."
+      }
       actions={
-        <>
-          <p className="w-full text-sm text-ash md:order-last md:w-auto md:basis-full">
-            {attention
-              ? `${countOf(attention, ["thing wants", "things want"])} a look.`
-              : "Nothing needs a look."}
-          </p>
-          <div className="flex flex-wrap gap-2 md:ml-auto">
-            {/* Phones already have the floating Add button. */}
-            <Link
-              href={ADD_MEDIA_HREF}
-              className={`${GHOST_BUTTON} max-md:hidden`}
-            >
-              Add media
-            </Link>
-            <NewPostButton label="New journal post" className={GHOST_BUTTON} />
-            <Link href="/admin/videos#new-roll" className={GHOST_BUTTON}>
-              New roll
-            </Link>
-          </div>
-        </>
+        <div className="flex flex-wrap gap-2 md:ml-auto">
+          {/* Phones already have the floating Add button. */}
+          <Link
+            href={ADD_MEDIA_HREF}
+            className={`${GHOST_BUTTON} max-md:hidden`}
+          >
+            Add media
+          </Link>
+          <NewPostButton label="New journal post" className={GHOST_BUTTON} />
+          <Link href="/admin/videos#new-roll" className={GHOST_BUTTON}>
+            New roll
+          </Link>
+        </div>
       }
     >
       {/* One grid, not a row and then a section below it: the right column is
@@ -216,7 +214,7 @@ export default async function AdminOverview() {
             </ul>
           ) : (
             <p className="px-4 py-5 text-sm text-ash md:px-5">
-              Every still is dated and tagged, and every clip is on a roll.
+              Every photo is dated and tagged, and every clip is on a roll.
             </p>
           )}
         </section>
@@ -312,7 +310,7 @@ export default async function AdminOverview() {
                 href="/admin/photos?order=added"
                 className="text-xs text-gold hover:text-bone"
               >
-                All stills →
+                All photos →
               </Link>
             </div>
             <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:px-0">

@@ -148,7 +148,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                 >
                   <Thumbnail image={thumbnail} className="h-[72px] w-28 sm:h-[100px] sm:w-40" sizes="160px" empty="No photos yet" />
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span className={`font-journal text-lg sm:text-[22px] ${post.title.trim() ? '' : 'text-[#b4b4ba]'}`}>
+                    <span className={`font-journal text-lg sm:text-[22px] ${post.title.trim() ? '' : 'text-smoke'}`}>
                       {post.title.trim() || 'Untitled'}
                     </span>
                     <span className="text-[13px] text-ash">
@@ -159,7 +159,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                         {summary.warnings.map((warning) => (
                           <span
                             key={warning}
-                            className="flex h-[22px] items-center rounded bg-amber-400/10 px-2 text-[11px] text-amber-400"
+                            className="flex h-[22px] items-center rounded bg-warn/10 px-2 text-[11px] text-warn"
                           >
                             {warning}
                           </span>

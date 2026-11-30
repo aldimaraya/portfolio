@@ -7,7 +7,7 @@ import { LinkMark } from '@/components/site/SiteLinks';
 import { ICON_NAMES, linkIcon } from '@/lib/links/link';
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/site';
 import { gapAt, isNoop, moveBetween } from '@/lib/video/board';
-import { FIELD, GHOST_BUTTON, GOLD_BUTTON, LABEL } from '../fields';
+import { FIELD, GHOST_BUTTON, GHOST_BUTTON_SM, GOLD_BUTTON, LABEL } from '../fields';
 import { AdminPage } from '../shell/AdminPage';
 import { Icon } from '../shell/Icon';
 
@@ -147,14 +147,9 @@ export function LinkBoard({ links }: { links: Row[] }) {
 
   return (
     <AdminPage
-      title={
-        <span className="flex flex-col gap-1">
-          <span>
-            Links<span className="ml-2 font-normal text-ash">{rows.length}</span>
-          </span>
-          <span className="text-xs font-normal text-ash">Beside your name on every page, and in the footer</span>
-        </span>
-      }
+      title="Links"
+      count={rows.length}
+      description="Beside your name on every page, and in the footer"
       actions={
         <button
           type="button"
@@ -174,7 +169,7 @@ export function LinkBoard({ links }: { links: Row[] }) {
             {/* Phones can neither drag a native row nor press ⌥, so they get arrows. */}
             {reorderable ? <span className="md:hidden">Use ↑/↓ to reorder</span> : null}
             {status ? (
-              <span role="status" className="ml-auto flex items-center gap-1.5 text-[#7fc49a]">
+              <span role="status" className="ml-auto flex items-center gap-1.5 text-ok">
                 {status.endsWith('…') ? null : <Icon name="check" size={14} />}
                 {status}
               </span>
@@ -282,7 +277,7 @@ export function LinkBoard({ links }: { links: Row[] }) {
                     onClick={() => open(link.id)}
                     aria-label={`Edit ${link.label}`}
                     aria-keyshortcuts={reorderable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-                    className="h-8 shrink-0 rounded-md border border-white/14 px-2.5 text-xs text-[#d0d0d4] transition hover:border-gold disabled:opacity-40"
+                    className={`${GHOST_BUTTON_SM} shrink-0`}
                   >
                     Edit
                   </button>
@@ -472,7 +467,7 @@ function LinkForm({
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="ml-auto h-9 rounded-md px-3 text-sm text-[#f08a80] transition hover:bg-red-500/10"
+              className="ml-auto h-9 rounded-md px-3 text-sm text-red-300 transition hover:bg-red-500/10"
             >
               Delete
             </button>

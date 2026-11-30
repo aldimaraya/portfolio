@@ -91,7 +91,7 @@ export function SaveStatus({ status }: { status: SaveState }) {
   }
   if (status.kind === 'saved') {
     return (
-      <span key="saved" className={`ml-auto flex items-center gap-1.5 text-xs text-emerald-300 ${REVEAL}`}>
+      <span key="saved" className={`ml-auto flex items-center gap-1.5 text-xs text-ok ${REVEAL}`}>
         <Icon name="check" size={14} />
         Saved
       </span>
@@ -137,7 +137,7 @@ export function InspectorTags({
             type="button"
             onClick={() => emit(selected.filter((other) => other !== name))}
             aria-label={`Remove ${name}`}
-            className="flex h-6 items-center gap-1 rounded bg-[#2a2a30] px-2 text-xs hover:bg-[#34343b] pointer-coarse:h-9 pointer-coarse:px-3"
+            className="flex h-6 items-center gap-1 rounded bg-chip px-2 text-xs hover:bg-chip-hover pointer-coarse:h-9 pointer-coarse:px-3"
           >
             {name} <span aria-hidden="true" className="text-ash">×</span>
           </button>

@@ -200,12 +200,12 @@ export function StillsLibrary({
                     aria-pressed={on}
                     onClick={() => setFilter(on ? 'all' : option)}
                     className={`h-8 shrink-0 rounded-full border px-3 text-xs transition ${
-                      on ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-[#d0d0d4] hover:border-white/40'
+                      on ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-mist hover:border-white/40'
                     }`}
                   >
                     {FILTER_LABELS[option]}
                     {option !== 'all' && (fixable || on) ? (
-                      <span className={`ml-1.5 ${fixable ? 'text-amber-400' : ''}`}>{counts[option]}</span>
+                      <span className={`ml-1.5 ${fixable ? 'text-warn' : ''}`}>{counts[option]}</span>
                     ) : null}
                   </button>
                 );
@@ -217,7 +217,7 @@ export function StillsLibrary({
                 aria-pressed={showTitles}
                 onClick={() => setTitlesPref(showTitles ? 'off' : 'on')}
                 className={`h-8 rounded-full border px-3 text-xs transition ${
-                  showTitles ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-[#d0d0d4] hover:border-white/40'
+                  showTitles ? 'border-gold bg-gold/10 text-gold' : 'border-white/15 text-mist hover:border-white/40'
                 }`}
               >
                 Titles

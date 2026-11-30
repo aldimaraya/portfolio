@@ -159,7 +159,7 @@ export function UploadField({
               className="text-sm text-ash file:mr-3 file:rounded file:border file:border-hairline file:bg-frame file:px-3 file:py-1 file:text-bone"
             />
           </div>
-          {rejected ? <span className="text-xs text-amber-400">{rejected}</span> : null}
+          {rejected ? <span className="text-xs text-warn">{rejected}</span> : null}
           {hint ? <span className="text-xs text-ash">{hint}</span> : null}
         </>
       ) : null}
@@ -185,7 +185,7 @@ export function UploadField({
         </span>
       ) : null}
 
-      {warning ? <span className="text-xs text-amber-400">{warning}</span> : null}
+      {warning ? <span className="text-xs text-warn">{warning}</span> : null}
       {progress !== null ? (
         <span className="text-xs text-gold">Uploading… {progress}%</span>
       ) : null}
