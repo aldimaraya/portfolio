@@ -460,6 +460,7 @@ export function MotionLibrary({
             onNudge={nudge}
             onStep={step}
             onClose={() => setSelectedId(null)}
+            moveStatus={status}
           />
         ) : null}
       </InspectorDrawer>

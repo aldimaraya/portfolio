@@ -11,6 +11,9 @@ import { FIELD, GHOST_BUTTON, GOLD_BUTTON, LABEL } from '../fields';
 import { AdminPage } from '../shell/AdminPage';
 import { Icon } from '../shell/Icon';
 
+const MOVE_BUTTON =
+  'flex size-8 items-center justify-center rounded-md text-ash transition hover:bg-white/5 hover:text-bone disabled:opacity-30 disabled:hover:bg-transparent';
+
 export type Row = { id: string; label: string; href: string; profile: boolean };
 type Draft = Omit<Row, 'id'>;
 
@@ -168,7 +171,8 @@ export function LinkBoard({ links }: { links: Row[] }) {
         <section className="min-w-0 overflow-hidden rounded-xl border border-hairline bg-film">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hairline px-4 py-3 text-xs text-ash md:px-5">
             <span className="max-md:hidden">Drag to reorder · ⌥↑/↓ nudges the focused row</span>
-            <span className="md:hidden">⌥↑/↓ or drag to reorder</span>
+            {/* Phones can neither drag a native row nor press ⌥, so they get arrows. */}
+            {reorderable ? <span className="md:hidden">Use ↑/↓ to reorder</span> : null}
             {status ? (
               <span role="status" className="ml-auto flex items-center gap-1.5 text-[#7fc49a]">
                 {status.endsWith('…') ? null : <Icon name="check" size={14} />}
@@ -221,7 +225,7 @@ export function LinkBoard({ links }: { links: Row[] }) {
                       button, which the key handler above catches. */}
                   <span
                     aria-hidden="true"
-                    className={`flex h-9 w-6 shrink-0 items-center justify-center text-ash select-none ${
+                    className={`flex h-9 w-6 shrink-0 items-center justify-center text-ash select-none max-md:hidden ${
                       reorderable ? 'md:cursor-grab' : 'opacity-30'
                     }`}
                   >
@@ -250,6 +254,28 @@ export function LinkBoard({ links }: { links: Row[] }) {
                       Profile
                     </span>
                   ) : null}
+                  {reorderable ? (
+                    <span className="flex shrink-0 md:hidden">
+                      <button
+                        type="button"
+                        aria-label={`Move ${link.label} up`}
+                        disabled={index === 0}
+                        onClick={() => void move(index, index - 1)}
+                        className={MOVE_BUTTON}
+                      >
+                        <Arrow up />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${link.label} down`}
+                        disabled={index === rows.length - 1}
+                        onClick={() => void move(index, index + 2)}
+                        className={MOVE_BUTTON}
+                      >
+                        <Arrow />
+                      </button>
+                    </span>
+                  ) : null}
                   <button
                     type="button"
                     disabled={editing !== null}
@@ -270,6 +296,14 @@ export function LinkBoard({ links }: { links: Row[] }) {
         <Preview links={preview} />
       </div>
     </AdminPage>
+  );
+}
+
+function Arrow({ up = false }: { up?: boolean }) {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+    </svg>
   );
 }
 

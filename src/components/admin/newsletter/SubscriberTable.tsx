@@ -126,7 +126,6 @@ export function SubscriberTable({ subscribers }: { subscribers: SubscriberRow[] 
                       <DeleteButton
                         id={subscriber.id}
                         action={removeSubscriber}
-                        redirectTo="/admin/newsletter"
                         label="Remove"
                       />
                     </div>
