@@ -19,6 +19,17 @@
   --color-matmeta: #7a6323;
   --color-hairline: rgba(255, 255, 255, 0.1);
   --color-goldline: rgba(212, 175, 55, 0.2);
+  /* The admin's status and secondary-text shades, named so one meaning is one
+     colour. warn is "needs attention" (a missing field, a held item); ok is
+     saved / ready / live; mist and smoke are the two steps of body text between
+     bone and ash — mist for controls that can be pressed, smoke for figures and
+     captions; chip is a tag pill's fill. Errors stay Tailwind's red-400. */
+  --color-warn: oklch(82.8% 0.189 84.429);
+  --color-ok: #7fc49a;
+  --color-mist: #d0d0d4;
+  --color-smoke: #b4b4ba;
+  --color-chip: #2a2a30;
+  --color-chip-hover: #34343b;
   /* The journal's ruled lines. Faint enough to read as paper texture rather than
      as underlines — at any more it competes with the prose it sits behind. */
   --color-ruling: rgba(255, 255, 255, 0.055);

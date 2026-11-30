@@ -136,7 +136,7 @@ export default async function AdminEngagementPage({
               </p>
             )}
             <p className="border-t border-white/6 px-4 py-3 text-xs text-ash md:px-5">
-              A still’s view is the lightbox resting on it for a second, and only you see the count — the public
+              A photo’s view is the lightbox resting on it for a second, and only you see the count — the public
               lightbox shows likes alone. “Liked by” is likes per hundred views.
             </p>
           </section>
@@ -152,7 +152,7 @@ export default async function AdminEngagementPage({
                   <div key={kind} className="flex flex-col gap-1.5">
                     <div className="flex justify-between text-sm">
                       <span>{KIND_LABELS[kind].label}</span>
-                      <span className="text-[#b4b4ba] tabular-nums">{countOf(likes, ['like', 'likes'])}</span>
+                      <span className="text-smoke tabular-nums">{countOf(likes, ['like', 'likes'])}</span>
                     </div>
                     <div className="h-2 rounded-full bg-frame">
                       <div
@@ -167,9 +167,9 @@ export default async function AdminEngagementPage({
 
             <section className="flex flex-col gap-2.5 rounded-xl border border-hairline bg-film p-4 md:p-5">
               <h2 className={LABEL}>What is counted</h2>
-              <ul className="flex list-disc flex-col gap-2 pl-4 text-xs leading-relaxed text-[#b4b4ba]">
+              <ul className="flex list-disc flex-col gap-2 pl-4 text-xs leading-relaxed text-smoke">
                 <li>
-                  A view is one visitor, one item, one day: a clip or post opened, or a still held in the lightbox for
+                  A view is one visitor, one item, one day: a clip or post opened, or a photo held in the lightbox for
                   a second. Only the live site counts — never previews, never you.
                 </li>
                 <li>
@@ -235,7 +235,7 @@ function Stat({ label, pair, days }: { label: string; pair: { now: number; befor
       <dd className="order-1 text-2xl tabular-nums md:text-[26px]">{pair.now.toLocaleString('en')}</dd>
       <dd className="order-3 text-xs text-ash">
         {delta ? (
-          <span className={`mr-1 tabular-nums ${up ? 'text-[#7fc49a]' : 'text-[#b4b4ba]'}`}>{delta}</span>
+          <span className={`mr-1 tabular-nums ${up ? 'text-ok' : 'text-smoke'}`}>{delta}</span>
         ) : null}
         {delta ? 'vs ' : ''}
         <span className="tabular-nums">{pair.before.toLocaleString('en')}</span> in the previous {days} days
@@ -259,7 +259,7 @@ function TopRow({ item }: { item: TopItem }) {
       </td>
       <td className="px-2 py-2 text-right tabular-nums">{item.views.toLocaleString('en')}</td>
       <td className="px-2 py-2 text-right tabular-nums">{item.likes.toLocaleString('en')}</td>
-      <td className="px-4 py-2 text-right text-[#b4b4ba] tabular-nums md:px-5">{rate ?? '—'}</td>
+      <td className="px-4 py-2 text-right text-smoke tabular-nums md:px-5">{rate ?? '—'}</td>
     </tr>
   );
 }

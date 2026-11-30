@@ -11,9 +11,9 @@ import { countOf } from './format';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** "1 still", "5 stills", "2 clips". The kinds' own labels are surface names ("Films"), not things you count. */
+/** "1 photo", "5 photos", "2 clips". The kinds' own labels are surface names ("Films"), not things you count. */
 const NOUNS: Record<ContentKind, [string, string]> = {
-  stills: ['still', 'stills'],
+  stills: ['photo', 'photos'],
   motion: ['clip', 'clips'],
   journal: ['post', 'posts'],
 };
@@ -25,7 +25,7 @@ export function kindCount(kind: ContentKind, count: number): string {
 }
 
 /**
- * "5 stills · 1 clip · 1 post" — always in this fixed order, whatever order the
+ * "5 photos · 1 clip · 1 post" — always in this fixed order, whatever order the
  * email has been given, so summaries read alike; empty kinds left out.
  */
 export function batchSummary(items: { kind: ContentKind }[]): string {

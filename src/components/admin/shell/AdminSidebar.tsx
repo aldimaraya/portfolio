@@ -155,7 +155,7 @@ function SidebarLink({ item, pathname, note }: { item: NavItem; pathname: string
       href={item.href}
       aria-current={active ? 'page' : undefined}
       className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition ${
-        active ? 'bg-frame text-bone' : 'text-[#b4b4ba] hover:bg-frame/60 hover:text-bone'
+        active ? 'bg-frame text-bone' : 'text-smoke hover:bg-frame/60 hover:text-bone'
       }`}
     >
       <Icon name={item.icon} className={active ? 'text-gold' : undefined} />

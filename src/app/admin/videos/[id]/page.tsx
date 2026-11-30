@@ -63,7 +63,7 @@ export default async function EditVideoPage({
           id={video.id}
           action={deleteVideo}
           redirectTo="/admin/videos"
-          label="Delete video"
+          label="Delete clip"
         />
       </div>
     </AdminPage>

@@ -7,6 +7,7 @@ import { matchesClip, nudgeTarget } from '@/lib/admin/motion';
 import { gapAt, isNoop, moveBetween, type Slot } from '@/lib/video/board';
 import { formatDuration } from '@/lib/video/duration';
 import { CLIP_PARAM } from '@/lib/video/edit-link';
+import { GHOST_BUTTON } from '../fields';
 import { NEW_ROLL_ID, NewRoll, RollHeading } from '../RollHeading';
 import { AdminPage } from '../shell/AdminPage';
 import { Icon } from '../shell/Icon';
@@ -127,6 +128,8 @@ export function MotionLibrary({
 
   const selected = placeOf(selectedId);
   const shown = placeOf(shownId);
+  // Where the open clip sits in the order ‹ › walk, so the ends can disable; -1 when a search has filtered it out.
+  const shownIndex = shown ? order.findIndex((clip) => clip.id === shown.group.clips[shown.slot.index].id) : -1;
 
   function step(delta: number) {
     if (!order.length) return;
@@ -325,10 +328,7 @@ export function MotionLibrary({
                 />
                 <kbd className="hidden font-mono text-[11px] md:inline">/</kbd>
               </label>
-              <a
-                href={`#${NEW_ROLL_ID}`}
-                className="flex h-9 items-center rounded-lg border border-white/15 px-3.5 text-sm transition hover:border-white/40 md:ml-auto"
-              >
+              <a href={`#${NEW_ROLL_ID}`} className={`${GHOST_BUTTON} md:ml-auto`}>
                 + New roll
               </a>
             </>
@@ -350,11 +350,11 @@ export function MotionLibrary({
               return (
                 <section
                   key={group.rollId ?? 'unfiled'}
-                  className={unfiled ? 'rounded-[10px] border border-dashed border-[#e0a050]/55 p-3' : ''}
+                  className={unfiled ? 'rounded-[10px] border border-dashed border-warn/55 p-3' : ''}
                 >
                   {unfiled ? (
                     <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1">
-                      <h2 className="text-sm text-[#e0a050]">
+                      <h2 className="text-sm text-warn">
                         Not on a roll <span className="font-mono text-xs text-ash">({length})</span>
                       </h2>
                       <span className="text-xs text-ash">
@@ -452,6 +452,7 @@ export function MotionLibrary({
             key={shown.group.clips[shown.slot.index].id}
             clip={shown.group.clips[shown.slot.index]}
             place={shown}
+            position={shownIndex === -1 ? null : { index: shownIndex, total: order.length }}
             rolls={rolls}
             tagOptions={tagOptions}
             // Only for the clip the public page sent; another one has its own page.
@@ -526,7 +527,7 @@ function ClipRow({
           <span className={`truncate text-sm ${selected ? 'text-gold' : 'text-bone'}`}>{clip.title}</span>
           {detail ? <span className="truncate text-xs text-ash">{detail}</span> : null}
         </span>
-        <span className="font-mono text-xs text-[#b4b4ba] tabular-nums">{duration ?? ''}</span>
+        <span className="font-mono text-xs text-smoke tabular-nums">{duration ?? ''}</span>
       </button>
     </li>
   );

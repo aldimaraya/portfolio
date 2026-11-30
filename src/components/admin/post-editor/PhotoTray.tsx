@@ -235,7 +235,7 @@ function TripTab({
     >
       <div className="editor-tray-section">
         <p className="editor-muted">
-          Drop a whole trip here. These photos stay in this post and never appear on the stills wall.
+          Drop a whole trip here. These photos stay in this post and never appear on the photo wall.
         </p>
         <div className="editor-tray-actions">
           <button type="button" className="editor-button" onClick={() => input.current?.click()}>
@@ -524,7 +524,7 @@ function WallTab({
   return (
     <div className="editor-tray-body">
       <p className="editor-muted editor-tray-section">
-        Photos already on the stills wall, reused rather than uploaded twice. They stay on the wall too.
+        Photos already on the photo wall, reused rather than uploaded twice. They stay on the wall too.
       </p>
       <div className="editor-tray-groups">
         <div className="editor-thumbs">

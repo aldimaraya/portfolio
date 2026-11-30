@@ -12,7 +12,7 @@ import { summarizeSettings, type PhotoSettings } from '@/lib/photo/settings';
 import { formatTagNames } from '@/lib/tags/parse';
 import { BorderTrimmer } from '../BorderTrimmer';
 import { DeleteButton } from '../DeleteButton';
-import { FIELD, LABEL } from '../fields';
+import { FIELD, GHOST_BUTTON, GHOST_BUTTON_SM, LABEL } from '../fields';
 import { InspectorTags, PILL_OFF, PILL_ON, REVEAL, STEP, SaveStatus, useAutosave } from '../inspector';
 import { Icon } from '../shell/Icon';
 import type { Still } from './StillsLibrary';
@@ -160,7 +160,7 @@ export function StillInspector({
             value={draft.location}
             onChange={(event) => edit({ location: event.target.value })}
             placeholder="e.g. Tokyo / Shinjuku"
-            className={`${FIELD} ${draft.location.trim() ? '' : 'border-amber-400/70'}`}
+            className={`${FIELD} ${draft.location.trim() ? '' : 'border-warn/70'}`}
           />
           <PlacePills value={draft.location} options={locationOptions} onPick={(location) => edit({ location })} />
         </div>
@@ -176,7 +176,7 @@ export function StillInspector({
             type="date"
             value={draft.takenAt}
             onChange={(event) => edit({ takenAt: event.target.value })}
-            className={`${FIELD} ${draft.takenAt ? '' : 'border-amber-400/70'}`}
+            className={`${FIELD} ${draft.takenAt ? '' : 'border-warn/70'}`}
           />
         </div>
 
@@ -185,14 +185,14 @@ export function StillInspector({
           <div className="flex flex-col gap-2.5 rounded border border-hairline bg-frame px-3 py-2.5">
             <div className="flex items-start gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className={draft.camera.trim() ? '' : 'text-amber-400'}>{draft.camera.trim() || 'No camera'}</span>
-                {settings ? <span className="font-mono text-xs text-[#b4b4ba]">{settings}</span> : null}
+                <span className={draft.camera.trim() ? '' : 'text-warn'}>{draft.camera.trim() || 'No camera'}</span>
+                {settings ? <span className="font-mono text-xs text-smoke">{settings}</span> : null}
               </div>
               <button
                 type="button"
                 aria-expanded={editingCamera}
                 onClick={() => setEditingCamera((open) => !open)}
-                className="shrink-0 rounded border border-white/15 px-2 py-0.5 text-xs text-ash transition hover:border-white/40 hover:text-bone"
+                className={`${GHOST_BUTTON_SM} shrink-0`}
               >
                 {editingCamera ? 'Done' : 'Edit'}
               </button>
@@ -264,17 +264,13 @@ export function StillInspector({
 
         <div className="flex flex-wrap gap-2 border-t border-hairline pt-4 text-sm">
           {trimming ? null : (
-            <button
-              type="button"
-              onClick={() => setTrimming(true)}
-              className="rounded border border-hairline px-3 py-2 transition hover:border-white/40"
-            >
+            <button type="button" onClick={() => setTrimming(true)} className={GHOST_BUTTON}>
               Trim white border…
             </button>
           )}
           <Link
             href={returnTo ?? `/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
-            className="rounded border border-hairline px-3 py-2 transition hover:border-white/40"
+            className={GHOST_BUTTON}
           >
             {returnTo ? '‹ Back to the wall' : 'Open on wall ↗'}
           </Link>

@@ -306,7 +306,7 @@ export async function deleteVideo(id: string): Promise<{ error?: string }> {
       where: { id },
       select: { videoUrl: true, posterImageUrl: true, spriteUrl: true },
     });
-    if (!video) return { error: 'That video no longer exists' };
+    if (!video) return { error: 'That clip no longer exists' };
 
     // The row first, then the objects — see deletePhoto for the reasoning. A clip
     // owns three objects, so an orphan here costs more than a stray photo does,

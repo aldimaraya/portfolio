@@ -11,14 +11,12 @@ import { cutFrame, loadSprite } from '@/lib/video/frame-poster-client';
 import { formatTagNames } from '@/lib/tags/parse';
 import { SelectField } from '../add/SuggestField';
 import { DeleteButton } from '../DeleteButton';
-import { FIELD, LABEL } from '../fields';
+import { FIELD, GHOST_BUTTON, LABEL } from '../fields';
 import { InspectorTags, REVEAL, STEP, SaveStatus, useAutosave } from '../inspector';
 import { Icon } from '../shell/Icon';
 import type { Clip, ClipPlace } from './MotionLibrary';
 
 type Draft = Omit<VideoDetailsInput, 'id'>;
-
-const ACTION = 'rounded border border-hairline px-3 py-2 transition hover:border-white/40 disabled:opacity-40';
 
 function draftOf(clip: Clip): Draft {
   return {
@@ -51,6 +49,7 @@ function baseName(url: string): string {
 export function ClipInspector({
   clip,
   place,
+  position,
   rolls,
   tagOptions,
   returnTo,
@@ -62,6 +61,8 @@ export function ClipInspector({
 }: {
   clip: Clip;
   place: ClipPlace;
+  /** Within the order ‹ › walk (the visible clips, whatever roll they are on); null when a search hides this one. */
+  position: { index: number; total: number } | null;
   rolls: { id: string; name: string }[];
   tagOptions: string[];
   /** The clip's own page, when that is where the edit started. */
@@ -97,10 +98,16 @@ export function ClipInspector({
       <div data-sheet-handle className="sticky top-0 z-10 border-b border-hairline bg-film px-4 pt-2 pb-3 lg:pt-3.5 lg:pb-3.5">
         <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/25 lg:hidden" />
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Previous clip" onClick={() => onStep(-1)} className={STEP}>
+          <button type="button" aria-label="Previous clip" onClick={() => onStep(-1)} disabled={position?.index === 0} className={STEP}>
             ‹
           </button>
-          <button type="button" aria-label="Next clip" onClick={() => onStep(1)} className={STEP}>
+          <button
+            type="button"
+            aria-label="Next clip"
+            onClick={() => onStep(1)}
+            disabled={position !== null && position.index === position.total - 1}
+            className={STEP}
+          >
             ›
           </button>
           <span className="min-w-0 truncate font-mono text-[11px] text-ash tabular-nums">
@@ -143,7 +150,7 @@ export function ClipInspector({
             id={`${ids}-title`}
             value={draft.title}
             onChange={(event) => edit({ title: event.target.value })}
-            className={`${FIELD} ${draft.title.trim() ? '' : 'border-amber-400/70'}`}
+            className={`${FIELD} ${draft.title.trim() ? '' : 'border-warn/70'}`}
           />
         </div>
 
@@ -171,7 +178,7 @@ export function ClipInspector({
               onChange={(rollId) => edit({ rollId })}
               options={rolls.map((roll) => ({ value: roll.id, label: roll.name }))}
               placeholder="Pick a roll"
-              className={`${FIELD} w-full ${draft.rollId ? '' : 'border-amber-400/70'}`}
+              className={`${FIELD} w-full ${draft.rollId ? '' : 'border-warn/70'}`}
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -192,10 +199,10 @@ export function ClipInspector({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${LABEL} mr-auto`}>Position</span>
-          <button type="button" onClick={() => onNudge(-1)} disabled={!canNudge.up} title="⌥↑" className={`${ACTION} text-sm`}>
+          <button type="button" onClick={() => onNudge(-1)} disabled={!canNudge.up} title="⌥↑" className={GHOST_BUTTON}>
             ↑ Up
           </button>
-          <button type="button" onClick={() => onNudge(1)} disabled={!canNudge.down} title="⌥↓" className={`${ACTION} text-sm`}>
+          <button type="button" onClick={() => onNudge(1)} disabled={!canNudge.down} title="⌥↓" className={GHOST_BUTTON}>
             ↓ Down
           </button>
           {/* Here rather than only at the foot of the board, which the open sheet
@@ -214,10 +221,10 @@ export function ClipInspector({
         </p>
 
         <div className="flex flex-wrap gap-2 border-t border-hairline pt-4 text-sm">
-          <Link href={returnTo ?? `/films/${encodeURIComponent(clip.id)}`} className={ACTION}>
+          <Link href={returnTo ?? `/films/${encodeURIComponent(clip.id)}`} className={GHOST_BUTTON}>
             {returnTo ? '‹ Back to the clip' : 'Open page ↗'}
           </Link>
-          <Link href={`/admin/videos/${encodeURIComponent(clip.id)}`} className={ACTION}>
+          <Link href={`/admin/videos/${encodeURIComponent(clip.id)}`} className={GHOST_BUTTON}>
             Redo preview or cover…
           </Link>
         </div>

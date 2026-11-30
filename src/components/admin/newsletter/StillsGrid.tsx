@@ -259,7 +259,7 @@ function StillTile({
         <span
           // Bottom corner, clear of the buttons; the hover caption covers it, which is fine.
           className={`absolute bottom-1 left-1 rounded-xs bg-black/75 px-1.5 py-0.5 text-[10px] ${
-            included ? 'text-amber-400' : 'text-ash'
+            included ? 'text-warn' : 'text-ash'
           }`}
         >
           {status}
