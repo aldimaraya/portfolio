@@ -40,7 +40,7 @@ export function AdminTabBar() {
         <Link
           href={ADD_MEDIA_HREF}
           aria-label={activity.running ? `Add media — ${activity.sending ? 'uploading' : 'preparing'} ${activity.running}, ${activity.percent}%` : 'Add media'}
-          className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-gold text-ink shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+          className="fixed right-4 bottom-[calc(var(--admin-tabbar-h)+1rem)] z-30 flex size-14 items-center justify-center rounded-full bg-gold text-ink shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
         >
           {activity.running ? (
             <span className="font-mono text-xs font-semibold">{activity.percent}%</span>
@@ -60,7 +60,7 @@ export function AdminTabBar() {
           />
           <div
             id="admin-more"
-            className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 mx-2 flex flex-col rounded-2xl border border-hairline bg-film p-2"
+            className="fixed inset-x-0 bottom-[calc(var(--admin-tabbar-h)+0.5rem)] z-30 mx-2 flex flex-col rounded-2xl border border-hairline bg-film p-2"
           >
             {MORE.map((item) => (
               <Link
@@ -91,7 +91,7 @@ export function AdminTabBar() {
 
       <nav
         aria-label="Admin"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-hairline bg-film/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-30 grid h-(--admin-tabbar-h) grid-cols-5 border-t border-hairline bg-film/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur"
       >
         {[OVERVIEW, ...CONTENT].map((item) => (
           <Tab key={item.href} item={item} active={isActive(item.href, pathname)} />

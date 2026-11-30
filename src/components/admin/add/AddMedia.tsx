@@ -193,7 +193,7 @@ export function AddMedia({
               ) : null}
             </div>
 
-            <footer className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-film px-4 py-3 md:bottom-0 md:px-6">
+            <footer className="sticky bottom-(--admin-tabbar-h) z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline bg-film px-4 py-3 md:bottom-0 md:px-6">
               <span className="text-sm text-[#d0d0d4]" aria-live="polite">
                 {outcome ||
                   listPhrase(

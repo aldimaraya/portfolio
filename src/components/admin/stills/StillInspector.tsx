@@ -279,7 +279,7 @@ export function StillInspector({
             {returnTo ? '‹ Back to the wall' : 'Open on wall ↗'}
           </Link>
         </div>
-        <DeleteButton id={photo.id} action={deletePhoto} redirectTo="/admin/photos" label="Delete photo" />
+        <DeleteButton id={photo.id} action={deletePhoto} onDeleted={onClose} label="Delete photo" />
       </div>
     </aside>
   );

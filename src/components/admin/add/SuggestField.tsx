@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { fold } from '@/lib/filters/facets';
 import { formatTagNames, parseTagNames } from '@/lib/tags/parse';
 
@@ -287,9 +287,21 @@ export function SelectField({
 }) {
   const id = useId();
   const list = useRef<HTMLUListElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const chosen = options.find((option) => option.value === value);
+
+  // Safari never focuses a clicked button, so the trigger's blur cannot be what
+  // closes the list on a tap elsewhere; watch for the press itself while open.
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
 
   function show() {
     setOpen(true);
@@ -336,7 +348,7 @@ export function SelectField({
   }
 
   return (
-    <div className="relative min-w-0">
+    <div ref={root} className="relative min-w-0">
       <button
         type="button"
         role="combobox"

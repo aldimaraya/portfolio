@@ -34,6 +34,18 @@
   --breakpoint-strip: 800px;
 }
 
+/* The admin phone tab bar's height, defined once: the nav sets its own height
+   from it and everything that sits above or clears it reads the same number, so
+   a padding change cannot leave a strip of scrolling content between them.
+   3.5rem is the bar's pt-2 (0.5rem) plus its h-12 tabs (3rem); the bottom
+   padding is the larger of 0.5rem and the home-indicator inset. */
+:root {
+  --admin-tabbar-h: calc(3.5rem + 1px + max(0.5rem, env(safe-area-inset-bottom)));
+  /* The Add button floats 1rem above the bar and is 3.5rem tall; main clears its
+     top edge plus a margin, not just its bottom. */
+  --admin-fab-clear: calc(var(--admin-tabbar-h) + 1rem + 3.5rem + 1rem);
+}
+
 html {
   scroll-behavior: smooth;
 }

@@ -165,9 +165,11 @@ export function InspectorTags({
             <li key={name}>
               <button
                 type="button"
-                // mousedown, so the input's blur does not commit the half-typed text first.
-                onMouseDown={(event) => {
-                  event.preventDefault();
+                // Swallowing mousedown keeps focus in the input, so its blur does not
+                // commit the half-typed text first; the add itself is on click, which
+                // is what Enter and Space on the focused pill fire.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
                   emit([...selected, name]);
                   setTyped('');
                 }}

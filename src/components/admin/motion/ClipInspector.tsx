@@ -58,6 +58,7 @@ export function ClipInspector({
   onNudge,
   onStep,
   onClose,
+  moveStatus,
 }: {
   clip: Clip;
   place: ClipPlace;
@@ -69,6 +70,8 @@ export function ClipInspector({
   onNudge: (delta: -1 | 1) => void;
   onStep: (delta: number) => void;
   onClose: () => void;
+  /** The board's last order message; on a phone its own line sits under this sheet. */
+  moveStatus?: string;
 }) {
   const [draft, setDraft] = useState(() => draftOf(clip));
   const { status, queue } = useAutosave(saveVideoDetails);
@@ -195,6 +198,13 @@ export function ClipInspector({
           <button type="button" onClick={() => onNudge(1)} disabled={!canNudge.down} title="⌥↓" className={`${ACTION} text-sm`}>
             ↓ Down
           </button>
+          {/* Here rather than only at the foot of the board, which the open sheet
+              covers: a refused move snaps the clip back, and this says why. */}
+          {moveStatus ? (
+            <p role="status" className="w-full text-xs text-bone">
+              {moveStatus}
+            </p>
+          ) : null}
         </div>
 
         <p className="font-mono text-[11px] text-ash">
@@ -211,7 +221,7 @@ export function ClipInspector({
             Redo preview or cover…
           </Link>
         </div>
-        <DeleteButton id={clip.id} action={deleteVideo} redirectTo="/admin/videos" label="Delete clip" />
+        <DeleteButton id={clip.id} action={deleteVideo} onDeleted={onClose} label="Delete clip" />
       </div>
     </aside>
   );
