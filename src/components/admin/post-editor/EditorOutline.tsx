@@ -1,7 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import type { ResolvedImage } from '@/lib/post/media';
-import { POST_TOPICS, type PostTopic } from '@/lib/post/topics';
 import type { SectionEntry, SubsectionEntry } from '@/lib/post/sections';
 
 /**
@@ -34,8 +34,7 @@ export function EditorOutline({
   cover,
   coverPicked,
   onResetCover,
-  topics,
-  onToggleTopic,
+  filing,
 }: {
   entries: SectionEntry[];
   /** Each section's headings, keyed by section id. */
@@ -55,8 +54,8 @@ export function EditorOutline({
   /** The cover was chosen in the tray, rather than being the first photo. */
   coverPicked: boolean;
   onResetCover: () => void;
-  topics: PostTopic[];
-  onToggleTopic: (topic: PostTopic) => void;
+  /** Topics and location, drawn by the editor so the phone layout can share it. */
+  filing: ReactNode;
 }) {
   return (
     <aside className="editor-outline" aria-label="Outline">
@@ -157,9 +156,8 @@ export function EditorOutline({
           ) : null}
         </div>
         <div className="editor-outline-fact">
-          <span id="editor-topics-label">Topics</span>
-          <TopicChips className="editor-outline-topics" labelledBy="editor-topics-label" topics={topics} onToggle={onToggleTopic} />
-          <span className="editor-muted">Where it is filed in the journal&rsquo;s contents. Places are the ones typed for its photos in the tray</span>
+          {filing}
+          <span className="editor-muted">Where it is filed in the journal&rsquo;s contents. Leave the location empty unless the post is about a place</span>
         </div>
         <div className="editor-outline-fact">
           <span>Newsletter</span>
@@ -167,32 +165,5 @@ export function EditorOutline({
         </div>
       </div>
     </aside>
-  );
-}
-
-/**
- * The topic toggles. Shared because the outline is hidden below 64rem, so the
- * editor repeats them under the title there — a post written on a phone could
- * otherwise never be filed under one.
- */
-export function TopicChips({
-  className,
-  labelledBy,
-  topics,
-  onToggle,
-}: {
-  className: string;
-  labelledBy: string;
-  topics: PostTopic[];
-  onToggle: (topic: PostTopic) => void;
-}) {
-  return (
-    <div className={`editor-chips ${className}`} role="group" aria-labelledby={labelledBy}>
-      {POST_TOPICS.map((topic) => (
-        <button key={topic.slug} type="button" aria-pressed={topics.includes(topic.slug)} onClick={() => onToggle(topic.slug)}>
-          {topic.label}
-        </button>
-      ))}
-    </div>
   );
 }

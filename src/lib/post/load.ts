@@ -1,7 +1,7 @@
 import { db } from '@/lib/db';
 import { legacyMediaUrls, markdownToContent, resolveLegacyMedia } from '@/lib/markdown/legacy';
 import { parseContent, type PostContent } from './content';
-import { postPlaces, type JournalEntry } from './contents';
+import { postLocation, type JournalEntry } from './contents';
 import { postExcerpt } from './excerpt';
 import { coverImage, referencedMedia, type PostMedia } from './media';
 import { postTopics } from './topics';
@@ -84,11 +84,11 @@ export async function loadPostMedia(postId: string, content: PostContent): Promi
 }
 
 /**
- * The journal index's rows: each published post with its excerpt, topics, the
- * places its photos were taken and its cover — the same cover its link preview
+ * The journal index's rows: each published post with its excerpt, topics,
+ * location and its cover — the same cover its link preview
  * and newsletter card use (coverImage).
  *
- * Batched across posts, two queries in all, rather than loadPostBody per post:
+ * Covers are batched across posts, two queries in all, rather than loadPostBody per post:
  * the index is rebuilt on every post save, and its cost should not grow with
  * the number of posts times the tables a body touches. Only a post still
  * stored as Markdown takes the per-post path, since its photos have to be
@@ -106,7 +106,7 @@ export async function loadJournalEntries(
     journalIds.length
       ? db.journalPhoto.findMany({
           where: { id: { in: journalIds } },
-          select: { id: true, postId: true, imageUrl: true, width: true, height: true, place: true },
+          select: { id: true, postId: true, imageUrl: true, width: true, height: true },
         })
       : [],
     stillIds.length
@@ -147,7 +147,7 @@ export async function loadJournalEntries(
       excerpt: postExcerpt(post),
       publishedAt: post.publishedAt.toISOString(),
       topics: postTopics(body.topics),
-      places: postPlaces(body.blocks, new Map(own.map((photo) => [photo.id, photo.place]))),
+      location: postLocation(body.location),
       cover: cover && cover.width > 0 && cover.height > 0 ? { url: cover.url, width: cover.width, height: cover.height } : null,
     };
   });

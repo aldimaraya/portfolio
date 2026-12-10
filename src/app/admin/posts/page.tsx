@@ -27,7 +27,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
       orderBy: [{ draft: 'desc' }, { publishedAt: 'desc' }],
       select: { id: true, title: true, slug: true, draft: true, publishedAt: true, content: true, markdownContent: true },
     }),
-    // Every post's trip photos at once: one query beats one per card, and a
+    // Every post's uploaded photos at once: one query beats one per card, and a
     // library is a few hundred rows of five columns.
     db.journalPhoto.findMany({
       orderBy: [{ takenAt: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
@@ -76,7 +76,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
 
   /**
    * The post's cover as a link preview would show it, else — for a draft
-   * still being laid out — the first trip photo in the tray. Journal photos are
+   * still being laid out — the first uploaded photo in the tray. Journal photos are
    * matched to their own post, as loadPostMedia does.
    */
   function thumbnailOf(post: (typeof posts)[number]): ResolvedImage | null {

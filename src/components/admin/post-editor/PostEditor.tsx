@@ -7,7 +7,6 @@ import { PostBody } from '@/components/journal/PostBody';
 import { PostSheet } from '@/components/journal/PostSheet';
 import { deletePost, savePost, type JournalPhotoRow } from '@/app/admin/posts/actions';
 import type { Block, CoverRef, PhotoRef } from '@/lib/post/content';
-import { postTopics, type PostTopic } from '@/lib/post/topics';
 import { formatPostDate } from '@/lib/post/date';
 import {
   addPhotos,
@@ -26,11 +25,12 @@ import {
 import { missingForPublish } from '@/lib/post/form';
 import { coverImage, resolvePhoto, type PostMedia, type ResolvedClip, type ResolvedImage } from '@/lib/post/media';
 import { enclosing, indexEntries, sectionEntries, subsectionsBySection, unwrittenSections } from '@/lib/post/sections';
-import type { TrayPhoto } from '@/lib/post/trip';
+import type { TrayPhoto } from '@/lib/post/tray';
 import { slugify } from '@/lib/slug';
 import { Icon } from '@/components/admin/shell/Icon';
 import { EditorBlock } from './EditorBlock';
-import { EditorOutline, TopicChips } from './EditorOutline';
+import { EditorOutline } from './EditorOutline';
+import { PostFiling } from './PostFiling';
 import { GrowingText } from './fields';
 import { InsertPoint } from './InsertMenu';
 import { PhotoTray } from './PhotoTray';
@@ -48,8 +48,13 @@ interface Props {
   blocks: Block[];
   /** The picked cover, if one was; absent means the first photo in the post. */
   cover?: CoverRef;
-  /** Its shelves in the journal's contents (lib/post/topics.ts). */
-  topics: PostTopic[];
+  /** Its shelves in the journal's contents, as typed (lib/post/topics.ts). */
+  topics: string[];
+  /** Where it is set, or '' for nowhere. */
+  location: string;
+  /** Topics and locations used across the journal, offered as you type. */
+  knownTopics: string[];
+  knownPlaces: string[];
   /** Stills and clips the blocks use; journal photos come from `trayPhotos`. */
   media: Pick<PostMedia, 'stills' | 'clips'>;
   trayPhotos: TrayPhoto[];
@@ -66,7 +71,7 @@ interface Toast {
 
 /**
  * The journal editor: the post drawn on the same sheet it is published on, with
- * each block editable in place, its outline on the left and its trip photos in
+ * each block editable in place, its outline on the left and its own photos in
  * a tray on the right. Below 80rem the tray becomes a drawer and below 64rem
  * the outline goes (the sheet's own index stands in), so the sheet never drops
  * under the width the post is read at on a laptop.
@@ -76,11 +81,12 @@ interface Toast {
  * or ⌘S — because a published post would otherwise go live keystroke by
  * keystroke; leaving with unsaved changes asks first.
  */
-export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, topics: initialTopics, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
+export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, topics: initialTopics, location: initialLocation, knownTopics, knownPlaces, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
   const [title, setTitle] = useState(post.title);
   const [blocks, setBlocks] = useState(initialBlocks);
   const [cover, setCover] = useState(initialCover);
   const [topics, setTopics] = useState(initialTopics);
+  const [location, setLocation] = useState(initialLocation);
   const [draft, setDraft] = useState(post.draft);
   const [slug, setSlug] = useState(post.slug);
   const [publishedAt, setPublishedAt] = useState(post.publishedAt);
@@ -101,14 +107,17 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
   // What was last saved, to tell whether there is anything to save. A post
   // shown converted from Markdown has never been saved as blocks, so it starts
   // dirty: saving it is what moves it onto the new format.
-  const snapshot = (nextTitle: string, nextBlocks: Block[], nextCover: CoverRef | undefined, nextTopics: PostTopic[]) =>
-    JSON.stringify([nextTitle, nextBlocks, nextCover ?? null, nextTopics]);
+  const snapshot = (
+    nextTitle: string,
+    nextBlocks: Block[],
+    nextCover: CoverRef | undefined,
+    nextTopics: string[],
+    nextLocation: string,
+  ) => JSON.stringify([nextTitle, nextBlocks, nextCover ?? null, nextTopics, nextLocation.trim()]);
   const [saved, setSaved] = useState(() =>
-    converted ? '' : snapshot(post.title, initialBlocks, initialCover, initialTopics),
+    converted ? '' : snapshot(post.title, initialBlocks, initialCover, initialTopics, initialLocation),
   );
-  const dirty = snapshot(title, blocks, cover, topics) !== saved;
-  const toggleTopic = (topic: PostTopic) =>
-    setTopics((current) => postTopics(current.includes(topic) ? current.filter((t) => t !== topic) : [...current, topic]));
+  const dirty = snapshot(title, blocks, cover, topics, location) !== saved;
 
   const media: PostMedia = useMemo(
     () => ({
@@ -127,7 +136,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
   const unwritten = useMemo(() => new Set(unwrittenSections(blocks)), [blocks]);
   const coverShown = useMemo(() => {
     const image = coverImage({ blocks, cover }, media);
-    // The tray's small copy where the cover is a trip photo that has one.
+    // The tray's small copy where the cover is an uploaded photo that has one.
     const thumb = image && trayPhotos.find((photo) => photo.imageUrl === image.url)?.thumbUrl;
     return image && thumb ? { ...image, url: thumb } : image;
   }, [blocks, cover, media, trayPhotos]);
@@ -150,12 +159,18 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
 
   const persist = useCallback(
     async (nextDraft: boolean) => {
-      const sent = snapshot(title, blocks, cover, topics);
+      const sent = snapshot(title, blocks, cover, topics, location);
       setSave({ kind: 'saving' });
       const result = await savePost({
         id: post.id,
         title,
-        content: { version: 1, blocks, ...(cover ? { cover } : {}), ...(topics.length ? { topics } : {}) },
+        content: {
+          version: 1,
+          blocks,
+          ...(cover ? { cover } : {}),
+          ...(topics.length ? { topics } : {}),
+          ...(location.trim() ? { location: location.trim() } : {}),
+        },
         draft: nextDraft,
       });
       if (result.error) {
@@ -168,7 +183,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
       if (result.slug) setSlug(result.slug);
       setSave({ kind: 'saved', at: new Date() });
     },
-    [blocks, cover, draft, post.id, title, topics],
+    [blocks, cover, draft, location, post.id, title, topics],
   );
 
   // ⌘S / Ctrl+S saves without changing whether the post is published.
@@ -317,6 +332,17 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
 
   const liveSlug = draft ? slugify(title || 'Untitled') : slug;
 
+  const filing = (
+    <PostFiling
+      topics={topics}
+      onTopics={setTopics}
+      location={location}
+      onLocation={setLocation}
+      knownTopics={knownTopics}
+      knownPlaces={knownPlaces}
+    />
+  );
+
   return (
     <div className="editor-shell">
       {/* One bar, three jobs: where you are, how it looks, what happens to it. */}
@@ -412,8 +438,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
             cover={coverShown}
             coverPicked={cover !== undefined && resolvePhoto(cover, media) !== null}
             onResetCover={() => setCover(undefined)}
-            topics={topics}
-            onToggleTopic={toggleTopic}
+            filing={filing}
           />
         ) : null}
 
@@ -439,12 +464,8 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
                       /journal/{liveSlug}
                       <span>{draft ? ' · still a draft, so this follows the title' : ' · fixed on publish, so links keep working'}</span>
                     </p>
-                    <div className="editor-topics-inline">
-                      <span id="editor-topics-inline-label" className="editor-muted">
-                        Topics
-                      </span>
-                      <TopicChips className="editor-topics-inline-chips" labelledBy="editor-topics-inline-label" topics={topics} onToggle={toggleTopic} />
-                    </div>
+                    {/* The outline's copy is hidden below 64rem; this one shows only there. */}
+                    <div className="editor-filing-inline">{filing}</div>
                   </>
                 }
                 index={index}
@@ -453,13 +474,13 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
                   <div className="post-row">
                     <div className="post-margin" />
                     <div className="post-cell editor-empty editor-empty--post">
-                      <p>Start with a section. Trip photos go in the tray, to place wherever the writing needs them.</p>
+                      <p>Start with a section. Photos go in the tray, to place wherever the writing needs them.</p>
                       <div className="editor-tray-actions">
                         <button type="button" className="editor-button" onClick={() => insert('section', 0)}>
                           Start a section
                         </button>
                         <button type="button" className="editor-button editor-button--gold" onClick={() => setTray({ open: true, target: null })}>
-                          Open trip photos
+                          Open photos
                         </button>
                       </div>
                     </div>
@@ -573,12 +594,6 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
           onUploaded={(photo: JournalPhotoRow) => setTrayPhotos((current) => [...current, photo])}
           onFilled={(filled: JournalPhotoRow) =>
             setTrayPhotos((current) => current.map((photo) => (photo.id === filled.id ? filled : photo)))
-          }
-          onPlaced={(ids, place) =>
-            setTrayPhotos((current) => current.map((photo) => (ids.includes(photo.id) ? { ...photo, place } : photo)))
-          }
-          onTagged={(ids, category) =>
-            setTrayPhotos((current) => current.map((photo) => (ids.includes(photo.id) ? { ...photo, category } : photo)))
           }
           onDeleted={(ids) => {
             setTrayPhotos((current) => current.filter((photo) => !ids.includes(photo.id)));

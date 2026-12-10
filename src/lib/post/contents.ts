@@ -1,6 +1,5 @@
 import { normalizePlace } from '@/lib/geo/place';
-import type { Block } from './content';
-import { isPostTopic, POST_TOPICS, type PostTopic } from './topics';
+import { topicSlug } from './topics';
 
 /**
  * The journal index's contents column — Topics, Places, Archive — and the
@@ -20,14 +19,16 @@ export interface JournalEntry {
   excerpt: string;
   /** ISO string: a Date does not survive the trip to a client component intact. */
   publishedAt: string;
-  topics: PostTopic[];
-  /** Where its photos were taken, in the order the post reaches them. */
-  places: string[];
+  /** As typed (lib/post/topics.ts). */
+  topics: string[];
+  /** The post's own location, typed in the editor; most posts have none. */
+  location: string | null;
   cover: { url: string; width: number; height: number } | null;
 }
 
 export type JournalFilter =
-  | { kind: 'topic'; value: PostTopic }
+  /** By slug, so one link survives a topic's spelling being tidied. */
+  | { kind: 'topic'; value: string }
   | { kind: 'place'; value: string }
   | { kind: 'month'; value: string };
 
@@ -35,12 +36,12 @@ const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /**
  * The filter in a query string, or null for all entries. Anything that does not
- * parse — an old topic, a hand-typed month — is ignored rather than showing an
- * empty page, so a stale shared link still lands on the journal.
+ * parse — a hand-typed month — is ignored rather than showing an empty page, so
+ * a mangled shared link still lands on the journal.
  */
 export function parseJournalFilter(params: URLSearchParams): JournalFilter | null {
-  const topic = params.get('topic');
-  if (isPostTopic(topic)) return { kind: 'topic', value: topic };
+  const topic = topicSlug(params.get('topic') ?? '');
+  if (topic) return { kind: 'topic', value: topic };
   const place = normalizePlace(params.get('place'));
   if (place) return { kind: 'place', value: place };
   const month = params.get('month');
@@ -76,9 +77,9 @@ export function matchesFilter(entry: JournalEntry, filter: JournalFilter | null)
   if (!filter) return true;
   switch (filter.kind) {
     case 'topic':
-      return entry.topics.includes(filter.value);
+      return entry.topics.some((topic) => topicSlug(topic) === filter.value);
     case 'place':
-      return entry.places.includes(filter.value);
+      return entry.location === filter.value;
     case 'month':
       return monthKey(entry.publishedAt) === filter.value;
   }
@@ -86,61 +87,48 @@ export function matchesFilter(entry: JournalEntry, filter: JournalFilter | null)
 
 export interface JournalContents {
   total: number;
-  topics: { slug: PostTopic; label: string; count: number }[];
+  topics: { slug: string; label: string; count: number }[];
   places: { name: string; count: number }[];
   months: { key: string; label: string; count: number }[];
 }
 
+const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
+
 /**
  * What the column lists, with a count per line. A topic or place with no posts
  * is left out rather than listed at zero: a line that leads to an empty page is
- * a dead link with extra steps. Topics keep their fixed order, places read
- * alphabetically, and the archive runs newest first like the entries.
+ * a dead link with extra steps. Topics and places read alphabetically, as an
+ * index does, and the archive runs newest first like the entries. A topic
+ * spelled two ways across posts is one line, under the newest post's spelling.
  */
 export function journalContents(entries: JournalEntry[]): JournalContents {
-  const topicCounts = new Map<string, number>();
+  const topics = new Map<string, { label: string; count: number }>();
   const placeCounts = new Map<string, number>();
   const monthCounts = new Map<string, number>();
   const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
 
   for (const entry of entries) {
-    for (const topic of entry.topics) bump(topicCounts, topic);
-    for (const place of new Set(entry.places)) bump(placeCounts, place);
+    for (const label of entry.topics) {
+      const slug = topicSlug(label);
+      const known = topics.get(slug);
+      if (known) known.count += 1;
+      else topics.set(slug, { label, count: 1 });
+    }
+    if (entry.location) bump(placeCounts, entry.location);
     bump(monthCounts, monthKey(entry.publishedAt));
   }
 
   return {
     total: entries.length,
-    topics: POST_TOPICS.filter((topic) => topicCounts.has(topic.slug)).map((topic) => ({
-      slug: topic.slug,
-      label: topic.label,
-      count: topicCounts.get(topic.slug) ?? 0,
-    })),
-    places: [...placeCounts]
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    topics: [...topics].map(([slug, topic]) => ({ slug, ...topic })).sort((a, b) => byName(a.label, b.label)),
+    places: [...placeCounts].map(([name, count]) => ({ name, count })).sort((a, b) => byName(a.name, b.name)),
     months: [...monthCounts]
       .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
       .map(([key, count]) => ({ key, label: monthLabel(key), count })),
   };
 }
 
-/**
- * The places a post's own photos were taken, once each, in the order the post
- * shows them — the route, for a trip. Only photos placed in a block count: one
- * waiting in the editor's tray is not part of the post a reader sees. Stills
- * off the wall carry a free-text location rather than a looked-up place, so
- * they are left out instead of mixing two vocabularies in one list.
- */
-export function postPlaces(blocks: Block[], placeById: ReadonlyMap<string, string | null>): string[] {
-  const places = new Set<string>();
-  for (const block of blocks) {
-    if (block.type !== 'photos') continue;
-    for (const ref of block.items) {
-      if (ref.kind !== 'journal') continue;
-      const place = normalizePlace(placeById.get(ref.id));
-      if (place) places.add(place);
-    }
-  }
-  return [...places];
+/** A post's location as stored: tidied, or null for none. */
+export function postLocation(value: unknown): string | null {
+  return normalizePlace(value);
 }

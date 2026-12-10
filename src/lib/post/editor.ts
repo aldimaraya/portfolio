@@ -1,5 +1,5 @@
 import { emptyRichText, newBlockId, type Block, type BlockOf, type PhotoRef } from './content';
-import { autoLayout } from './trip';
+import { autoLayout } from './tray';
 
 /**
  * The edits the block editor makes, as pure functions over the block list. The
@@ -35,7 +35,7 @@ export function makeBlock(kind: Insertable): Block {
     case 'photos':
       return { id, type: 'photos', items: [], layout: 'row', size: 'column', caption: '' };
     case 'tip':
-      return { id, type: 'tip', title: 'Travel hack', body: emptyRichText() };
+      return { id, type: 'tip', title: 'Tip', body: emptyRichText() };
     case 'list':
       return { id, type: 'list', groups: [{ name: '', items: [{ name: '', note: '' }] }] };
     case 'clip':
