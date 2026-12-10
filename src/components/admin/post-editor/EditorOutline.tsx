@@ -158,19 +158,8 @@ export function EditorOutline({
         </div>
         <div className="editor-outline-fact">
           <span id="editor-topics-label">Topics</span>
-          <div className="editor-chips editor-outline-topics" role="group" aria-labelledby="editor-topics-label">
-            {POST_TOPICS.map((topic) => (
-              <button
-                key={topic.slug}
-                type="button"
-                aria-pressed={topics.includes(topic.slug)}
-                onClick={() => onToggleTopic(topic.slug)}
-              >
-                {topic.label}
-              </button>
-            ))}
-          </div>
-          <span className="editor-muted">Where it is filed in the journal&rsquo;s contents. Places come from its photos</span>
+          <TopicChips className="editor-outline-topics" labelledBy="editor-topics-label" topics={topics} onToggle={onToggleTopic} />
+          <span className="editor-muted">Where it is filed in the journal&rsquo;s contents. Places are the ones typed for its photos in the tray</span>
         </div>
         <div className="editor-outline-fact">
           <span>Newsletter</span>
@@ -178,5 +167,32 @@ export function EditorOutline({
         </div>
       </div>
     </aside>
+  );
+}
+
+/**
+ * The topic toggles. Shared because the outline is hidden below 64rem, so the
+ * editor repeats them under the title there — a post written on a phone could
+ * otherwise never be filed under one.
+ */
+export function TopicChips({
+  className,
+  labelledBy,
+  topics,
+  onToggle,
+}: {
+  className: string;
+  labelledBy: string;
+  topics: PostTopic[];
+  onToggle: (topic: PostTopic) => void;
+}) {
+  return (
+    <div className={`editor-chips ${className}`} role="group" aria-labelledby={labelledBy}>
+      {POST_TOPICS.map((topic) => (
+        <button key={topic.slug} type="button" aria-pressed={topics.includes(topic.slug)} onClick={() => onToggle(topic.slug)}>
+          {topic.label}
+        </button>
+      ))}
+    </div>
   );
 }

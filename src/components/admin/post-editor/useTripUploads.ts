@@ -28,7 +28,7 @@ export interface UploadProgress {
    * Looked like a photo already in the post, so nothing was sent. `filled` is
    * what this file's EXIF gave back to the stored copy, which had lost it.
    */
-  skipped: { name: string; file: File; filled: ('date' | 'place')[] }[];
+  skipped: { name: string; file: File; filled: 'date'[] }[];
 }
 
 /** `force` sends a file the duplicate check would otherwise skip. */
@@ -66,11 +66,11 @@ const IDLE: UploadProgress = { total: 0, done: 0, current: null, failed: [], ski
  *   3. Its fingerprint — computed from the sample prepareUpload has already
  *      drawn — is checked against every photo the database holds for the post,
  *      and a match is skipped before a byte is sent. A
- *      skipped original still hands its date and GPS to the stored copy if that
- *      copy is missing them: re-picking the originals is how a photo uploaded
- *      before locations were kept gets one.
- *   4. Browser → R2 multipart, then a row recording it against the post, with
- *      the GPS fix alongside — the server rounds it and names the place.
+ *      skipped original still hands its date to the stored copy if that copy is
+ *      missing one.
+ *   4. Browser → R2 multipart, then a row recording it against the post. The
+ *      GPS fix is deliberately not sent: a trip photo's place is published on
+ *      the journal, so it is only ever what the writer types in the tray.
  *
  * One at a time so a forty-photo dump does not hold forty decoded bitmaps at
  * once; a failure is reported and the rest carry on.
@@ -109,22 +109,13 @@ export function useTripUploads(
      * What a skipped original can give the stored copy it matched. Best-effort:
      * the photo was skipped either way, and a failure here is not worth a red line.
      */
-    async function fillFrom(
-      stored: JournalPhotoRow,
-      takenAt: string | null,
-      gps: { latitude: number | null; longitude: number | null },
-    ): Promise<('date' | 'place')[]> {
-      const wantsDate = !stored.takenAt && takenAt !== null;
-      const wantsPlace = !stored.place && gps.latitude !== null && gps.longitude !== null;
-      if (!wantsDate && !wantsPlace) return [];
+    async function fillFrom(stored: JournalPhotoRow, takenAt: string | null): Promise<'date'[]> {
+      if (stored.takenAt || takenAt === null) return [];
 
-      const result = await fillJournalPhoto({ postId, id: stored.id, takenAt, ...gps }).catch(() => ({ photo: undefined }));
+      const result = await fillJournalPhoto({ postId, id: stored.id, takenAt }).catch(() => ({ photo: undefined }));
       if (!result.photo) return [];
       filled.current(result.photo);
-      return [
-        ...(!stored.takenAt && result.photo.takenAt ? (['date'] as const) : []),
-        ...(!stored.place && result.photo.place ? (['place'] as const) : []),
-      ];
+      return result.photo.takenAt ? ['date'] : [];
     }
 
     while (queue.current.length) {
@@ -148,11 +139,10 @@ export function useTripUploads(
         }
 
         const takenAt = exif.capturedAt ? wallClockAsUtc(exif.capturedAt).toISOString() : null;
-        const gps = { latitude: exif.latitude ?? null, longitude: exif.longitude ?? null };
         const fingerprint = fingerprintPixels(prepared.pixels, prepared.sampleWidth, prepared.sampleHeight);
         const match = item.force ? null : await storedMatch(fingerprint);
         if (match) {
-          const gained = await fillFrom(match, takenAt, gps);
+          const gained = await fillFrom(match, takenAt);
           setProgress((state) => ({
             ...state,
             done: state.done + 1,
@@ -181,7 +171,6 @@ export function useTripUploads(
           height: prepared.height,
           takenAt,
           fingerprint,
-          ...gps,
         });
         if (!result.photo) throw new Error(result.error ?? 'The upload could not be recorded');
 

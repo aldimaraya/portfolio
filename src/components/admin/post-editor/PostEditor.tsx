@@ -30,7 +30,7 @@ import type { TrayPhoto } from '@/lib/post/trip';
 import { slugify } from '@/lib/slug';
 import { Icon } from '@/components/admin/shell/Icon';
 import { EditorBlock } from './EditorBlock';
-import { EditorOutline } from './EditorOutline';
+import { EditorOutline, TopicChips } from './EditorOutline';
 import { GrowingText } from './fields';
 import { InsertPoint } from './InsertMenu';
 import { PhotoTray } from './PhotoTray';
@@ -107,6 +107,8 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
     converted ? '' : snapshot(post.title, initialBlocks, initialCover, initialTopics),
   );
   const dirty = snapshot(title, blocks, cover, topics) !== saved;
+  const toggleTopic = (topic: PostTopic) =>
+    setTopics((current) => postTopics(current.includes(topic) ? current.filter((t) => t !== topic) : [...current, topic]));
 
   const media: PostMedia = useMemo(
     () => ({
@@ -411,9 +413,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
             coverPicked={cover !== undefined && resolvePhoto(cover, media) !== null}
             onResetCover={() => setCover(undefined)}
             topics={topics}
-            onToggleTopic={(topic) =>
-              setTopics((current) => postTopics(current.includes(topic) ? current.filter((t) => t !== topic) : [...current, topic]))
-            }
+            onToggleTopic={toggleTopic}
           />
         ) : null}
 
@@ -439,6 +439,12 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
                       /journal/{liveSlug}
                       <span>{draft ? ' · still a draft, so this follows the title' : ' · fixed on publish, so links keep working'}</span>
                     </p>
+                    <div className="editor-topics-inline">
+                      <span id="editor-topics-inline-label" className="editor-muted">
+                        Topics
+                      </span>
+                      <TopicChips className="editor-topics-inline-chips" labelledBy="editor-topics-inline-label" topics={topics} onToggle={toggleTopic} />
+                    </div>
                   </>
                 }
                 index={index}

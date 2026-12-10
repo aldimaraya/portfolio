@@ -165,10 +165,10 @@ function ContentsLine({
 }
 
 /**
- * The narrow-screen contents: one scrolling line across the top of the sheet.
- * Topics and places only, as on the mock — the archive is a long list that
- * earns its place in a column, not in a strip — except that a month arrived at
- * from a shared link is shown, so the reader can see why the list is short.
+ * The narrow-screen contents: one scrolling line across the top of the sheet,
+ * topics, then places, then the archive's months. The months come last because
+ * that list only grows, but they have to be here: the column that holds them is
+ * hidden at these widths, so without them a phone could reach no month at all.
  */
 function FiledUnder({ contents, filter }: { contents: Contents; filter: JournalFilter | null }) {
   return (
@@ -197,14 +197,15 @@ function FiledUnder({ contents, filter }: { contents: Contents; filter: JournalF
             place
           />
         ))}
-        {filter?.kind === 'month' ? (
+        {contents.months.map((month) => (
           <FiledLink
-            target={filter}
+            key={month.key}
+            target={{ kind: 'month', value: month.key }}
             filter={filter}
-            label={monthLabel(filter.value)}
-            count={contents.months.find((month) => month.key === filter.value)?.count ?? 0}
+            label={month.label}
+            count={month.count}
           />
-        ) : null}
+        ))}
       </ul>
     </nav>
   );

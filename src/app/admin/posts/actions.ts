@@ -7,8 +7,7 @@ import { db } from '@/lib/db';
 import { forgetEngagement } from '@/lib/engagement/counts';
 import { storageEnv } from '@/lib/env';
 import { isAuthenticated } from '@/lib/auth/guard';
-import { MAX_PLACE_LENGTH, normalizePlace, roundCoordinates, type Coordinates } from '@/lib/geo/place';
-import { lookUpPlace } from '@/lib/geo/reverse';
+import { MAX_PLACE_LENGTH, normalizePlace } from '@/lib/geo/place';
 import { findDuplicate, isFingerprint } from '@/lib/photo/fingerprint';
 import { slugify } from '@/lib/slug';
 import { attempt, attemptOr } from '@/lib/actions/errors';
@@ -221,28 +220,6 @@ const JOURNAL_PHOTO_SELECT = {
   place: true,
 } as const;
 
-/** Raw EXIF readings; validated and rounded by roundCoordinates, not here. */
-const coordinateFields = {
-  latitude: z.number().nullable().default(null),
-  longitude: z.number().nullable().default(null),
-};
-
-/**
- * The name for a point. The database is the lookup's durable cache: a photo
- * already stored at the same rounded point — from this trip or an earlier one —
- * lends its name, typed corrections included, so a street photographed fifty
- * times costs Nominatim one request, ever.
- */
-async function placeFor(coordinates: Coordinates | null): Promise<string | null> {
-  if (!coordinates) return null;
-  const known = await db.journalPhoto.findFirst({
-    where: { ...coordinates, place: { not: null } },
-    select: { place: true },
-    orderBy: { createdAt: 'desc' },
-  });
-  return known?.place ?? (await lookUpPlace(coordinates));
-}
-
 const addPhotoSchema = z.object({
   postId: z.string().min(1),
   imageUrl: z.url(),
@@ -252,7 +229,6 @@ const addPhotoSchema = z.object({
   // ISO string, already wall-clock-as-UTC (lib/post/trip.ts), or null.
   takenAt: z.iso.datetime().nullable(),
   fingerprint: z.string().refine(isFingerprint).nullable().default(null),
-  ...coordinateFields,
 });
 
 /**
@@ -269,7 +245,7 @@ export async function addJournalPhoto(
 
     const parsed = addPhotoSchema.safeParse(input);
     if (!parsed.success) return { error: 'That upload could not be recorded' };
-    const { postId, imageUrl, thumbUrl, width, height, takenAt, fingerprint, latitude, longitude } = parsed.data;
+    const { postId, imageUrl, thumbUrl, width, height, takenAt, fingerprint } = parsed.data;
 
     const base = storageEnv().R2_PUBLIC_BASE_URL;
     const key = objectKeyFromUrl(imageUrl, base);
@@ -282,7 +258,8 @@ export async function addJournalPhoto(
     const post = await db.blogPost.findUnique({ where: { id: postId }, select: { id: true } });
     if (!post) return { error: 'That post no longer exists' };
 
-    const coordinates = roundCoordinates(latitude, longitude);
+    // No coordinates and no looked-up place: a trip photo's place is only ever
+    // what the writer types in the tray, because the journal publishes it.
     const photo = await db.journalPhoto.create({
       data: {
         postId,
@@ -292,8 +269,6 @@ export async function addJournalPhoto(
         height,
         takenAt: takenAt ? new Date(takenAt) : null,
         fingerprint,
-        ...coordinates,
-        place: await placeFor(coordinates),
       },
       select: JOURNAL_PHOTO_SELECT,
     });
@@ -337,18 +312,17 @@ const fillPhotoSchema = z.object({
   postId: z.string().min(1),
   id: z.string().min(1),
   takenAt: z.iso.datetime().nullable(),
-  ...coordinateFields,
 });
 
 /**
  * Fills in what a stored trip photo is missing from a fresh read of its
  * original — the tray sends this when an upload is skipped as a duplicate. A
  * stored copy has had its EXIF stripped, so re-picking the originals is the only
- * way a capture date or a location ever comes back; this is how that works
- * without uploading anything twice.
+ * way a capture date ever comes back; this is how that works without uploading
+ * anything twice.
  *
- * Only ever fills a gap. A date or place already on the row — typed or read —
- * is left exactly as it is; a photo with no gaps returns untouched.
+ * Only ever fills a gap. A date already on the row — typed or read — is left
+ * exactly as it is; a photo with no gap returns untouched.
  */
 export async function fillJournalPhoto(
   input: z.input<typeof fillPhotoSchema>,
@@ -358,21 +332,16 @@ export async function fillJournalPhoto(
 
     const parsed = fillPhotoSchema.safeParse(input);
     if (!parsed.success) return { error: 'That photo could not be updated' };
-    const { postId, id, takenAt, latitude, longitude } = parsed.data;
+    const { postId, id, takenAt } = parsed.data;
 
     const existing = await db.journalPhoto.findFirst({
       where: { id, postId },
-      select: { takenAt: true, latitude: true, place: true },
+      select: { takenAt: true },
     });
     if (!existing) return { error: 'That photo is no longer in the post' };
 
     const data: Prisma.JournalPhotoUpdateInput = {};
     if (!existing.takenAt && takenAt) data.takenAt = new Date(takenAt);
-    const coordinates = existing.latitude === null ? roundCoordinates(latitude, longitude) : null;
-    if (coordinates) {
-      Object.assign(data, coordinates);
-      if (!existing.place) data.place = await placeFor(coordinates);
-    }
 
     const photo = Object.keys(data).length
       ? await db.journalPhoto.update({ where: { id }, data, select: JOURNAL_PHOTO_SELECT })
@@ -389,9 +358,8 @@ const placeSchema = z.object({
 
 /**
  * Names where a set of a post's trip photos were taken, or clears it with null.
- * For the photos with no GPS at all, and for overruling the geocoder — which
- * names central Tokyo "Chiyoda" — so it takes the writer's word over anything
- * the coordinates said, and the next photo from the same spot inherits it.
+ * The only way a trip photo gets a place. A published post lists its photos'
+ * places on /journal and the home page, so a change has to rebuild them.
  */
 export async function placeJournalPhotos(
   input: z.input<typeof placeSchema>,
@@ -404,7 +372,11 @@ export async function placeJournalPhotos(
     const { postId, ids } = parsed.data;
     const place = normalizePlace(parsed.data.place);
 
+    const post = await db.blogPost.findUnique({ where: { id: postId }, select: { slug: true, draft: true } });
+    if (!post) return { error: 'That post no longer exists' };
+
     await db.journalPhoto.updateMany({ where: { postId, id: { in: ids } }, data: { place } });
+    if (!post.draft) revalidatePost(post.slug);
     return { place };
   });
 }

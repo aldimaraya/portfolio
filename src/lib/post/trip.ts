@@ -36,7 +36,7 @@ export interface TrayPhoto {
   category: string | null;
   /** Perceptual hash — see lib/photo/fingerprint.ts. Null until backfilled. */
   fingerprint: string | null;
-  /** Town-sized name, from GPS or typed — see lib/geo/place.ts. */
+  /** Typed in the tray; published on the journal index. */
   place: string | null;
 }
 
@@ -136,7 +136,7 @@ export function groupByCategory(photos: TrayPhoto[]): TrayCategoryGroup[] {
 }
 
 export interface TrayPlaceGroup {
-  /** Null for the photos with no place, from GPS or typed. */
+  /** Null for the photos no place has been typed for. */
   place: string | null;
   photos: TrayPhoto[];
 }

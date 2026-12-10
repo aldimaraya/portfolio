@@ -384,15 +384,6 @@ function TripTab({
           </section>
         ))}
         {photos.length && !groups.length ? <p className="editor-muted">Nothing in this category yet.</p> : null}
-        {/* Nominatim's terms ask for this wherever its names are shown. */}
-        {knownPlaces.length ? (
-          <p className="editor-muted editor-attribution">
-            Place names from{' '}
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-              © OpenStreetMap contributors
-            </a>
-          </p>
-        ) : null}
       </div>
 
       {error ? <p className="editor-error editor-tray-section">{error}</p> : null}

@@ -1857,6 +1857,10 @@ body {
 .editor-outline-fact { display: flex; flex-direction: column; font-size: 0.75rem; gap: 2px; padding: 0 0.5rem; }
 .editor-outline-fact > :first-child { color: var(--color-ash); }
 .editor-outline-fact .editor-muted { font-size: 0.6875rem; }
+/* The outline's topics, repeated under the title where the outline is hidden. */
+.editor-topics-inline { align-items: center; display: flex; flex-wrap: wrap; font-size: 0.75rem; gap: 0.5rem; margin-top: 0.75rem; }
+.editor-topics-inline-chips > button { min-height: 2.25rem; padding: 0 0.875rem; }
+@media (min-width: 64rem) { .editor-topics-inline { display: none; } }
 .editor-outline-mono { font-family: var(--font-mono); font-size: 0.6875rem; word-break: break-all; }
 .editor-outline-cover { border-radius: 2px; height: 1.875rem; margin: 0.125rem 0; object-fit: cover; width: 3rem; }
 .editor-back {
@@ -2444,8 +2448,6 @@ body {
 .editor-place-form button { border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 999px; font-size: 0.75rem; height: 1.875rem; padding: 0 0.625rem; }
 .editor-place-form button:hover:not(:disabled) { border-color: rgba(212, 175, 55, 0.6); }
 .editor-place-form button:disabled { opacity: 0.4; }
-.editor-attribution { font-size: 0.625rem; padding: 0.5rem 0; }
-.editor-attribution a { text-decoration: underline; }
 .editor-upload-bar > span { background: var(--color-gold); display: block; height: 100%; transition: width 0.3s ease; }
 .editor-upload-bar[data-failed] > span { background: #f87171; }
 @media (prefers-reduced-motion: reduce) { .editor-upload-bar > span { transition: none; } }
