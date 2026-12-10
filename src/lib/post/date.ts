@@ -16,3 +16,13 @@ export function formatPostDate(date: Date): string {
     timeZone: 'UTC',
   });
 }
+
+/**
+ * When a post last changed, for a crawler: its last edit after publishing, or
+ * its publishing when it has not been touched since. `editedAt` can predate
+ * `publishedAt` — a post unpublished and published again is dated anew — so
+ * the later of the two wins rather than whichever is set.
+ */
+export function postModifiedAt(post: { publishedAt: Date; editedAt: Date | null }): Date {
+  return post.editedAt && post.editedAt > post.publishedAt ? post.editedAt : post.publishedAt;
+}

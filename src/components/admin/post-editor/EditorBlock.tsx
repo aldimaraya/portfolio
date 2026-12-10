@@ -1,9 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BulbIcon, Embed, PostBlock, rowAnchor, rowClass } from '@/components/journal/PostBlock';
 import { PostPhotos } from '@/components/journal/PostPhotos';
-import { PHOTO_LAYOUTS, PHOTO_SIZES, type Block, type BlockOf, type PhotoLayout, type PhotoSize } from '@/lib/post/content';
+import { MAX_ALT_LENGTH, PHOTO_LAYOUTS, PHOTO_SIZES, type Block, type BlockOf, type PhotoLayout, type PhotoSize } from '@/lib/post/content';
 import { movePhoto } from '@/lib/post/editor';
 import { MAX_SCALE } from '@/lib/post/fit';
 import { resolvePhoto, type PostMedia, type ResolvedClip } from '@/lib/post/media';
@@ -232,6 +232,20 @@ function TextEditor(props: EditorBlockProps & { block: BlockOf<'text'> }) {
 function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
   const { block, media, selected, onChange, onChoosePhotos, onUploadPhotos } = props;
   const set = (patch: Partial<BlockOf<'photos'>>) => onChange({ ...block, ...patch });
+  // The photo whose alt text is open below the strip, by position. Closed on
+  // any reorder or removal, so the field never quietly moves to another photo.
+  const [describing, setDescribing] = useState<number | null>(null);
+  const described = describing !== null ? block.items[describing] : undefined;
+  const arrange = (next: Block) => {
+    setDescribing(null);
+    onChange(next);
+  };
+  const setAlt = (index: number, alt: string) =>
+    set({
+      items: block.items.map((ref, other) =>
+        other !== index ? ref : ref.kind === 'external' ? { ...ref, alt } : { ...ref, alt: alt || undefined },
+      ),
+    });
 
   return (
     <Row
@@ -295,34 +309,50 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
                 singleLine
                 label="Caption"
                 value={block.caption}
-                placeholder="Add a caption — it is also the alt text"
+                placeholder="Add a caption — also the alt text of any photo not described"
                 className="editor-caption"
                 onChange={(caption) => set({ caption })}
               />
               <ol className="editor-photo-strip" aria-label="Photos in this block">
                 {block.items.map((ref, index) => {
                   const image = resolvePhoto(ref, media);
+                  // Only alt written here: what a still's own title supplies
+                  // is not this photo described.
+                  const hasAlt = Boolean(ref.alt?.trim());
                   return (
                     <li key={`${index}-${image?.url ?? 'missing'}`}>
                       {image ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={image.url} alt="" loading="lazy" />
+                        // Tapped to describe it: alt text is per photo, so it is
+                        // reached from the photo rather than from a list of fields.
+                        <button
+                          type="button"
+                          className="editor-photo-describe"
+                          aria-label={hasAlt ? `Edit the description of photo ${index + 1}` : `Describe photo ${index + 1}`}
+                          aria-pressed={describing === index}
+                          onClick={() => setDescribing((open) => (open === index ? null : index))}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={image.url} alt="" loading="lazy" />
+                          <span className="editor-photo-alt-badge" data-set={hasAlt ? '' : undefined}>
+                            Alt
+                          </span>
+                        </button>
                       ) : (
                         <span className="editor-photo-missing">Deleted</span>
                       )}
                       <div>
-                        <button type="button" aria-label="Move photo earlier" disabled={index === 0} onClick={() => onChange(movePhoto([block], block.id, index, -1)[0])}>
+                        <button type="button" aria-label="Move photo earlier" disabled={index === 0} onClick={() => arrange(movePhoto([block], block.id, index, -1)[0])}>
                           ←
                         </button>
                         <button
                           type="button"
                           aria-label="Move photo later"
                           disabled={index === block.items.length - 1}
-                          onClick={() => onChange(movePhoto([block], block.id, index, 1)[0])}
+                          onClick={() => arrange(movePhoto([block], block.id, index, 1)[0])}
                         >
                           →
                         </button>
-                        <button type="button" aria-label="Take photo out of this block" onClick={() => set({ items: block.items.filter((_, other) => other !== index) })}>
+                        <button type="button" aria-label="Take photo out of this block" onClick={() => arrange({ ...block, items: block.items.filter((_, other) => other !== index) })}>
                           ×
                         </button>
                       </div>
@@ -337,6 +367,20 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
                   </button>
                 </li>
               </ol>
+              {describing !== null && described ? (
+                <div className="editor-photo-alt">
+                  <GrowingText
+                    label={`Description of photo ${describing + 1}`}
+                    value={described.alt ?? ''}
+                    placeholder={`Describe photo ${describing + 1} for search and screen readers — what is in it, not what it means`}
+                    className="editor-caption"
+                    onChange={(alt) => setAlt(describing, alt.slice(0, MAX_ALT_LENGTH))}
+                  />
+                  <span className="editor-muted">
+                    {block.caption.trim() ? 'Blank uses the caption.' : 'Blank leaves it undescribed.'}
+                  </span>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </>

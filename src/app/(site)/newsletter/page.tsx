@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function NewsletterPage() {
   return (
     <main className="mx-auto max-w-md py-6">
-      <h2 className="text-2xl font-semibold tracking-tight">Get new work by email</h2>
+      <h1 className="text-2xl font-semibold tracking-tight">Get new work by email</h1>
       <p className="mt-3 mb-8 text-sm leading-relaxed text-ash">
         No schedule and no filler: one email when something new goes up, with a day’s uploads
         bundled together. Pick what you want to hear about, and change it any time from the link

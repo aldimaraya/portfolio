@@ -40,6 +40,8 @@ export default async function JournalPage() {
     // around; its fallback is the whole unfiltered journal, so that is what the
     // static HTML holds.
     <main>
+      {/* No visible title, as on the photo wall: the header's tab says it. */}
+      <h1 className="sr-only">Journal</h1>
       <Suspense fallback={<JournalIndexView entries={entries} filter={null} />}>
         <JournalIndex entries={entries} />
       </Suspense>

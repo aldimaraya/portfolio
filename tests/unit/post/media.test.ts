@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Block } from '@/lib/post/content';
-import { coverImage, emptyMedia, firstImage, focusPosition, referencedMedia, type PostMedia } from '@/lib/post/media';
+import { coverImage, emptyMedia, firstImage, focusPosition, referencedMedia, resolvePhoto, type PostMedia } from '@/lib/post/media';
 
 const photos = (id: string, items: Extract<Block, { type: 'photos' }>['items']): Block => ({
   id,
@@ -58,5 +58,23 @@ describe('focusPosition', () => {
   it('is the centre without a crop, and the crop as CSS percentages with one', () => {
     expect(focusPosition(undefined)).toBe('center');
     expect(focusPosition({ x: 12.345, y: 100 })).toBe('12.3% 100%');
+  });
+});
+
+describe('resolvePhoto', () => {
+  const titled: PostMedia = { ...media, stills: { s1: { ...image('https://cdn.test/photos/s1.webp'), alt: 'Lisbon' } } };
+
+  it('takes the alt written on the reference over the row', () => {
+    expect(resolvePhoto({ kind: 'journal', id: 'j1', alt: 'A tram on a hill' }, media)?.alt).toBe('A tram on a hill');
+    expect(resolvePhoto({ kind: 'still', id: 's1', alt: 'A tram' }, titled)?.alt).toBe('A tram');
+  });
+
+  it('keeps the row\'s alt when the reference has none, or only spaces', () => {
+    expect(resolvePhoto({ kind: 'still', id: 's1' }, titled)?.alt).toBe('Lisbon');
+    expect(resolvePhoto({ kind: 'still', id: 's1', alt: '  ' }, titled)?.alt).toBe('Lisbon');
+  });
+
+  it('is null for a row that is gone, alt or not', () => {
+    expect(resolvePhoto({ kind: 'journal', id: 'gone', alt: 'x' }, media)).toBeNull();
   });
 });

@@ -11,7 +11,9 @@ import { findDuplicate, isFingerprint } from '@/lib/photo/fingerprint';
 import { slugify } from '@/lib/slug';
 import { attempt, attemptOr } from '@/lib/actions/errors';
 import { announce } from '@/lib/newsletter/queue';
-import { postContentSchema } from '@/lib/post/content';
+import { postContentSchema, tidyAlts } from '@/lib/post/content';
+import { postDescription } from '@/lib/post/excerpt';
+import { sameJson } from '@/lib/json';
 import { missingForPublish } from '@/lib/post/form';
 import { postLocation } from '@/lib/post/contents';
 import { postTopics } from '@/lib/post/topics';
@@ -99,8 +101,10 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
     const location = postLocation(parsed.data.content.location);
     const content = {
       ...parsed.data.content,
+      blocks: tidyAlts(parsed.data.content.blocks),
       topics: topics.length ? topics : undefined,
       location: location ?? undefined,
+      description: postDescription(parsed.data.content.description) ?? undefined,
     };
 
     // A draft can be saved in any state — half a title, no words yet. Only going
@@ -112,7 +116,7 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
 
     const existing = await db.blogPost.findUnique({
       where: { id },
-      select: { slug: true, draft: true },
+      select: { slug: true, draft: true, title: true, content: true },
     });
     if (!existing) return { error: 'That post no longer exists' };
 
@@ -124,6 +128,12 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
     // Publishing is what dates a post. Without this, something drafted weeks ago
     // would appear in the journal already buried under newer entries.
     const publishing = existing.draft && !draft;
+    // A published post saved with something actually different is revised,
+    // which the sitemap and the article's dateModified pass on to Google. Not
+    // on publishing — that is dated by publishedAt — and not on ⌘S over an
+    // unchanged post, which would claim a revision nobody can see.
+    const revised =
+      !existing.draft && !draft && (existing.title !== title || !sameJson(existing.content, content));
 
     await db.blogPost.update({
       where: { id },
@@ -135,6 +145,7 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
         draft,
         slug,
         ...(publishing ? { publishedAt: new Date() } : {}),
+        ...(revised ? { editedAt: new Date() } : {}),
       },
     });
     // Unpublishing and republishing calls this again; announce() ignores an

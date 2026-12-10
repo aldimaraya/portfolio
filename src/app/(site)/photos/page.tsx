@@ -75,6 +75,9 @@ export default async function StillsPage() {
 
   return (
     <main>
+      {/* The wall has no visible title — the header's tab says where you are —
+          so its heading is for search engines and screen readers only. */}
+      <h1 className="sr-only">Photos</h1>
       {/* useSearchParams needs a Suspense boundary to prerender around: the
           static HTML is built without a query string, and the client fills in
           the filtered view on hydration. The fallback keeps the progress bar

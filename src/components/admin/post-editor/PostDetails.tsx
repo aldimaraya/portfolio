@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
-import type { CoverFocus, CoverRef } from '@/lib/post/content';
+import { MAX_DESCRIPTION_LENGTH, type CoverFocus, type CoverRef } from '@/lib/post/content';
+import { SEARCH_DESCRIPTION_LENGTH } from '@/lib/post/excerpt';
 import { focusPosition, type ResolvedImage } from '@/lib/post/media';
 
 /** A photo the cover could be, with a small copy to draw it by. */
@@ -34,6 +35,9 @@ export function PostDetails({
   onCover,
   onUploadCover,
   onFocus,
+  description,
+  onDescription,
+  fallbackDescription,
 }: {
   slug: string;
   draft: boolean;
@@ -48,8 +52,14 @@ export function PostDetails({
   onUploadCover: () => void;
   /** A new crop for the cover shown, which picks it if it was only the default. */
   onFocus: (focus: CoverFocus | undefined) => void;
+  /** The description written for search results, or '' for the post's opening. */
+  description: string;
+  onDescription: (description: string) => void;
+  /** What search shows when none is written, offered as the placeholder. */
+  fallbackDescription: string;
 }) {
   const [choosing, setChoosing] = useState(false);
+  const length = description.trim().length;
 
   return (
     <div className="editor-details">
@@ -110,6 +120,30 @@ export function PostDetails({
               ))}
             </ul>
           ) : null}
+        </div>
+      </div>
+      {/* What Google shows under the title, and a link preview too. Optional:
+          left blank, the post's opening stands in, which is what the
+          placeholder shows — so it is clear what is being replaced. */}
+      <div className="editor-details-row editor-details-row--cover">
+        <label className="editor-details-label" htmlFor="post-search-description">
+          Search
+        </label>
+        <div className="editor-filing-field">
+          <textarea
+            id="post-search-description"
+            className="editor-filing-input editor-details-description"
+            rows={2}
+            value={description}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            placeholder={fallbackDescription || 'A sentence or two on what the post is about'}
+            onChange={(event) => onDescription(event.target.value.replace(/\n/g, ' '))}
+          />
+          <span className="editor-muted" data-over={length > SEARCH_DESCRIPTION_LENGTH ? '' : undefined}>
+            {length
+              ? `${length} / ${SEARCH_DESCRIPTION_LENGTH} — Google cuts it around there.`
+              : 'What Google shows under the title. Blank uses the opening above.'}
+          </span>
         </div>
       </div>
     </div>

@@ -64,10 +64,20 @@ export async function generateMetadata({ params }: Params) {
   const found = await loadClip(id);
   if (!found) return { title: 'Films' };
 
+  const { clip } = found;
   return {
-    title: found.clip.title,
-    description: found.clip.description || undefined,
+    title: clip.title,
+    description: clip.description || undefined,
     alternates: { canonical: `/films/${id}` },
+    // The clip's own poster, not the site card: a clip shared in a chat should
+    // unfurl as the clip.
+    openGraph: {
+      type: 'video.other',
+      title: clip.title,
+      description: clip.description || undefined,
+      url: `/films/${id}`,
+      images: [{ url: clip.posterImageUrl, width: clip.width, height: clip.height }],
+    },
   };
 }
 
@@ -116,9 +126,9 @@ export default async function ClipPage({ params }: Params) {
             page is static and shared by every visitor (see useEngagement). */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 className="text-xl font-semibold tracking-tight text-balance uppercase">
+            <h1 className="text-xl font-semibold tracking-tight text-balance uppercase">
               {clip.title}
-            </h2>
+            </h1>
             {/* A labelled pill, not a bare heart: set small, it read as decoration. */}
             <LikeButton kind="motion" id={clip.id} view variant="pill" />
             <ViewCount

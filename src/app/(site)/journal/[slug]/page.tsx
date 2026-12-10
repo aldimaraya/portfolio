@@ -8,8 +8,8 @@ import { LikeButton } from '@/components/engagement/LikeButton';
 import { ViewCount } from '@/components/engagement/ViewCount';
 import { AdminEditLink } from '@/components/site/AdminEditLink';
 import { db } from '@/lib/db';
-import { formatPostDate } from '@/lib/post/date';
-import { contentExcerpt } from '@/lib/post/excerpt';
+import { formatPostDate, postModifiedAt } from '@/lib/post/date';
+import { searchDescription } from '@/lib/post/excerpt';
 import { loadPostBody } from '@/lib/post/load';
 import { coverImage } from '@/lib/post/media';
 import { indexEntries } from '@/lib/post/sections';
@@ -53,8 +53,8 @@ export async function generateMetadata({ params }: Params) {
   const post = await publishedPost(slug);
   if (!post) return { title: 'Journal' };
 
-  // The same summary the list uses, kept short enough for a link preview.
-  const description = contentExcerpt(post.content, 160);
+  // The description written for search, else the post's opening cut to snippet length.
+  const description = searchDescription(post.content);
   // The post's own cover, where it has one, rather than the site card: a trip
   // shared in a chat should unfurl as the trip.
   const image = coverImage(post.content, post.media);
@@ -69,6 +69,7 @@ export async function generateMetadata({ params }: Params) {
       description,
       url: `/journal/${post.slug}`,
       publishedTime: post.publishedAt.toISOString(),
+      modifiedTime: postModifiedAt(post).toISOString(),
       ...(image ? { images: [{ url: image.url, width: image.width, height: image.height }] } : {}),
     },
   };
@@ -78,6 +79,7 @@ export default async function JournalPostPage({ params }: Params) {
   const { slug } = await params;
   const post = await publishedPost(slug);
   if (!post) notFound();
+  const cover = coverImage(post.content, post.media);
 
   return (
     // The whole container, like the stills and motion pages. The text keeps a
@@ -88,8 +90,10 @@ export default async function JournalPostPage({ params }: Params) {
         schema={articleSchema({
           slug: post.slug,
           title: post.title,
-          description: contentExcerpt(post.content, 160),
+          description: searchDescription(post.content),
           publishedAt: post.publishedAt,
+          modifiedAt: postModifiedAt(post),
+          image: cover?.url,
         })}
       />
       {/* The same 16px over and under, between the header's rule and the sheet. */}

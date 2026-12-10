@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { parseContent } from '@/lib/post/content';
 import { placeKey } from '@/lib/geo/place';
 import { postLocation } from '@/lib/post/contents';
+import { postDescription } from '@/lib/post/excerpt';
 import { loadPostBody } from '@/lib/post/load';
 import { postTopics } from '@/lib/post/topics';
 
@@ -49,6 +50,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
       cover={content.cover}
       topics={postTopics(content.topics)}
       location={postLocation(content.location) ?? ''}
+      description={postDescription(content.description) ?? ''}
       knownTopics={knownTopics}
       knownPlaces={knownPlaces}
       media={{ stills: media.stills, clips: media.clips }}

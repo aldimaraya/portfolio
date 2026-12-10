@@ -31,6 +31,7 @@ import { slugify } from '@/lib/slug';
 import { Icon } from '@/components/admin/shell/Icon';
 import { EditorBlock } from './EditorBlock';
 import { PostDetails, type CoverChoice } from './PostDetails';
+import { contentExcerpt, SEARCH_DESCRIPTION_LENGTH } from '@/lib/post/excerpt';
 import { UploadStatus } from './UploadStatus';
 import { usePhotoUploads } from './usePhotoUploads';
 import { EditorOutline } from './EditorOutline';
@@ -56,6 +57,8 @@ interface Props {
   topics: string[];
   /** Where it is set, or '' for nowhere. */
   location: string;
+  /** The description written for search results, or '' for the post's opening. */
+  description: string;
   /** Topics and locations used across the journal, offered as you type. */
   knownTopics: string[];
   knownPlaces: string[];
@@ -110,12 +113,13 @@ function useMediaQuery(query: string): boolean {
   );
 }
 
-export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, topics: initialTopics, location: initialLocation, knownTopics, knownPlaces, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
+export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, topics: initialTopics, location: initialLocation, description: initialDescription, knownTopics, knownPlaces, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
   const [title, setTitle] = useState(post.title);
   const [blocks, setBlocks] = useState(initialBlocks);
   const [cover, setCover] = useState(initialCover);
   const [topics, setTopics] = useState(initialTopics);
   const [location, setLocation] = useState(initialLocation);
+  const [description, setDescription] = useState(initialDescription);
   const [draft, setDraft] = useState(post.draft);
   const [slug, setSlug] = useState(post.slug);
   const [publishedAt, setPublishedAt] = useState(post.publishedAt);
@@ -189,11 +193,12 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
     nextCover: CoverRef | undefined,
     nextTopics: string[],
     nextLocation: string,
-  ) => JSON.stringify([nextTitle, nextBlocks, nextCover ?? null, nextTopics, nextLocation.trim()]);
+    nextDescription: string,
+  ) => JSON.stringify([nextTitle, nextBlocks, nextCover ?? null, nextTopics, nextLocation.trim(), nextDescription.trim()]);
   const [saved, setSaved] = useState(() =>
-    converted ? '' : snapshot(post.title, initialBlocks, initialCover, initialTopics, initialLocation),
+    converted ? '' : snapshot(post.title, initialBlocks, initialCover, initialTopics, initialLocation, initialDescription),
   );
-  const dirty = snapshot(title, blocks, cover, topics, location) !== saved;
+  const dirty = snapshot(title, blocks, cover, topics, location, description) !== saved;
 
   const media: PostMedia = useMemo(
     () => ({
@@ -248,6 +253,9 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
     [blocks, selected],
   );
   const missing = missingForPublish({ title, content: { version: 1, blocks } });
+  // What search shows while no description is written: the opening, as the
+  // public page computes it.
+  const fallbackDescription = useMemo(() => contentExcerpt({ version: 1, blocks }, SEARCH_DESCRIPTION_LENGTH), [blocks]);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flash = useCallback((next: Toast) => {
@@ -261,7 +269,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
 
   const persist = useCallback(
     async (nextDraft: boolean) => {
-      const sent = snapshot(title, blocks, cover, topics, location);
+      const sent = snapshot(title, blocks, cover, topics, location, description);
       setSave({ kind: 'saving' });
       const result = await savePost({
         id: post.id,
@@ -272,6 +280,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
           ...(cover ? { cover } : {}),
           ...(topics.length ? { topics } : {}),
           ...(location.trim() ? { location: location.trim() } : {}),
+          ...(description.trim() ? { description: description.trim() } : {}),
         },
         draft: nextDraft,
       });
@@ -285,7 +294,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
       if (result.slug) setSlug(result.slug);
       setSave({ kind: 'saved', at: new Date() });
     },
-    [blocks, cover, draft, location, post.id, title, topics],
+    [blocks, cover, description, draft, location, post.id, title, topics],
   );
 
   // ⌘S / Ctrl+S saves without changing whether the post is published.
@@ -589,6 +598,9 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
                         if (!ref) return;
                         setCover({ kind: ref.kind, id: ref.id, ...(focus ? { focus } : {}) });
                       }}
+                      description={description}
+                      onDescription={setDescription}
+                      fallbackDescription={fallbackDescription}
                     />
                   </>
                 }

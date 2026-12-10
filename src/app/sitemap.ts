@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { db } from '@/lib/db';
+import { postModifiedAt } from '@/lib/post/date';
 import { siteUrl } from '@/lib/site-url';
 
 /**
@@ -17,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, videos, lastPhoto] = await Promise.all([
     db.blogPost.findMany({
       where: { draft: false },
-      select: { slug: true, publishedAt: true },
+      select: { slug: true, publishedAt: true, editedAt: true },
       orderBy: { publishedAt: 'desc' },
     }),
     db.video.findMany({
@@ -55,7 +56,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${base}/journal`,
-      lastModified: posts[0]?.publishedAt,
+      lastModified: posts.reduce<Date | undefined>((latest, post) => {
+        const at = postModifiedAt(post);
+        return !latest || at > latest ? at : latest;
+      }, undefined),
       changeFrequency: 'weekly',
       priority: 0.9,
     },
@@ -67,7 +71,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...posts.map((post) => ({
       url: `${base}/journal/${post.slug}`,
-      lastModified: post.publishedAt,
+      // Revisions count, so an old post that was rewritten is recrawled.
+      lastModified: postModifiedAt(post),
       changeFrequency: 'yearly' as const,
       priority: 0.7,
     })),

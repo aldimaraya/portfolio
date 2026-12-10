@@ -63,7 +63,7 @@ export default async function MotionPage() {
   return (
     <main>
       <div className="mb-6 flex items-baseline gap-4">
-        <h2 className="text-xl font-semibold tracking-tight uppercase">Films</h2>
+        <h1 className="text-xl font-semibold tracking-tight uppercase">Films</h1>
         <span className="font-mono text-xs text-ash">
           {/* One roll is not worth counting — it is just "the roll". */}
           {grouped.length > 1 ? `${grouped.length} rolls · ` : ''}

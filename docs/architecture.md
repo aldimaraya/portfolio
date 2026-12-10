@@ -686,6 +686,7 @@ Columns whose *shape* carries a decision:
 | `SiteLink` (no icon column) | The mark is derived from `href`'s host at render, so a row cannot name one brand's icon and point at another's site. |
 | `BlogPost.draft` | Defaults to `true`, so a half-written post cannot be published by forgetting a checkbox. |
 | `BlogPost.content` (`Json`, nullable) | The post as blocks (`PostContent`). Null means the post predates the block editor and its body is still `markdownContent`, converted on read; validated on every read, and a row that fails falls back to the Markdown rather than taking the page down. |
+| `BlogPost.editedAt` (nullable) | The last save that changed a published post. Set only by `savePost`, not `@updatedAt`, so a no-op save or a script does not claim a revision. Feeds `dateModified` and the sitemap's `lastmod`. |
 | `BlogPost.markdownContent` | Read only for posts whose `content` is null, never written by the editor. Kept so the change stayed additive; droppable once every post has been saved from the editor. |
 | `JournalPhoto` | A post's own uploads, apart from `Photo` so they never reach the stills wall. `onDelete: Cascade` from the post; the R2 objects are `deletePost`'s to remove. `category` is left from the trip-shaped tray and no longer read or written. |
 | `JournalPhoto.takenAt` | The camera's wall-clock time in UTC fields, so its day is the same on every machine. Like `Photo.takenAt`, unrecoverable once the upload has stripped EXIF. |
@@ -815,6 +816,25 @@ typographic rather than photographic so it cannot misrepresent a wall whose
 contents change), `app/robots.ts`, and `app/sitemap.ts`. The sitemap reads the
 database and excludes drafts in the query, matching `/journal`; it is static and
 refreshed by the same `revalidatePath` calls that rebuild the pages it lists.
+
+A journal post tells search what it is in three places. Its **search description**
+is written in the editor under the cover (`PostContent.description`), and when it
+is blank the opening of the post, cut to 160 characters, stands in
+(`searchDescription`, [`lib/post/excerpt.ts`](../src/lib/post/excerpt.ts)). Its
+`BlogPosting` JSON-LD carries the cover as `image` and a `dateModified`
+(`postModifiedAt`, [`lib/post/date.ts`](../src/lib/post/date.ts)). The date is the
+later of `publishedAt` and `BlogPost.editedAt`, which `savePost` sets only when a
+published post is saved with a changed title or body. The comparison ignores key
+order (`lib/json.ts`) because jsonb reorders keys. The sitemap's `lastmod` uses
+the same date, so a rewritten post is recrawled. A photo can carry alt text for
+its use in one block (`alt` on the photo reference, set by tapping the photo in
+the block's strip). That alt text outranks the still's own title, and the
+block's caption fills in for any photo without one.
+
+Each page has one `h1`. The header's wordmark is the `h1` only on the home page.
+Elsewhere the page's own title takes it: a post's title, a clip's title. On the
+photo wall and the journal index, which have no visible title, it is a
+screen-reader-only `h1`.
 
 All four resolve their absolute URLs through
 [`lib/site-url.ts`](../src/lib/site-url.ts), which prefers `NEXT_PUBLIC_SITE_URL`,

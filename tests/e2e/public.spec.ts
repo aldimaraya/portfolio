@@ -31,8 +31,9 @@ test('the three public tabs are navigable, and back again', async ({ page }) => 
 
 test('the wordmark returns home from a sub-page', async ({ page }) => {
   await page.goto('/journal');
-  // The wordmark's text is SITE_NAME in src/lib/site.ts.
-  await page.getByRole('heading', { name: 'Aldi Maraya', level: 1 }).click();
+  // The wordmark's text is SITE_NAME in src/lib/site.ts. Off the home page it
+  // is a link, not the page's heading — that is the page's own (see Header).
+  await page.getByRole('link', { name: 'Aldi Maraya', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

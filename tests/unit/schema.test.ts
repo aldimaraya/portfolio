@@ -49,6 +49,7 @@ describe('articleSchema', () => {
     title: 'Hello World',
     description: 'A first post.',
     publishedAt: new Date('2026-01-02T03:04:05.000Z'),
+    modifiedAt: new Date('2026-02-03T04:05:06.000Z'),
   };
 
   it('builds an absolute url from the slug', () => {
@@ -61,6 +62,20 @@ describe('articleSchema', () => {
 
   it('references the person by @id rather than restating them', () => {
     expect(articleSchema(post).author).toEqual({ '@id': 'https://example.test/#person' });
+  });
+
+  it('states when it was last revised', () => {
+    expect(articleSchema(post).dateModified).toBe('2026-02-03T04:05:06.000Z');
+  });
+
+  // Google wants an image before an article is eligible for a rich result, but
+  // an empty one is a broken claim, not a missing one.
+  it('carries the cover as an absolute image, and no image key without one', () => {
+    expect(articleSchema({ ...post, image: 'https://media.example.test/cover.webp' }).image).toEqual([
+      'https://media.example.test/cover.webp',
+    ]);
+    expect(articleSchema({ ...post, image: '/cover.webp' }).image).toEqual(['https://example.test/cover.webp']);
+    expect(articleSchema(post)).not.toHaveProperty('image');
   });
 });
 
