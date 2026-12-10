@@ -254,6 +254,19 @@ export type Block = z.infer<typeof blockSchema>;
 export type BlockType = Block['type'];
 export type BlockOf<T extends BlockType> = Extract<Block, { type: T }>;
 
+/**
+ * Where a cover is cropped to a square — the journal list's thumbnail and the
+ * newsletter's — as CSS percentages of the overflow, so 50/50 is the centre
+ * crop every cover had before. Only the squares honour it: a link preview is
+ * cropped by whoever draws it.
+ */
+export const coverFocusSchema = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+});
+
+export type CoverFocus = z.infer<typeof coverFocusSchema>;
+
 export const postContentSchema = z.object({
   version: z.literal(1),
   blocks: z.array(blockSchema),
@@ -262,11 +275,12 @@ export const postContentSchema = z.object({
   // ./media.ts). Kept in the body JSON rather than a column so it needs no
   // schema change, and so code from before it, which strips the key, still
   // reads posts saved after. Only our own photos: a photo uploaded into this post or
-  // a still, never an external URL.
+  // a still, never an external URL. `focus` came later, and old code strips it
+  // the same way, falling back to a centre crop.
   cover: z
     .discriminatedUnion('kind', [
-      z.object({ kind: z.literal('journal'), id: z.string().min(1) }),
-      z.object({ kind: z.literal('still'), id: z.string().min(1) }),
+      z.object({ kind: z.literal('journal'), id: z.string().min(1), focus: coverFocusSchema.optional() }),
+      z.object({ kind: z.literal('still'), id: z.string().min(1), focus: coverFocusSchema.optional() }),
     ])
     .optional(),
   // Its shelves in the journal's contents (lib/post/topics.ts), typed freely,

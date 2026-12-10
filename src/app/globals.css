@@ -1009,11 +1009,9 @@ body {
    column for the cover thumbnail. The rule above spans the sheet's full width,
    margin included — these are entries ruled off from each other, not cards.
 
-   The head box (date + title) is display: contents here, so the date lands in
-   the margin and the title in the text column; on a phone it becomes a real
-   box beside the thumbnail. The last row is 1fr so a thumbnail taller than a
-   short entry's text spends the difference below it rather than spreading the
-   title, line and excerpt apart. */
+   The last row is 1fr so a thumbnail taller than a short entry's text spends
+   the difference below it rather than spreading the title, line and excerpt
+   apart. */
 .journal-entries { position: relative; }
 .journal-entry + .journal-entry {
   border-top: 1px solid var(--color-hairline);
@@ -1028,7 +1026,6 @@ body {
 }
 .journal-entry:first-child > a { padding-top: 0; }
 .journal-entry:last-child > a { padding-bottom: 0; }
-.journal-entry-head { display: contents; }
 .journal-entry-date { grid-column: 1; grid-row: 1 / -1; padding-top: 6px; }
 .journal-entry-title {
   color: var(--color-bone);
@@ -1219,8 +1216,9 @@ body {
 
 /* Below the sheet's comfortable width the margin has nowhere to go: the column
    would squeeze the measure to nothing long before the viewport ran out. The
-   date returns to the top of the entry, over the title and beside a smaller
-   thumbnail, and the rule is dropped entirely. */
+   date returns to the top of the entry on a row of its own, and a smaller
+   thumbnail sits beside the title — its top on the title's cap height, as on
+   the wide sheet, not the date's. The rule is dropped entirely. */
 @media (max-width: 56rem) {
   .journal-sheet {
     --sheet-pad-x: 20px;
@@ -1236,17 +1234,22 @@ body {
     --thumb-col: 76px;
     column-gap: 14px;
     grid-template-columns: minmax(0, 1fr) var(--thumb-col);
-    grid-template-rows: auto auto auto;
+    /* The thumbnail spans title and line; the flexible line row takes what it
+       adds, so a short title keeps its line close and the slack falls below. */
+    grid-template-rows: auto auto 1fr auto;
     padding: 24px 0 26px;
   }
   .journal-filed + .journal-entries .journal-entry:first-child > a { padding-top: 24px; }
-  .journal-entry-head { display: flex; flex-direction: column; grid-column: 1; grid-row: 1; }
-  .journal-entry > a:not([data-cover]) .journal-entry-head { grid-column: 1 / -1; }
-  .journal-entry-date { font-size: 0.68rem; padding-top: 0; }
-  .journal-entry-title { font-size: 1.3rem; margin-top: 6px; padding-top: 0; }
-  .journal-entry-line { font-size: 0.62rem; grid-column: 1 / -1; margin-top: 8px; }
-  .journal-entry-excerpt { font-size: 0.95rem; grid-column: 1 / -1; line-height: 1.6; margin-top: 12px; max-width: none; }
-  .journal-entry-thumb { grid-row: 1; grid-column: 2; margin-top: 3px; }
+  .journal-entry-date { font-size: 0.68rem; grid-column: 1 / -1; grid-row: 1; padding-top: 0; }
+  .journal-entry-title { font-size: 1.3rem; grid-column: 1; grid-row: 2; margin-top: 6px; padding-top: 0; }
+  .journal-entry > a:not([data-cover]) .journal-entry-title { grid-column: 1 / -1; }
+  .journal-entry-line { font-size: 0.62rem; grid-column: 1 / -1; grid-row: 3; margin-top: 10px; }
+  .journal-entry > a[data-cover] .journal-entry-line { grid-column: 1; }
+  /* The line's two margins differ so the space reads equal from baseline to
+     cap height on either side (~19.5px), not from box edge to box edge. */
+  .journal-entry-excerpt { font-size: 0.95rem; grid-column: 1 / -1; grid-row: 4; line-height: 1.6; margin-top: 8px; max-width: none; }
+  /* The title's 6px margin plus its half-leading: the cap line, not the box. */
+  .journal-entry-thumb { grid-row: 2 / 4; grid-column: 2; margin-top: 11px; }
 }
 /* ── A journal post ──────────────────────────────────────────────────────────
  *
@@ -1434,7 +1437,26 @@ body {
   margin-bottom: calc(var(--line) * 1.5);
   padding: 0.75rem 1rem 0.5rem;
 }
-.post-index--inline a { border-left: 0; flex-direction: row; align-items: baseline; gap: 0.75rem; padding: 0.375rem 0; }
+/* One label column for the whole list, through subgrid, so the titles share a
+   left edge instead of each starting wherever its own label ends. Capped so a
+   long label wraps rather than pushing every title over. */
+.post-index--inline ol {
+  column-gap: 1rem;
+  display: grid;
+  grid-template-columns: fit-content(5rem) minmax(0, 1fr);
+}
+.post-index--inline li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.post-index--inline a {
+  align-items: baseline;
+  border-left: 0;
+  display: grid;
+  /* A subgrid takes its own gap over its parent's, and .post-index a has one. */
+  gap: 0 1rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding: 0.375rem 0;
+}
+.post-index--inline .post-index-title { grid-column: 2; }
 .post-index--inline li + li a { border-top: 1px solid rgba(255, 255, 255, 0.06); }
 
 /* Media, straight on the sheet with no mat. The lightbox's white mat was tried
@@ -1803,13 +1825,16 @@ body {
   padding: 1.125rem 0.75rem;
 }
 @media (min-width: 64rem) { .editor-outline { display: flex; } }
+/* Folded away from the bar's panel buttons, so the sheet can have the room. */
+.editor-body[data-outline="closed"] .editor-outline { display: none; }
+.editor-panel-toggle { display: none; }
+@media (min-width: 64rem) { .editor-panel-toggle--outline { display: inline-flex; } }
 /* The outline is the index while writing; the sheet's own would say it twice. */
 @media (min-width: 64rem) {
   .editor-body[data-mode="edit"] .post-rail,
   .editor-body[data-mode="edit"] .post-index-inline { display: none; }
 }
 .editor-outline-group { display: flex; flex-direction: column; gap: 2px; }
-.editor-outline-post { border-top: 1px solid var(--color-hairline); gap: 0.75rem; padding-top: 1rem; }
 .editor-outline-heading {
   color: var(--color-ash);
   font-family: var(--font-mono);
@@ -1818,28 +1843,33 @@ body {
   padding: 0 0.5rem 0.5rem;
   text-transform: uppercase;
 }
-.editor-outline-post .editor-outline-heading { padding-bottom: 0; }
 .editor-outline-list { display: flex; flex-direction: column; gap: 2px; }
 .editor-outline-row { align-items: center; border-radius: 6px; display: flex; }
 .editor-outline-row:hover,
 .editor-outline-row[data-current] { background: var(--color-frame); }
+/* The short name sits over the title rather than beside it: side by side at
+   this width both were cut to a word. The dot takes its own column. */
 .editor-outline-jump {
-  align-items: center;
+  align-content: center;
   color: #b4b4ba;
-  display: flex;
+  column-gap: 0.5rem;
+  display: grid;
   flex: 1;
   font-size: 0.875rem;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-height: 2.125rem;
   min-width: 0;
-  padding: 0 0.5rem;
+  padding: 0.375rem 0.5rem;
+  row-gap: 1px;
   text-align: left;
 }
+.editor-outline-jump > * { grid-column: 1; }
+.editor-outline-jump > .editor-outline-dot { align-self: center; grid-column: 2; grid-row: 1 / span 2; }
 .editor-outline-row[data-current] .editor-outline-jump { color: var(--color-bone); }
-.editor-outline-number { color: var(--color-ash); flex-shrink: 0; font-family: var(--font-mono); font-size: 0.6875rem; max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-outline-number { color: var(--color-ash); font-family: var(--font-mono); font-size: 0.625rem; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-outline-row[data-current] .editor-outline-number { color: var(--color-gold); }
 .editor-outline-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-outline-dot { background: #e0a050; border-radius: 999px; flex-shrink: 0; height: 6px; margin-left: auto; width: 6px; }
+.editor-outline-dot { background: #e0a050; border-radius: 999px; height: 6px; width: 6px; }
 /* The moves show under the pointer or the keyboard, so the names keep the room. */
 .editor-outline-moves { display: flex; opacity: 0; transition: opacity 120ms; }
 .editor-outline-row:hover .editor-outline-moves,
@@ -1850,57 +1880,93 @@ body {
 /* A section's headings, indented under its name and set smaller, with no
    number column and no moves: they travel with their section. */
 .editor-outline-subsections { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
-.editor-outline-subsections .editor-outline-jump { font-size: 0.8125rem; min-height: 1.875rem; padding-left: 1.75rem; }
+.editor-outline-subsections .editor-outline-jump { color: var(--color-ash); font-size: 0.8125rem; min-height: 1.75rem; padding: 0.125rem 0.5rem 0.125rem 1.25rem; }
 .editor-outline-empty { padding: 0 0.5rem; }
 .editor-outline-add { display: flex; gap: 0.375rem; padding: 0.5rem 0.5rem 0; }
 .editor-outline-add .editor-button { font-size: 0.75rem; height: 1.875rem; padding: 0 0.625rem; }
-.editor-outline-fact { display: flex; flex-direction: column; font-size: 0.75rem; gap: 2px; padding: 0 0.5rem; }
-.editor-outline-fact > :first-child { color: var(--color-ash); }
-.editor-outline-fact .editor-muted { font-size: 0.6875rem; }
-/* Topics and location (PostFiling): in the outline, and repeated under the
-   title where the outline is hidden. */
-.editor-filing { display: flex; flex-direction: column; gap: 0.75rem; }
-.editor-filing-row { display: flex; flex-direction: column; gap: 0.375rem; }
-.editor-filing-row > label { color: var(--color-ash); }
+/* Topics and location (PostFiling), under the title beside the address: filing
+   is about the post, as the address is, and the outline is for its sections. */
+.editor-filing { display: flex; flex-direction: column; gap: 0.625rem; }
+.editor-filing-row { align-items: baseline; display: flex; gap: 0.75rem; }
+.editor-filing-row > label { color: var(--color-ash); flex: 0 0 4.5rem; }
+.editor-filing-field { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .editor-filing-topics { align-items: center; display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.editor-filing-topic {
+/* Chips in the shape of the admin's other ones (TagInput, SuggestInput) and
+   the public FilterBar's: gold when on the post, hairline when only offered. */
+.editor-filing-topic,
+.editor-filing-suggestion {
   align-items: center;
-  background: rgba(212, 175, 55, 0.14);
-  border: 1px solid rgba(212, 175, 55, 0.6);
-  border-radius: 999px;
-  color: var(--color-gold);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  color: var(--color-bone);
   display: inline-flex;
-  gap: 0.25rem;
-  min-height: 1.875rem;
-  padding: 0 0.25rem 0 0.75rem;
+  font-size: 0.75rem;
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
+  transition: border-color 150ms;
 }
-.editor-filing-topic button { border-radius: 999px; color: inherit; height: 1.5rem; width: 1.5rem; }
+.editor-filing-topic,
+.editor-filing-suggestion[aria-pressed="true"] { background: rgba(212, 175, 55, 0.1); border-color: var(--color-gold); color: var(--color-gold); }
+.editor-filing-topic { gap: 0.125rem; padding-right: 0.125rem; }
+.editor-filing-suggestion:hover { border-color: rgba(255, 255, 255, 0.4); }
+.editor-filing-topic button { border-radius: 3px; color: inherit; height: 1.5rem; width: 1.5rem; }
 .editor-filing-topic button:hover { background: rgba(212, 175, 55, 0.2); }
+.editor-filing-suggestions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .editor-filing-input {
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--color-bone);
   flex: 1;
   font-size: 0.75rem;
-  min-height: 1.875rem;
+  max-width: 16rem;
+  min-height: 1.75rem;
   min-width: 7rem;
-  padding: 0 0.75rem;
+  padding: 0 0.625rem;
 }
 .editor-filing-input::placeholder { color: var(--color-ash); }
 .editor-filing-input:focus { border-color: rgba(212, 175, 55, 0.6); outline: none; }
-.editor-filing-location { width: 100%; }
-.editor-filing-inline { font-size: 0.75rem; margin-top: 0.75rem; }
-/* Bigger targets on the phone copy, and 16px text so iOS does not zoom in on focus. */
-.editor-filing-inline .editor-filing-row { align-items: baseline; flex-direction: row; gap: 0.75rem; }
-.editor-filing-inline .editor-filing-row > label { flex: 0 0 4.5rem; }
-.editor-filing-inline .editor-filing-topics { flex: 1; }
-.editor-filing-inline .editor-filing-input { font-size: 1rem; min-height: 2.5rem; }
-.editor-filing-inline .editor-filing-topic { min-height: 2.25rem; }
-.editor-filing-inline .editor-filing-topic button { height: 2rem; width: 2rem; }
-@media (min-width: 64rem) { .editor-filing-inline { display: none; } }
-.editor-outline-mono { font-family: var(--font-mono); font-size: 0.6875rem; word-break: break-all; }
-.editor-outline-cover { border-radius: 2px; height: 1.875rem; margin: 0.125rem 0; object-fit: cover; width: 3rem; }
+.editor-filing-location { flex: none; width: 100%; }
+/* Bigger targets on a phone, and 16px text so iOS does not zoom in on focus. */
+@media (max-width: 63.99rem) {
+  .editor-filing-input { font-size: 1rem; min-height: 2.5rem; }
+  .editor-filing-topic,
+  .editor-filing-suggestion { min-height: 2.25rem; }
+  .editor-filing-topic button { height: 2rem; width: 2rem; }
+}
+/* Under the title (PostDetails): label column, then the value, one row each. */
+.editor-details { display: flex; flex-direction: column; font-size: 0.75rem; gap: 0.625rem; margin-top: 0.75rem; }
+.editor-details .editor-slug { margin-top: 0; }
+.editor-details-row { align-items: baseline; display: flex; gap: 0.75rem; }
+.editor-details-label { color: var(--color-ash); flex: 0 0 4.5rem; }
+.editor-details-row--cover { align-items: flex-start; }
+.editor-details-cover { align-items: center; display: flex; gap: 1rem; }
+/* The square the journal list and the newsletter crop the cover to, at about
+   the list's own size, dragged to reframe (PostDetails' CoverCrop). */
+.editor-cover-crop {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  cursor: grab;
+  flex-shrink: 0;
+  outline: 1px solid var(--color-hairline);
+  outline-offset: -1px;
+  overflow: hidden;
+  touch-action: none;
+  width: 7rem;
+}
+.editor-cover-crop:hover,
+.editor-cover-crop:focus-visible,
+.editor-cover-crop[aria-expanded="true"] { outline: 1px solid var(--color-gold); }
+.editor-cover-crop[data-dragging] { cursor: grabbing; outline: 2px solid var(--color-gold); }
+.editor-cover-crop img { display: block; height: 100%; object-fit: cover; pointer-events: none; user-select: none; width: 100%; }
+.editor-cover-choices .editor-cover-upload { border: 1px dashed rgba(255, 255, 255, 0.3); color: var(--color-ash); font-size: 1.25rem; opacity: 1; }
+.editor-cover-choices .editor-cover-upload:hover { border-color: var(--color-gold); color: var(--color-gold); }
+.editor-cover-choices img { border-radius: 2px; display: block; height: 100%; object-fit: cover; width: 100%; }
+.editor-cover-choices { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.editor-cover-choices button { border-radius: 3px; height: 2.75rem; opacity: 0.75; outline: 1px solid transparent; outline-offset: 1px; transition: opacity 150ms, outline-color 150ms; width: 4.25rem; }
+.editor-cover-choices button:hover { opacity: 1; outline-color: rgba(255, 255, 255, 0.4); }
+.editor-cover-choices button[aria-pressed="true"] { opacity: 1; outline: 2px solid var(--color-gold); }
+.editor-details-cover .editor-link-button { display: inline; padding: 0; }
 .editor-back {
   color: var(--color-ash);
   font-family: var(--font-mono);
@@ -2374,8 +2440,10 @@ body {
   top: 0.75rem;
   transform: translateX(-50%);
 }
-.editor-photo-strip { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.editor-photo-strip li { width: 6rem; }
+/* A grid rather than wrapping 6rem tiles, so the + square keeps its place in
+   the row at the photos' size on a phone column instead of dropping below. */
+.editor-photo-strip { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); }
+.editor-photo-strip li { min-width: 0; }
 .editor-photo-strip img,
 .editor-photo-missing { aspect-ratio: 1; border-radius: 2px; object-fit: cover; width: 100%; }
 .editor-photo-missing {
@@ -2387,9 +2455,24 @@ body {
   justify-content: center;
 }
 .editor-photo-strip li > div { display: flex; justify-content: space-between; }
+.editor-photo-strip li > div > button { flex: 1; min-width: 0; width: auto; }
 .editor-photo-strip button { color: var(--color-ash); font-size: 0.9rem; height: 1.75rem; width: 1.75rem; }
 .editor-photo-strip button:hover:not(:disabled) { color: var(--color-gold); }
 .editor-photo-strip button:disabled { opacity: 0.3; }
+.editor-photo-strip .editor-photo-strip-add button {
+  align-items: center;
+  aspect-ratio: 1;
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+  color: var(--color-bone);
+  display: flex;
+  font-size: 2rem;
+  font-weight: 300;
+  height: auto;
+  justify-content: center;
+  width: 100%;
+}
+.editor-photo-strip .editor-photo-strip-add button:hover { border-color: var(--color-gold); color: var(--color-gold); }
 .editor-remove { color: var(--color-ash); font-size: 1rem; }
 .editor-remove:hover { color: #f87171; }
 .post-list-group .editor-link-button { margin-top: 0.25rem; }
@@ -2423,6 +2506,22 @@ body {
   z-index: 60;
 }
 .editor-toast button { font-weight: 600; text-decoration: underline; }
+/* Uploads started on the page (PostEditor's picker): the tray's readout, as a
+   card over the foot of the page, above where the toast sits. */
+.editor-page-uploads {
+  background: var(--color-film);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  bottom: 5rem;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  left: 50%;
+  max-width: calc(100% - 2rem);
+  padding: 0.75rem 1rem;
+  position: fixed;
+  transform: translateX(-50%);
+  width: 24rem;
+  z-index: 60;
+}
 
 /* The photo tray: a column beside the sheet from 80rem, always open, so
    placing photos never covers the post. Narrower, a drawer over the page, so
@@ -2442,11 +2541,12 @@ body {
   z-index: 50;
 }
 .editor-tray[data-open] { display: flex; }
+/* From 80rem the tray docks beside the sheet — unless folded away, when it is
+   shown only while asked for (a photo block's Choose photos). */
 @media (min-width: 80rem) {
   .editor-tray,
   .editor-tray[data-open] { box-shadow: none; display: flex; flex: 0 0 20.625rem; position: static; width: auto; z-index: auto; }
-  .editor-tray-close,
-  .editor-tray-toggle { display: none; }
+  .editor-body[data-tray="closed"] .editor-tray:not([data-open]) { display: none; }
 }
 .editor-body[data-mode="preview"] .editor-tray { display: none; }
 .editor-tray-head { align-items: center; display: flex; gap: 0.75rem; justify-content: space-between; padding: 1rem 1rem 0.5rem; }

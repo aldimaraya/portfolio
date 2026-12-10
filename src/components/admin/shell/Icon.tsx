@@ -59,6 +59,12 @@ const PATHS = {
     </>
   ),
   phone: <rect x="7" y="3" width="10" height="18" rx="2" />,
+  outline: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

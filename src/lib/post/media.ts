@@ -1,4 +1,4 @@
-import type { Block, CoverRef, PhotoRef } from './content';
+import type { Block, CoverFocus, CoverRef, PhotoRef } from './content';
 
 /**
  * What a post's blocks point at, resolved. Blocks store ids, not URLs, so a
@@ -14,6 +14,19 @@ export interface ResolvedImage {
   height: number;
   /** Alt text the image carries on its own; the block caption is used when blank. */
   alt: string;
+  /** Where a square crop of it centres; only a picked cover carries one (coverImage). */
+  focus?: CoverFocus;
+}
+
+/** A focus as CSS object-position / background-position; the centre without one. */
+export type { CoverFocus };
+
+export function focusPosition(focus: CoverFocus | undefined): string {
+  return focus ? `${round(focus.x)}% ${round(focus.y)}%` : 'center';
+}
+
+function round(value: number): number {
+  return Math.round(value * 10) / 10;
 }
 
 export interface ResolvedClip {
@@ -92,5 +105,6 @@ export function firstImage(blocks: Block[], media: PostMedia): ResolvedImage | n
  */
 export function coverImage(content: { blocks: Block[]; cover?: CoverRef }, media: PostMedia): ResolvedImage | null {
   const picked = content.cover ? resolvePhoto(content.cover, media) : null;
+  if (picked && content.cover?.focus) return { ...picked, focus: content.cover.focus };
   return picked ?? firstImage(content.blocks, media);
 }

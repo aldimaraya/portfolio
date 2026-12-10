@@ -23,18 +23,24 @@ export interface UploadProgress {
   /** The file being sent now, which step it is on, and how far through the upload. */
   current: { name: string; stage: UploadStage; percent: number } | null;
   /** The file is kept so a failure can be retried without picking it again. */
-  failed: { name: string; reason: string; item: QueueItem }[];
+  failed: { name: string; reason: string; item: QueueItem<unknown> }[];
   /**
    * Looked like a photo already in the post, so nothing was sent. `filled` is
    * what this file's EXIF gave back to the stored copy, which had lost it.
    */
-  skipped: { name: string; file: File; filled: 'date'[] }[];
+  skipped: { name: string; file: File; filled: 'date'[]; destination?: unknown }[];
 }
 
-/** `force` sends a file the duplicate check would otherwise skip. */
-interface QueueItem {
+/**
+ * `force` sends a file the duplicate check would otherwise skip. `destination`
+ * is where the caller wants the photo once it is in — handed back with it, and
+ * kept through a retry — so an upload started from the page lands where it was
+ * started rather than only in the tray.
+ */
+interface QueueItem<D> {
   file: File;
   force?: boolean;
+  destination?: D;
 }
 
 /** How far through the whole batch, 0–1, crediting the file in hand by its upload. */
@@ -74,20 +80,27 @@ const IDLE: UploadProgress = { total: 0, done: 0, current: null, failed: [], ski
  * One at a time so a forty-photo dump does not hold forty decoded bitmaps at
  * once; a failure is reported and the rest carry on.
  */
-export function usePhotoUploads(
+export function usePhotoUploads<D = never>(
   postId: string,
-  onUploaded: (photo: JournalPhotoRow) => void,
+  onUploaded: (photo: JournalPhotoRow, destination: D | undefined) => void,
   onFilled: (photo: JournalPhotoRow) => void,
+  /**
+   * A file skipped as a duplicate, with the stored photo it matched: a
+   * destination still wants that photo, since it is the one that was picked.
+   */
+  onMatched?: (photo: JournalPhotoRow, destination: D | undefined) => void,
 ) {
   const [progress, setProgress] = useState<UploadProgress>(IDLE);
-  const queue = useRef<QueueItem[]>([]);
+  const queue = useRef<QueueItem<D>[]>([]);
   const running = useRef(false);
   const uploaded = useRef(onUploaded);
   const filled = useRef(onFilled);
+  const matched = useRef(onMatched);
   useEffect(() => {
     uploaded.current = onUploaded;
     filled.current = onFilled;
-  }, [onUploaded, onFilled]);
+    matched.current = onMatched;
+  }, [onUploaded, onFilled, onMatched]);
 
   const run = useCallback(async () => {
     if (running.current) return;
@@ -142,10 +155,11 @@ export function usePhotoUploads(
         const match = item.force ? null : await storedMatch(fingerprint);
         if (match) {
           const gained = await fillFrom(match, takenAt);
+          matched.current?.(match, item.destination);
           setProgress((state) => ({
             ...state,
             done: state.done + 1,
-            skipped: [...state.skipped, { name: file.name, file, filled: gained }],
+            skipped: [...state.skipped, { name: file.name, file, filled: gained, destination: item.destination }],
           }));
           continue;
         }
@@ -173,7 +187,7 @@ export function usePhotoUploads(
         });
         if (!result.photo) throw new Error(result.error ?? 'The upload could not be recorded');
 
-        uploaded.current(result.photo);
+        uploaded.current(result.photo, item.destination);
         setProgress((state) => ({ ...state, done: state.done + 1 }));
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : 'Upload failed';
@@ -191,7 +205,7 @@ export function usePhotoUploads(
   }, [postId]);
 
   const queueItems = useCallback(
-    (items: QueueItem[]) => {
+    (items: QueueItem<D>[]) => {
       const images = items.filter((item) => item.file.type.startsWith('image/'));
       if (!images.length) return;
       queue.current.push(...images);
@@ -213,18 +227,27 @@ export function usePhotoUploads(
    * with it, rather than dropping them when the new batch resets the status.
    */
   const retry = useCallback(() => {
-    const items = [...progress.failed.map((failure) => failure.item), ...progress.skipped.map(({ file }) => ({ file }))];
+    const items = [
+      ...progress.failed.map((failure) => failure.item as QueueItem<D>),
+      ...progress.skipped.map(({ file, destination }) => ({ file, destination: destination as D | undefined })),
+    ];
     setProgress(IDLE);
     queueItems(items);
   }, [queueItems, progress.failed, progress.skipped]);
 
   const uploadSkipped = useCallback(() => {
-    const items = [...progress.skipped.map(({ file }) => ({ file, force: true })), ...progress.failed.map((failure) => failure.item)];
+    const items = [
+      ...progress.skipped.map(({ file, destination }) => ({ file, force: true, destination: destination as D | undefined })),
+      ...progress.failed.map((failure) => failure.item as QueueItem<D>),
+    ];
     setProgress(IDLE);
     queueItems(items);
   }, [queueItems, progress.failed, progress.skipped]);
 
-  const add = useCallback((files: File[]) => queueItems(files.map((file) => ({ file }))), [queueItems]);
+  const add = useCallback(
+    (files: File[], destination?: D) => queueItems(files.map((file) => ({ file, destination }))),
+    [queueItems],
+  );
 
   const busy = progress.current !== null;
   return { progress, busy, add, retry, uploadSkipped, dismiss: () => setProgress(IDLE) };

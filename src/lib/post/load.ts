@@ -148,7 +148,10 @@ export async function loadJournalEntries(
       publishedAt: post.publishedAt.toISOString(),
       topics: postTopics(body.topics),
       location: postLocation(body.location),
-      cover: cover && cover.width > 0 && cover.height > 0 ? { url: cover.url, width: cover.width, height: cover.height } : null,
+      cover:
+        cover && cover.width > 0 && cover.height > 0
+          ? { url: cover.url, width: cover.width, height: cover.height, ...(cover.focus ? { focus: cover.focus } : {}) }
+          : null,
     };
   });
 }

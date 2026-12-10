@@ -6,7 +6,7 @@ import { NewPostButton } from '@/components/admin/NewPostButton';
 import { GOLD_BUTTON } from '@/components/admin/fields';
 import { formatPostDate } from '@/lib/post/date';
 import { parseContent } from '@/lib/post/content';
-import { coverImage, referencedMedia, type PostMedia, type ResolvedImage } from '@/lib/post/media';
+import { coverImage, focusPosition, referencedMedia, type PostMedia, type ResolvedImage } from '@/lib/post/media';
 import { markdownToContent } from '@/lib/markdown/legacy';
 import { parsePostFilter, summarizeDraft, type PostFilter } from '@/lib/admin/journal';
 import { countOf } from '@/lib/admin/overview';
@@ -147,7 +147,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                     warned ? 'border-gold/30' : 'border-hairline'
                   }`}
                 >
-                  <Thumbnail image={thumbnail} className="h-[72px] w-28 sm:h-[100px] sm:w-40" sizes="160px" empty="No photos yet" />
+                  <Thumbnail image={thumbnail} className="size-[72px] sm:size-[100px]" sizes="100px" empty="No photos yet" />
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className={`font-journal text-lg sm:text-[22px] ${post.title.trim() ? '' : 'text-smoke'}`}>
                       {post.title.trim() || 'Untitled'}
@@ -196,7 +196,7 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                       href={`/admin/posts/${post.id}`}
                       className="flex min-h-16 items-center gap-4 py-2 transition hover:bg-frame/40"
                     >
-                      <Thumbnail image={thumbnailOf(post)} className="h-12 w-[76px]" sizes="76px" />
+                      <Thumbnail image={thumbnailOf(post)} className="size-14" sizes="56px" />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="truncate font-journal text-[17px]">{post.title || 'Untitled'}</span>
                         <span className="truncate font-mono text-[11px] text-ash">/journal/{post.slug}</span>
@@ -249,7 +249,16 @@ function Thumbnail({
   }
   return (
     <span className={`relative shrink-0 overflow-hidden rounded bg-frame ${className}`}>
-      <Image src={image.url} alt="" fill sizes={sizes} className="object-cover" />
+      {/* Square and framed as the journal list and the newsletter crop it
+          (cover.focus), so the admin shows the thumbnail readers get. */}
+      <Image
+        src={image.url}
+        alt=""
+        fill
+        sizes={sizes}
+        className="object-cover"
+        style={image.focus ? { objectPosition: focusPosition(image.focus) } : undefined}
+      />
     </span>
   );
 }

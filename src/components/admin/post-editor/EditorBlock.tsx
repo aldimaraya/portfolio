@@ -28,6 +28,8 @@ export interface EditorBlockProps {
   onDragEnd: () => void;
   /** Opens the photo tray to fill this block. */
   onChoosePhotos: () => void;
+  /** Opens the device's own picker — the camera roll on a phone — straight into this block. */
+  onUploadPhotos: () => void;
   /** A clip picked from the reel, so the editor can resolve it without a reload. */
   onClipChosen: (id: string, clip: ResolvedClip) => void;
 }
@@ -228,7 +230,7 @@ function TextEditor(props: EditorBlockProps & { block: BlockOf<'text'> }) {
 }
 
 function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
-  const { block, media, selected, onChange, onChoosePhotos } = props;
+  const { block, media, selected, onChange, onChoosePhotos, onUploadPhotos } = props;
   const set = (patch: Partial<BlockOf<'photos'>>) => onChange({ ...block, ...patch });
 
   return (
@@ -254,18 +256,23 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
               {block.scale}% · Reset
             </ToolButton>
           ) : null}
-          <ToolButton label="Add photos" onClick={onChoosePhotos}>
-            Add photos
+          <ToolButton label="Add photos from the tray" onClick={onChoosePhotos}>
+            From tray
           </ToolButton>
         </>
       }
     >
       {block.items.length === 0 ? (
         <div className="editor-empty">
-          <p>No photos yet. Pick some from the tray, or upload them there.</p>
-          <button type="button" className="editor-button" onClick={onChoosePhotos}>
-            Choose photos
-          </button>
+          <p>No photos yet.</p>
+          <div className="editor-tray-actions">
+            <button type="button" className="editor-button editor-button--gold" onClick={onUploadPhotos}>
+              Upload photos
+            </button>
+            <button type="button" className="editor-button" onClick={onChoosePhotos}>
+              From the tray
+            </button>
+          </div>
         </div>
       ) : (
         <>
@@ -322,6 +329,13 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
                     </li>
                   );
                 })}
+                {/* Where the photos are, rather than in the bar above: the
+                    device's picker, straight into this block. */}
+                <li className="editor-photo-strip-add">
+                  <button type="button" aria-label="Upload more photos into this block" onClick={onUploadPhotos}>
+                    +
+                  </button>
+                </li>
               </ol>
             </div>
           ) : null}

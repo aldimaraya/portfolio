@@ -353,7 +353,9 @@ links held to http(s), mailto and on-site targets.
   used it; `deletePhoto` and `deleteVideo` revalidate the journal for that.
 - **A post's own photos** are `JournalPhoto` rows, owned by one post and
   deleted with it, and **never on the stills wall** — the wall is curated in its
-  own admin. They are uploaded from the editor's tray through the same
+  own admin. They are uploaded from the editor's tray, or straight from the
+  page — a photos block's Upload, a new Photos block, the cover — which lands
+  each in the tray and also where it was asked for, through the same
   browser-side path as a still (EXIF read first for the capture date, then
   re-encoded so no GPS reaches the bucket), and the tray shows them as one grid
   in upload order ([`lib/post/tray.ts`](../src/lib/post/tray.ts)). It used to
@@ -367,8 +369,10 @@ links held to http(s), mailto and on-site targets.
   original still gives the stored copy a **capture date it is missing**.
 - **Topics and location** file a post in the journal's contents. Both live in
   the body JSON beside the cover, so neither needed a schema change, and both
-  are typed in the editor (`PostFiling`, in the outline and, below 64rem, under
-  the title). **Topics are free text**
+  are typed in the editor (`PostFiling`, under the title beside the address, at
+  every width, with the cover, picked by clicking it (`PostDetails`); the outline
+  keeps only the sections, and it and the tray each fold away from the bar,
+  remembered per device). **Topics are free text**
   ([`lib/post/topics.ts`](../src/lib/post/topics.ts)): compared by slug, so
   "Film" and "film" are one shelf, with the journal's existing topics offered as
   you type; `+` and `#` are spelled out in the slug so C, C++ and C# stay
@@ -407,7 +411,10 @@ links held to http(s), mailto and on-site targets.
   ([`lib/post/excerpt.ts`](../src/lib/post/excerpt.ts)); a post's link preview
   and its admin card use its cover — any uploaded photo or still picked with *Make
   cover* in the tray, stored as `cover` in the body JSON, else its first photo
-  (`coverImage` in [`lib/post/media.ts`](../src/lib/post/media.ts)).
+  (`coverImage` in [`lib/post/media.ts`](../src/lib/post/media.ts)). It can be
+  picked under the title too, and framed there: `cover.focus` is where the
+  square crops of it — the index thumbnail and the newsletter's — centre, as
+  CSS percentages; absent is the centre. Link previews show the whole photo.
 - **The index** (`/journal`, [`JournalIndex`](../src/components/journal/JournalIndex.tsx))
   is a contents column beside the sheet of entries: *Topics*, *Places* and
   *Archive*, each line a link with a count. Each entry carries its cover as a
