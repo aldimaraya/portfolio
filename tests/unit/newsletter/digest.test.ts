@@ -283,3 +283,28 @@ describe('renderDigest layout', () => {
     expect(renderDigest(content, DEFAULT_PREFERENCES, { site, manage }, { message: '  \n ' })).toEqual(plain);
   });
 });
+
+describe('journal cover', () => {
+  const cover = { url: 'https://media.example.com/cover.jpg', width: 1000, height: 1500, alt: '' };
+  const render = (c: typeof cover | null) =>
+    renderDigest({ ...empty, journal: [{ ...post, cover: c }] }, DEFAULT_PREFERENCES, { site, manage }).html;
+
+  it('crops the cover to a square thumbnail beside the title, linked to the post', () => {
+    const html = render(cover);
+    const src = escapeHtml(emailImageUrl(site, cover.url));
+    expect(html).toContain(`url('${src}') center / cover`);
+    expect(html.indexOf(src)).toBeLessThan(html.indexOf('>On grain<'));
+    expect(html).toMatch(/<td width="120" height="120"[^>]*><a href="https:\/\/idlabs\.me\/journal\/on-grain" aria-label="On grain"/);
+  });
+
+  it('gives portrait and landscape covers the same box', () => {
+    const box = (html: string) => html.match(/<td width="120" height="120"[^>]*>/)?.[0].replace(/url\([^)]*\)/, '');
+    expect(box(render(cover))).toBe(box(render({ ...cover, width: 1500, height: 1000 })));
+  });
+
+  it('leaves a post with no photos as text across the column', () => {
+    const html = render(null);
+    expect(html).not.toContain('background=');
+    expect(html).toContain('font:600 20px/1.3');
+  });
+});

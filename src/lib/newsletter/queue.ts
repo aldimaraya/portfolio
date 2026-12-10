@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { placeholderColor } from '@/lib/color/analyze';
 import { db } from '@/lib/db';
 import { postExcerpt } from '@/lib/post/excerpt';
+import { loadPostBody } from '@/lib/post/load';
+import { coverImage } from '@/lib/post/media';
 import { siteUrl } from '@/lib/site-url';
 import {
   contentFor,
@@ -126,6 +128,19 @@ async function resolve(rows: AnnouncementRow[]): Promise<ResolvedBatch> {
     }),
   ]);
 
+  // Each live post's cover, as its link preview shows it. One body load per
+  // post, but an email carries a post or two, and only live ones are looked up.
+  const covers = new Map(
+    await Promise.all(
+      posts
+        .filter((post) => !post.draft)
+        .map(async (post) => {
+          const { content, media } = await loadPostBody(post);
+          return [post.id, coverImage(content, media)] as const;
+        }),
+    ),
+  );
+
   const postById = new Map(posts.map((post) => [post.id, post]));
   const clipById = new Map(clips.map((clip) => [clip.id, clip]));
   const photoById = new Map(photos.map((photo) => [photo.id, photo]));
@@ -153,6 +168,7 @@ async function resolve(rows: AnnouncementRow[]): Promise<ResolvedBatch> {
             title: post.title,
             slug: post.slug,
             excerpt: postExcerpt(post),
+            cover: covers.get(post.id) ?? null,
           });
         }
       }
