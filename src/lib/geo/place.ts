@@ -61,7 +61,7 @@ export function normalizePlace(value: unknown): string | null {
 }
 
 /** Case, accents and spacing folded away, for comparing two spellings of a place. */
-function placeKey(name: string): string {
+export function placeKey(name: string): string {
   return name.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 

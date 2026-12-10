@@ -8,7 +8,7 @@ const ITEMS: { kind: Insertable; glyph: string; label: string; hint: string }[] 
   { kind: 'text', glyph: '¶', label: 'Text', hint: 'Paragraphs, lists and links' },
   { kind: 'heading', glyph: 'H', label: 'Heading', hint: 'A smaller heading inside a section' },
   { kind: 'photos', glyph: '▦', label: 'Photos', hint: 'Stacked, a row, a grid or a carousel' },
-  { kind: 'tip', glyph: '!', label: 'Tip', hint: 'A travel hack, set apart from the story' },
+  { kind: 'tip', glyph: '!', label: 'Tip', hint: 'An aside, set apart from the story' },
   { kind: 'list', glyph: '≡', label: 'List with notes', hint: 'What I bring: each item with a reason' },
   { kind: 'clip', glyph: '▶', label: 'Clip', hint: 'A clip from Films' },
   { kind: 'embed', glyph: '↗', label: 'YouTube', hint: 'A video hosted on YouTube' },
@@ -47,7 +47,7 @@ export function InsertPoint({
         <div className="post-margin" />
         <div className="post-cell">
           <button type="button" className="editor-add-block" aria-expanded={open} onClick={onToggle}>
-            <Plus /> Add a block: a day, a section, text, photos…
+            <Plus /> Add a block: a section, text, photos…
           </button>
           {open ? <div className="editor-insert-menu editor-insert-menu--end">{menu}</div> : null}
         </div>

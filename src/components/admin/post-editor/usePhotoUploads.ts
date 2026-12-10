@@ -7,7 +7,7 @@ import { extractPhotoExif } from '@/lib/photo/exif';
 import { fingerprintPixels } from '@/lib/photo/fingerprint';
 import { decodeImage, prepareUpload, renderThumbnail } from '@/lib/photo/trim-client';
 import { uploadFile } from '@/lib/storage/upload-client';
-import { wallClockAsUtc } from '@/lib/post/trip';
+import { wallClockAsUtc } from '@/lib/post/tray';
 
 /**
  * Where the file in hand is. Preparing — decoding a 24-megapixel frame and
@@ -56,26 +56,25 @@ const FAILED_WHILE: Record<UploadStage, string> = {
 const IDLE: UploadProgress = { total: 0, done: 0, current: null, failed: [], skipped: [] };
 
 /**
- * Uploads a dump of trip photos into a post, one at a time, each through the
+ * Uploads a batch of photos into a post, one at a time, each through the
  * same path a still takes:
  *
- *   1. EXIF is read from the original first — the capture date is what sorts a
- *      trip into days, and it is about to be stripped.
+ *   1. EXIF is read from the original first — the capture date is kept on the
+ *      row, and it is about to be stripped.
  *   2. prepareUpload re-encodes any file carrying EXIF through a canvas, so no
  *      GPS coordinates reach the bucket (see keepsOriginal), and caps its size.
  *   3. Its fingerprint — computed from the sample prepareUpload has already
  *      drawn — is checked against every photo the database holds for the post,
- *      and a match is skipped before a byte is sent. A
- *      skipped original still hands its date to the stored copy if that copy is
- *      missing one.
+ *      and a match is skipped before a byte is sent. A skipped original still
+ *      hands its date to the stored copy if that copy is missing one.
  *   4. Browser → R2 multipart, then a row recording it against the post. The
- *      GPS fix is deliberately not sent: a trip photo's place is published on
- *      the journal, so it is only ever what the writer types in the tray.
+ *      GPS fix is deliberately not sent: where a post is set is its own typed
+ *      location, because the journal publishes it.
  *
  * One at a time so a forty-photo dump does not hold forty decoded bitmaps at
  * once; a failure is reported and the rest carry on.
  */
-export function useTripUploads(
+export function usePhotoUploads(
   postId: string,
   onUploaded: (photo: JournalPhotoRow) => void,
   onFilled: (photo: JournalPhotoRow) => void,

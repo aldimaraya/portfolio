@@ -7,15 +7,14 @@ import { db } from '@/lib/db';
 import { forgetEngagement } from '@/lib/engagement/counts';
 import { storageEnv } from '@/lib/env';
 import { isAuthenticated } from '@/lib/auth/guard';
-import { MAX_PLACE_LENGTH, normalizePlace } from '@/lib/geo/place';
 import { findDuplicate, isFingerprint } from '@/lib/photo/fingerprint';
 import { slugify } from '@/lib/slug';
 import { attempt, attemptOr } from '@/lib/actions/errors';
 import { announce } from '@/lib/newsletter/queue';
 import { postContentSchema } from '@/lib/post/content';
 import { missingForPublish } from '@/lib/post/form';
+import { postLocation } from '@/lib/post/contents';
 import { postTopics } from '@/lib/post/topics';
-import { isPostCategory } from '@/lib/post/trip';
 import { deleteObjectsByUrl, objectKeyFromUrl } from '@/lib/storage/r2';
 
 /** What a post is called until it has a title, for its draft slug. */
@@ -93,12 +92,16 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
       return { error: `That post could not be saved: ${parsed.error.issues[0].message}` };
     }
     const { id, title, draft } = parsed.data;
-    // Topics the list does not know are dropped here rather than refused: the
-    // editor only offers listed ones, so an unknown slug is a stale tab.
-    // Undefined rather than [] for none, which JSON drops, so an untagged
-    // post's body stays exactly as before topics existed.
+    // Tidied rather than refused: a blank or duplicate topic is not worth a
+    // failed save. Undefined rather than empty for none, which JSON drops, so
+    // a post with neither keeps the body shape it had before they existed.
     const topics = postTopics(parsed.data.content.topics);
-    const content = { ...parsed.data.content, topics: topics.length ? topics : undefined };
+    const location = postLocation(parsed.data.content.location);
+    const content = {
+      ...parsed.data.content,
+      topics: topics.length ? topics : undefined,
+      location: location ?? undefined,
+    };
 
     // A draft can be saved in any state — half a title, no words yet. Only going
     // public needs a title and something to read.
@@ -193,7 +196,7 @@ export async function listPostMedia(): Promise<PostMediaLibrary> {
   });
 }
 
-// ── Trip photos ──────────────────────────────────────────────────────────────
+// ── Post photos ──────────────────────────────────────────────────────────────
 
 export interface JournalPhotoRow {
   id: string;
@@ -202,12 +205,14 @@ export interface JournalPhotoRow {
   width: number;
   height: number;
   takenAt: Date | null;
-  category: string | null;
   fingerprint: string | null;
-  place: string | null;
 }
 
-/** Deliberately without latitude and longitude — see the schema. */
+/**
+ * Deliberately without latitude and longitude — see the schema — and without
+ * `category` and `place`, which only rows from the trip-shaped tray hold and
+ * nothing reads any more.
+ */
 const JOURNAL_PHOTO_SELECT = {
   id: true,
   imageUrl: true,
@@ -215,9 +220,7 @@ const JOURNAL_PHOTO_SELECT = {
   width: true,
   height: true,
   takenAt: true,
-  category: true,
   fingerprint: true,
-  place: true,
 } as const;
 
 const addPhotoSchema = z.object({
@@ -226,7 +229,7 @@ const addPhotoSchema = z.object({
   thumbUrl: z.url().nullable().default(null),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
-  // ISO string, already wall-clock-as-UTC (lib/post/trip.ts), or null.
+  // ISO string, already wall-clock-as-UTC (lib/post/tray.ts), or null.
   takenAt: z.iso.datetime().nullable(),
   fingerprint: z.string().refine(isFingerprint).nullable().default(null),
 });
@@ -258,8 +261,8 @@ export async function addJournalPhoto(
     const post = await db.blogPost.findUnique({ where: { id: postId }, select: { id: true } });
     if (!post) return { error: 'That post no longer exists' };
 
-    // No coordinates and no looked-up place: a trip photo's place is only ever
-    // what the writer types in the tray, because the journal publishes it.
+    // No coordinates and no looked-up place: where a post is set is the post's
+    // own typed location, because the journal publishes it.
     const photo = await db.journalPhoto.create({
       data: {
         postId,
@@ -282,7 +285,7 @@ const duplicateSchema = z.object({
 });
 
 /**
- * The stored trip photo an upload looks like, if any — asked of the database
+ * The stored post photo an upload looks like, if any — asked of the database
  * before a byte is sent rather than of the tray's copy of the rows. That copy is
  * whatever the page loaded with: a tab opened before the fingerprint backfill,
  * or a second tab uploading into the same post, holds rows the check can never
@@ -315,7 +318,7 @@ const fillPhotoSchema = z.object({
 });
 
 /**
- * Fills in what a stored trip photo is missing from a fresh read of its
+ * Fills in what a stored post photo is missing from a fresh read of its
  * original — the tray sends this when an upload is skipped as a duplicate. A
  * stored copy has had its EXIF stripped, so re-picking the originals is the only
  * way a capture date ever comes back; this is how that works without uploading
@@ -350,65 +353,13 @@ export async function fillJournalPhoto(
   });
 }
 
-const placeSchema = z.object({
-  postId: z.string().min(1),
-  ids: z.array(z.string().min(1)).min(1),
-  place: z.string().max(MAX_PLACE_LENGTH * 2).nullable(),
-});
-
-/**
- * Names where a set of a post's trip photos were taken, or clears it with null.
- * The only way a trip photo gets a place. A published post lists its photos'
- * places on /journal and the home page, so a change has to rebuild them.
- */
-export async function placeJournalPhotos(
-  input: z.input<typeof placeSchema>,
-): Promise<{ place?: string | null; error?: string }> {
-  return attempt('placeJournalPhotos', async () => {
-    if (!(await isAuthenticated())) return { error: 'Unauthorized' };
-
-    const parsed = placeSchema.safeParse(input);
-    if (!parsed.success) return { error: 'That place name is too long' };
-    const { postId, ids } = parsed.data;
-    const place = normalizePlace(parsed.data.place);
-
-    const post = await db.blogPost.findUnique({ where: { id: postId }, select: { slug: true, draft: true } });
-    if (!post) return { error: 'That post no longer exists' };
-
-    await db.journalPhoto.updateMany({ where: { postId, id: { in: ids } }, data: { place } });
-    if (!post.draft) revalidatePost(post.slug);
-    return { place };
-  });
-}
-
-const tagSchema = z.object({
-  postId: z.string().min(1),
-  ids: z.array(z.string().min(1)).min(1),
-  category: z.string().nullable().refine((value) => value === null || isPostCategory(value), 'Unknown category'),
-});
-
-/** Files a set of a post's trip photos under one category, or clears it with null. */
-export async function tagJournalPhotos(input: z.input<typeof tagSchema>): Promise<{ error?: string }> {
-  return attempt('tagJournalPhotos', async () => {
-    if (!(await isAuthenticated())) return { error: 'Unauthorized' };
-
-    const parsed = tagSchema.safeParse(input);
-    if (!parsed.success) return { error: parsed.error.issues[0].message };
-    const { postId, ids, category } = parsed.data;
-
-    // Scoped to the post, so an id from some other post's tray is left alone.
-    await db.journalPhoto.updateMany({ where: { postId, id: { in: ids } }, data: { category } });
-    return {};
-  });
-}
-
 const deletePhotosSchema = z.object({
   postId: z.string().min(1),
   ids: z.array(z.string().min(1)).min(1),
 });
 
 /**
- * Deletes trip photos from a post: rows first, then their objects — the order
+ * Deletes uploaded photos from a post: rows first, then their objects — the order
  * deletePhoto uses, and for its reason. A half-done delete then leaves an
  * object nothing points at, not a published post showing a 404.
  *
@@ -455,7 +406,7 @@ export async function deletePost(id: string): Promise<{ error?: string }> {
     });
     if (!post) return { error: 'That post no longer exists' };
 
-    // The cascade drops the trip photos' rows with the post; their objects are
+    // The cascade drops the uploaded photos' rows with the post; their objects are
     // this action's to remove, after the rows, for the reason given above.
     await db.blogPost.delete({ where: { id } });
     await forgetEngagement('journal', id);

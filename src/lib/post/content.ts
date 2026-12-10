@@ -261,7 +261,7 @@ export const postContentSchema = z.object({
   // the admin list. Absent means the first photo in the body (coverImage in
   // ./media.ts). Kept in the body JSON rather than a column so it needs no
   // schema change, and so code from before it, which strips the key, still
-  // reads posts saved after. Only our own photos: a trip photo of this post or
+  // reads posts saved after. Only our own photos: a photo uploaded into this post or
   // a still, never an external URL.
   cover: z
     .discriminatedUnion('kind', [
@@ -269,11 +269,15 @@ export const postContentSchema = z.object({
       z.object({ kind: z.literal('still'), id: z.string().min(1) }),
     ])
     .optional(),
-  // Its shelves in the journal's contents (lib/post/topics.ts), in the body for
-  // the same reasons as the cover. Plain strings, not the topic list: a slug
-  // later dropped from that list must not fail this schema, which would send
-  // the whole post to the Markdown fallback. postTopics() filters on read.
-  topics: z.array(z.string().max(40)).max(20).optional(),
+  // Its shelves in the journal's contents (lib/post/topics.ts), typed freely,
+  // in the body for the same reasons as the cover. Loose on purpose: a body that
+  // fails this schema falls back to Markdown, so postTopics() tidies on read
+  // and on save rather than this refusing anything.
+  topics: z.array(z.string().max(200)).max(100).optional(),
+  // Where the post is set, if anywhere — typed by the writer, never derived
+  // from photo GPS, because the journal index publishes it. Most posts have
+  // none. Tidied by postLocation() (lib/post/contents.ts).
+  location: z.string().max(200).optional(),
 });
 
 export type CoverRef = NonNullable<z.infer<typeof postContentSchema>['cover']>;

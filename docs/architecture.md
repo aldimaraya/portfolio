@@ -27,7 +27,7 @@ One Next.js App Router application, four surfaces:
 | --- | --- | --- |
 | Photos | `/photos` | A photo wall whose order is derived entirely from colour |
 | Films | `/films`, `/films/[id]` | Clips grouped into rolls of film, each clip with its own page |
-| Journal | `/journal`, `/journal/[slug]` | Posts — trips and the things around them — built from blocks |
+| Journal | `/journal`, `/journal/[slug]` | Posts on any subject, built from blocks |
 | Newsletter | `/newsletter`, `/newsletter/{confirm,manage}` | Email when something new goes up — see [Newsletter](#newsletter) |
 | Admin | `/admin/**`, `/login` | One password-protected area managing all of it |
 
@@ -345,36 +345,42 @@ links held to http(s), mailto and on-site targets.
   outline, but not in the inline index a narrow sheet puts under the title. A
   heading before the first section belongs to none and is not listed. A post
   with no sections indexes its headings instead, flat.
-- **Photos blocks** hold references, not URLs — a trip photo, a still off the
+- **Photos blocks** hold references, not URLs — a photo uploaded into the post, a still off the
   wall, or (for converted posts only) an outside URL — and lay them out
   *stacked*, as a justified *row*, a *grid* or a *carousel* (a native
   scroll-snap track; the script only adds buttons and the counter). A reference
   whose row is gone is skipped, so deleting a still drops it from the posts that
   used it; `deletePhoto` and `deleteVideo` revalidate the journal for that.
-- **Trip photos** are `JournalPhoto` rows, owned by one post and deleted with it,
-  and **never on the stills wall** — the wall is curated in its own admin. They
-  are uploaded from the editor's tray through the same browser-side path as a
-  still (EXIF read first for the capture date, then re-encoded so no GPS reaches
-  the bucket). The tray groups them by **day** — the camera's wall-clock date,
-  stored in UTC fields so the day is the same everywhere
-  ([`lib/post/trip.ts`](../src/lib/post/trip.ts)) — and by a fixed set of
-  **categories** (food, sights, getting around, stay, people). An upload
+- **A post's own photos** are `JournalPhoto` rows, owned by one post and
+  deleted with it, and **never on the stills wall** — the wall is curated in its
+  own admin. They are uploaded from the editor's tray through the same
+  browser-side path as a still (EXIF read first for the capture date, then
+  re-encoded so no GPS reaches the bucket), and the tray shows them as one grid
+  in upload order ([`lib/post/tray.ts`](../src/lib/post/tray.ts)). It used to
+  group them by day, place and a fixed set of travel categories; that suited a
+  trip and nothing else the journal is for, and was dropped in 2026-12 — rows
+  from before still carry `category` and `place`, which nothing reads. An upload
   that looks like a photo already in the post is **skipped before it is sent**,
   with *Upload anyway* to override: each row carries a 64-bit perceptual hash
   ([`lib/photo/fingerprint.ts`](../src/lib/photo/fingerprint.ts)) of the picture
   rather than the file, since only the re-encoded copy is ever stored. A skipped
-  original still gives the stored copy a **capture date it is missing** —
-  re-picking the originals is how a photo uploaded before dates were kept gets
-  one back.
-- **Places are typed, never looked up.** A trip photo's place is whatever the
-  writer sets in the tray (`placeJournalPhotos`), which also groups by it. The
-  journal index publishes these names, so nothing derives one from GPS: the
-  upload no longer sends the fix, and `addJournalPhoto` stores neither
-  coordinates nor a looked-up name. Until 2026-12 it did — rounded to ~110 m and
-  named through Nominatim — so rows from before then can still hold
-  `latitude`/`longitude` and a geocoded `place`; the columns stay because
-  dropping them is not additive. (Stills still prefill a blank place from GPS on
-  the Add page, through the same [`lib/geo/`](../src/lib/geo).)
+  original still gives the stored copy a **capture date it is missing**.
+- **Topics and location** file a post in the journal's contents. Both live in
+  the body JSON beside the cover, so neither needed a schema change, and both
+  are typed in the editor (`PostFiling`, in the outline and, below 64rem, under
+  the title). **Topics are free text**
+  ([`lib/post/topics.ts`](../src/lib/post/topics.ts)): compared by slug, so
+  "Film" and "film" are one shelf, with the journal's existing topics offered as
+  you type; `+` and `#` are spelled out in the slug so C, C++ and C# stay
+  apart. Posts saved when topics were a fixed list hold bare slugs (`travel`,
+  `gear`, `notes`) and show them as typed, which keeps links made then working.
+  Places compare case- and accent-insensitively, as topics do. **The location is optional
+  and typed, never derived from GPS**, because the index publishes it; most
+  posts have none. Until 2026-12 places were looked up from photo GPS through
+  Nominatim, so old `JournalPhoto` rows may still hold coordinates and a
+  geocoded `place`; nothing reads them, and the columns stay because dropping
+  them is not additive. (Stills still prefill a blank place from GPS on the Add
+  page, through [`lib/geo/`](../src/lib/geo).)
 - **The editor** (`components/admin/post-editor/`) draws the post on the same
   sheet, each block edited in place: text through TipTap with everything the
   schema cannot hold switched off, so a paste is reduced to what a post can
@@ -399,23 +405,21 @@ links held to http(s), mailto and on-site targets.
   ([`lib/slug.ts`](../src/lib/slug.ts)), frozen on publish.
 - Excerpts from the post's prose for the list, link previews and the newsletter
   ([`lib/post/excerpt.ts`](../src/lib/post/excerpt.ts)); a post's link preview
-  and its admin card use its cover — any trip photo or still picked with *Make
+  and its admin card use its cover — any uploaded photo or still picked with *Make
   cover* in the tray, stored as `cover` in the body JSON, else its first photo
   (`coverImage` in [`lib/post/media.ts`](../src/lib/post/media.ts)).
 - **The index** (`/journal`, [`JournalIndex`](../src/components/journal/JournalIndex.tsx))
   is a contents column beside the sheet of entries: *Topics*, *Places* and
   *Archive*, each line a link with a count. Each entry carries its cover as a
-  small square thumbnail at the end of the row, never a large plate. Topics are a
-  fixed list in code ([`lib/post/topics.ts`](../src/lib/post/topics.ts)), ticked
-  in the editor's outline and stored as `topics` in the body JSON, like the
-  cover, so no schema change was needed. Places are the `JournalPhoto.place`
-  names of the photos the post's blocks show, and Archive groups posts by the
-  UTC month they were published in ([`lib/post/contents.ts`](../src/lib/post/contents.ts)).
-  One filter applies at a time, through `?topic=`, `?place=` or `?month=`. It is
+  small square thumbnail at the end of the row, never a large plate, and a line
+  with its location and topics. Topics and Places list what posts were filed
+  under, alphabetically, and Archive groups posts by the UTC month they were
+  published in ([`lib/post/contents.ts`](../src/lib/post/contents.ts)).
+  One filter applies at a time, through `?topic=` (the topic's slug), `?place=` or `?month=`. It is
   read on the client, as on the photo wall, so the page stays static. Below
   72rem the column becomes a "Filed under" strip across the top of the sheet,
   months included. The rows come from `loadJournalEntries`, which batches covers
-  and places for every block-format post into two queries; a post still stored
+  for every block-format post into two queries; a post still stored
   as Markdown takes the per-post `loadPostBody` path, with its own queries. The
   home page's latest posts use the same rows.
 
@@ -676,10 +680,10 @@ Columns whose *shape* carries a decision:
 | `BlogPost.draft` | Defaults to `true`, so a half-written post cannot be published by forgetting a checkbox. |
 | `BlogPost.content` (`Json`, nullable) | The post as blocks (`PostContent`). Null means the post predates the block editor and its body is still `markdownContent`, converted on read; validated on every read, and a row that fails falls back to the Markdown rather than taking the page down. |
 | `BlogPost.markdownContent` | Read only for posts whose `content` is null, never written by the editor. Kept so the change stayed additive; droppable once every post has been saved from the editor. |
-| `JournalPhoto` | A post's own uploads, apart from `Photo` so a trip never reaches the stills wall. `onDelete: Cascade` from the post; the R2 objects are `deletePost`'s to remove. `category` is a string, not an enum, so the list can change without a schema change. |
-| `JournalPhoto.takenAt` | The camera's wall-clock time in UTC fields, so a trip's days are the same on every machine. Like `Photo.takenAt`, unrecoverable once the upload has stripped EXIF. |
-| `JournalPhoto.latitude` / `longitude` / `place` | `place` is typed in the tray and published on the journal index. The coordinates are no longer written; rows uploaded before 2026-12 may still hold them (rounded to three decimals) and a geocoded `place`. They stay server-side — `JOURNAL_PHOTO_SELECT` and every public select leave them out. |
-| `JournalPhoto.thumbUrl` | A 480px WebP made in the browser at upload, for the editor's tray, which otherwise draws every trip photo at full size. Null on rows from before it existed until `npm run backfill:thumbs` fills them; the tray falls back to `imageUrl`. Deleted with its photo. |
+| `JournalPhoto` | A post's own uploads, apart from `Photo` so they never reach the stills wall. `onDelete: Cascade` from the post; the R2 objects are `deletePost`'s to remove. `category` is left from the trip-shaped tray and no longer read or written. |
+| `JournalPhoto.takenAt` | The camera's wall-clock time in UTC fields, so its day is the same on every machine. Like `Photo.takenAt`, unrecoverable once the upload has stripped EXIF. |
+| `JournalPhoto.latitude` / `longitude` / `place` | No longer read or written: a post's location is its own typed `location` in the body JSON. Rows uploaded before 2026-12 may still hold them (rounded to three decimals) and a geocoded `place`. They stay server-side — `JOURNAL_PHOTO_SELECT` and every public select leave them out. |
+| `JournalPhoto.thumbUrl` | A 480px WebP made in the browser at upload, for the editor's tray, which otherwise draws every uploaded photo at full size. Null on rows from before it existed until `npm run backfill:thumbs` fills them; the tray falls back to `imageUrl`. Deleted with its photo. |
 | `JournalPhoto.fingerprint` | Difference hash of the stored image, for the tray's duplicate check. Null on rows from before it existed until `npm run backfill:fingerprints` fills them; a null never matches. |
 | `Announcement.refId` | Points at a `Photo`, `Video` or `BlogPost` depending on `kind`, so it cannot be a foreign key; deleted content is dropped when the batch resolves. |
 | `Announcement.dispatchId` | `onDelete: Restrict`. Deleting a dispatch must not put what it sent back into the queue. |

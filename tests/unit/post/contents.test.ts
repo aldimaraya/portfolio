@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Block } from '@/lib/post/content';
 import {
   journalContents,
   journalHref,
   matchesFilter,
   monthLabel,
   parseJournalFilter,
-  postPlaces,
+  postLocation,
   sameFilter,
   type JournalEntry,
 } from '@/lib/post/contents';
@@ -19,7 +18,7 @@ function entry(over: Partial<JournalEntry>): JournalEntry {
     excerpt: '',
     publishedAt: '2026-08-04T10:00:00.000Z',
     topics: [],
-    places: [],
+    location: null,
     cover: null,
     ...over,
   };
@@ -29,13 +28,14 @@ describe('parseJournalFilter', () => {
   const parse = (query: string) => parseJournalFilter(new URLSearchParams(query));
 
   it('reads a topic, a place and a month', () => {
-    expect(parse('topic=travel')).toEqual({ kind: 'topic', value: 'travel' });
+    expect(parse('topic=film-photography')).toEqual({ kind: 'topic', value: 'film-photography' });
+    expect(parse('topic=Film%20Photography')).toEqual({ kind: 'topic', value: 'film-photography' });
     expect(parse('place=Hong%20Kong')).toEqual({ kind: 'place', value: 'Hong Kong' });
     expect(parse('month=2026-08')).toEqual({ kind: 'month', value: '2026-08' });
   });
 
   it('ignores what does not parse, so a stale link still lands on the journal', () => {
-    expect(parse('topic=food')).toBeNull();
+    expect(parse('topic=%20--%20')).toBeNull();
     expect(parse('month=2026-13')).toBeNull();
     expect(parse('month=August')).toBeNull();
     expect(parse('place=%20%20')).toBeNull();
@@ -56,7 +56,7 @@ describe('parseJournalFilter', () => {
 });
 
 describe('matchesFilter', () => {
-  const post = entry({ topics: ['travel'], places: ['Hong Kong'], publishedAt: '2026-11-17T09:00:00.000Z' });
+  const post = entry({ topics: ['Travel', 'Gear & technique'], location: 'Hong Kong', publishedAt: '2026-11-17T09:00:00.000Z' });
 
   it('matches every entry with no filter', () => {
     expect(matchesFilter(post, null)).toBe(true);
@@ -64,7 +64,10 @@ describe('matchesFilter', () => {
 
   it('matches by topic, place and UTC month', () => {
     expect(matchesFilter(post, { kind: 'topic', value: 'travel' })).toBe(true);
-    expect(matchesFilter(post, { kind: 'topic', value: 'gear' })).toBe(false);
+    expect(matchesFilter(post, { kind: 'topic', value: 'gear-technique' })).toBe(true);
+    expect(matchesFilter(post, { kind: 'topic', value: 'cooking' })).toBe(false);
+    expect(matchesFilter(post, { kind: 'place', value: 'Kyoto' })).toBe(false);
+    expect(matchesFilter(post, { kind: 'place', value: 'hong kong' })).toBe(true);
     expect(matchesFilter(post, { kind: 'place', value: 'Hong Kong' })).toBe(true);
     expect(matchesFilter(post, { kind: 'month', value: '2026-11' })).toBe(true);
     expect(matchesFilter(post, { kind: 'month', value: '2026-10' })).toBe(false);
@@ -78,9 +81,9 @@ describe('matchesFilter', () => {
 
 describe('journalContents', () => {
   const entries = [
-    entry({ id: 'a', topics: ['gear'], publishedAt: '2026-12-10T00:00:00.000Z' }),
-    entry({ id: 'b', topics: ['travel'], places: ['Hong Kong'], publishedAt: '2026-11-17T00:00:00.000Z' }),
-    entry({ id: 'c', topics: ['travel', 'gear'], places: ['Joshua Tree'], publishedAt: '2026-08-04T00:00:00.000Z' }),
+    entry({ id: 'a', topics: ['Gear & technique'], publishedAt: '2026-12-10T00:00:00.000Z' }),
+    entry({ id: 'b', topics: ['Travel'], location: 'Hong Kong', publishedAt: '2026-11-17T00:00:00.000Z' }),
+    entry({ id: 'c', topics: ['travel', 'Books'], location: 'Joshua Tree', publishedAt: '2026-08-04T00:00:00.000Z' }),
     entry({ id: 'd', topics: [], publishedAt: '2026-08-01T00:00:00.000Z' }),
   ];
   const contents = journalContents(entries);
@@ -89,14 +92,15 @@ describe('journalContents', () => {
     expect(contents.total).toBe(4);
   });
 
-  it('lists topics in their fixed order and leaves out an empty one', () => {
+  it('lists topics alphabetically, one line per slug under the newest spelling', () => {
     expect(contents.topics).toEqual([
+      { slug: 'books', label: 'Books', count: 1 },
+      { slug: 'gear-technique', label: 'Gear & technique', count: 1 },
       { slug: 'travel', label: 'Travel', count: 2 },
-      { slug: 'gear', label: 'Gear & technique', count: 2 },
     ]);
   });
 
-  it('lists places alphabetically', () => {
+  it('lists only the posts that have a location, alphabetically', () => {
     expect(contents.places).toEqual([
       { name: 'Hong Kong', count: 1 },
       { name: 'Joshua Tree', count: 1 },
@@ -110,34 +114,23 @@ describe('journalContents', () => {
       { key: '2026-08', label: 'August 2026', count: 2 },
     ]);
   });
+});
 
-  it('counts a post once per place even if its list repeats one', () => {
-    expect(journalContents([entry({ places: ['Kyoto', 'Kyoto'] })]).places).toEqual([{ name: 'Kyoto', count: 1 }]);
+describe('journalContents places', () => {
+  it('lists two spellings of one place once, under the newest', () => {
+    const contents = journalContents([
+      entry({ id: 'new', location: 'Kyoto' }),
+      entry({ id: 'old', location: 'kyoto' }),
+    ]);
+    expect(contents.places).toEqual([{ name: 'Kyoto', count: 2 }]);
   });
 });
 
-describe('postPlaces', () => {
-  const photos = (...ids: string[]): Block => ({
-    id: ids.join(''),
-    type: 'photos',
-    layout: 'single',
-    items: ids.map((id) => ({ kind: 'journal' as const, id })),
-  } as unknown as Block);
-
-  it('names each place once, in the order the post reaches it', () => {
-    const blocks = [photos('1', '2'), photos('3', '4')];
-    const places = new Map([
-      ['1', 'Kyoto'],
-      ['2', 'Nara'],
-      ['3', 'Kyoto'],
-      ['4', null],
-    ]);
-    expect(postPlaces(blocks, places)).toEqual(['Kyoto', 'Nara']);
-  });
-
-  it('ignores photos it has no place for and blocks that hold no photos', () => {
-    const blocks: Block[] = [{ id: 'd', type: 'divider' } as Block, photos('9')];
-    expect(postPlaces(blocks, new Map())).toEqual([]);
+describe('postLocation', () => {
+  it('tidies what was typed, and has nothing for blank or missing', () => {
+    expect(postLocation('  Hong   Kong ')).toBe('Hong Kong');
+    expect(postLocation('   ')).toBeNull();
+    expect(postLocation(undefined)).toBeNull();
   });
 });
 

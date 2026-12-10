@@ -7,7 +7,6 @@ import { PHOTO_LAYOUTS, PHOTO_SIZES, type Block, type BlockOf, type PhotoLayout,
 import { movePhoto } from '@/lib/post/editor';
 import { MAX_SCALE } from '@/lib/post/fit';
 import { resolvePhoto, type PostMedia, type ResolvedClip } from '@/lib/post/media';
-import { promptForTag } from '@/lib/post/trip';
 import { BlockToolbar, Segmented, ToolButton } from './BlockToolbar';
 import { GrowingText, useLibrary } from './fields';
 import { ResizeHandles } from './ResizeHandles';
@@ -200,7 +199,7 @@ function TextEditor(props: EditorBlockProps & { block: BlockOf<'text'> }) {
   const editor = useRichTextEditor({
     value: block.body,
     onChange: (body) => onChange({ ...block, body }),
-    placeholder: promptForTag(block.tag) ?? 'Start writing…',
+    placeholder: 'Start writing…',
   });
 
   return (
@@ -263,7 +262,7 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
     >
       {block.items.length === 0 ? (
         <div className="editor-empty">
-          <p>No photos yet. Pick some from the trip photos, or upload them there.</p>
+          <p>No photos yet. Pick some from the tray, or upload them there.</p>
           <button type="button" className="editor-button" onClick={onChoosePhotos}>
             Choose photos
           </button>

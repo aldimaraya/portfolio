@@ -13,7 +13,6 @@ import {
   type JournalEntry,
   type JournalFilter,
 } from '@/lib/post/contents';
-import { topicLabel } from '@/lib/post/topics';
 import { PostList } from './PostList';
 
 /**
@@ -44,7 +43,7 @@ export function JournalIndexView({ entries, filter }: { entries: JournalEntry[];
           <PostList posts={shown} />
         ) : (
           <p className="journal-empty">
-            Nothing filed under {filterName(filter)} yet. <Link href="/journal" scroll={false}>All entries</Link>
+            Nothing filed under {filterName(filter, contents)} yet. <Link href="/journal" scroll={false}>All entries</Link>
           </p>
         )}
       </div>
@@ -52,9 +51,9 @@ export function JournalIndexView({ entries, filter }: { entries: JournalEntry[];
   );
 }
 
-function filterName(filter: JournalFilter | null): string {
+function filterName(filter: JournalFilter | null, contents: Contents): string {
   if (!filter) return 'that';
-  if (filter.kind === 'topic') return topicLabel(filter.value);
+  if (filter.kind === 'topic') return contents.topics.find((topic) => topic.slug === filter.value)?.label ?? filter.value;
   if (filter.kind === 'month') return monthLabel(filter.value);
   return filter.value;
 }

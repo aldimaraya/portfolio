@@ -3,13 +3,12 @@ import Link from 'next/link';
 import { isOptimisableUrl } from '@/lib/markdown/media';
 import type { JournalEntry } from '@/lib/post/contents';
 import { formatPostDate } from '@/lib/post/date';
-import { topicLabel } from '@/lib/post/topics';
 
 /** Set from next.config's `env`, which derives it from R2_PUBLIC_BASE_URL. */
 const MEDIA_HOST = process.env.NEXT_PUBLIC_MEDIA_HOST ?? '';
 
-/** Places named on an entry's line before the rest are counted instead: a long trip would otherwise wrap it. */
-const PLACES_SHOWN = 3;
+/** Topics named on an entry's line before the rest are counted instead, so the line never wraps. */
+const TOPICS_SHOWN = 3;
 
 /**
  * The journal's contents, ruled off entry by entry with dates in the margin and
@@ -45,7 +44,7 @@ export function PostList({
               </time>
               <Heading className="journal-entry-title">{post.title}</Heading>
             </div>
-            <EntryLine places={post.places} topics={post.topics.map(topicLabel)} />
+            <EntryLine location={post.location} topics={post.topics} />
             {/* Capped independently of the column: at the sheet's width an
                 uncapped excerpt runs past 90 characters a line. */}
             <p className="journal-entry-excerpt">{post.excerpt}</p>
@@ -61,15 +60,15 @@ export function PostList({
   );
 }
 
-function EntryLine({ places, topics }: { places: string[]; topics: string[] }) {
-  if (!places.length && !topics.length) return null;
-  const more = places.length - PLACES_SHOWN;
-  const where = places.slice(0, PLACES_SHOWN).join(', ') + (more > 0 ? ` +${more}` : '');
+function EntryLine({ location, topics }: { location: string | null; topics: string[] }) {
+  if (!location && !topics.length) return null;
+  const more = topics.length - TOPICS_SHOWN;
+  const about = topics.slice(0, TOPICS_SHOWN).join(', ') + (more > 0 ? ` +${more}` : '');
   return (
     <p className="journal-entry-line">
-      {where ? <span>{where}</span> : null}
-      {where && topics.length ? <span aria-hidden="true" className="journal-entry-dot">·</span> : null}
-      {topics.length ? <span>{topics.join(', ')}</span> : null}
+      {location ? <span>{location}</span> : null}
+      {location && about ? <span aria-hidden="true" className="journal-entry-dot">·</span> : null}
+      {about ? <span>{about}</span> : null}
     </p>
   );
 }
