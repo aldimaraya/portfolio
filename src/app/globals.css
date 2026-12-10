@@ -1829,10 +1829,11 @@ body {
 .editor-body[data-outline="closed"] .editor-outline { display: none; }
 .editor-panel-toggle { display: none; }
 @media (min-width: 64rem) { .editor-panel-toggle--outline { display: inline-flex; } }
-/* The outline is the index while writing; the sheet's own would say it twice. */
+/* The outline is the index while writing; the sheet's own would say it twice.
+   Folded away, the sheet's is the only one left, so it stays. */
 @media (min-width: 64rem) {
-  .editor-body[data-mode="edit"] .post-rail,
-  .editor-body[data-mode="edit"] .post-index-inline { display: none; }
+  .editor-body[data-mode="edit"]:not([data-outline="closed"]) .post-rail,
+  .editor-body[data-mode="edit"]:not([data-outline="closed"]) .post-index-inline { display: none; }
 }
 .editor-outline-group { display: flex; flex-direction: column; gap: 2px; }
 .editor-outline-heading {

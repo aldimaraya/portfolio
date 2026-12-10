@@ -27,6 +27,8 @@ export interface UploadProgress {
   /**
    * Looked like a photo already in the post, so nothing was sent. `filled` is
    * what this file's EXIF gave back to the stored copy, which had lost it.
+   * `destination` is dropped once the match was placed there (onMatched), so
+   * Retry or Upload anyway cannot place it a second time.
    */
   skipped: { name: string; file: File; filled: 'date'[]; destination?: unknown }[];
 }
@@ -155,11 +157,15 @@ export function usePhotoUploads<D = never>(
         const match = item.force ? null : await storedMatch(fingerprint);
         if (match) {
           const gained = await fillFrom(match, takenAt);
+          const placed = matched.current !== undefined;
           matched.current?.(match, item.destination);
           setProgress((state) => ({
             ...state,
             done: state.done + 1,
-            skipped: [...state.skipped, { name: file.name, file, filled: gained, destination: item.destination }],
+            skipped: [
+              ...state.skipped,
+              { name: file.name, file, filled: gained, destination: placed ? undefined : item.destination },
+            ],
           }));
           continue;
         }

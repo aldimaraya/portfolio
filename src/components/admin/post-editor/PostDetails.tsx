@@ -98,7 +98,8 @@ export function PostDetails({
                     type="button"
                     aria-pressed={choice.key === coverKey}
                     onClick={() => {
-                      onCover(choice.ref);
+                      // Picking the cover again would drop its framing.
+                      if (choice.key !== coverKey) onCover(choice.ref);
                       setChoosing(false);
                     }}
                   >
