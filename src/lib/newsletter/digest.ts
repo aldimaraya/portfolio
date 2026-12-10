@@ -19,6 +19,8 @@ export interface DigestPost {
   title: string;
   slug: string;
   excerpt: string;
+  /** The post's cover (lib/post/media.ts coverImage); null for a post with no photos. */
+  cover?: { url: string; width: number; height: number; alt: string } | null;
 }
 
 export interface DigestClip {
@@ -145,14 +147,72 @@ function sectionHeading(label: string): string {
   return `<tr><td style="padding:28px 0 8px;font:600 11px/1.4 ${SANS};letter-spacing:0.18em;text-transform:uppercase;color:${META};border-bottom:1px solid ${RULE};">${escapeHtml(label)}</td></tr>`;
 }
 
-function postRows(site: string, posts: DigestPost[]): string {
+function postText(href: string, post: DigestPost, compact: boolean): string {
+  // Beside a thumbnail the text column is under 250px on a phone, where the
+  // full-width 20px title would wrap a word per line.
+  const [title, body] = compact ? [17, 14] : [20, 15];
+  return `<a href="${href}" style="font:600 ${title}px/1.3 ${SERIF};color:${INK};text-decoration:none;">${escapeHtml(post.title)}</a>
+  ${post.excerpt ? `<p style="margin:6px 0 0;font:${body}px/1.55 ${SERIF};color:${INK};">${escapeHtml(post.excerpt)}</p>` : ''}
+  <p style="margin:8px 0 0;font:13px/1.4 ${SANS};"><a href="${href}" style="color:${META};">Read the post →</a></p>`;
+}
+
+/**
+ * A post with a cover gets it as a square thumbnail beside the text: a
+ * full-column cover was a screen of one picture before the reader reached a
+ * word, and at its own ratio a portrait stood twice as tall as a landscape. A
+ * post with no photos keeps the column to itself.
+ *
+ * Square means cropping, and there is nothing to crop with: next/image only
+ * resizes, the media host has no transform endpoint, and Gmail ignores
+ * object-fit (a squashed photo is worse than an uncropped one). So the photo is
+ * the background of a fixed square — background-size:cover, which Gmail and
+ * Apple Mail honour — under a link the size of the box. Desktop Outlook drops
+ * background images and shows the RULE-coloured square instead, which is a
+ * blank tile rather than a broken row. Fixed pixels, not a percentage: the box
+ * has no image inside to give it a height.
+ */
+const POST_THUMB_SIZE = 120;
+/** A spacer cell rather than padding: desktop Outlook adds padding to a cell's width attribute. */
+const POST_THUMB_GAP = 14;
+
+/**
+ * A URL made safe inside CSS `url('…')`: encodeURIComponent leaves `'`, `(` and
+ * `)` alone, and any of them would end the value early. Percent-encoded they
+ * fetch the same resource.
+ */
+export function cssUrl(src: string): string {
+  return src.replace(/['()]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+/**
+ * Longhands only, with the image in its own background-image: Gmail drops a
+ * `background` shorthand it cannot parse whole — the `center / cover` size
+ * syntax among them — and the image would go with it.
+ */
+function squareThumb(href: string, src: string, label: string): string {
+  const size = POST_THUMB_SIZE;
+  const url = escapeHtml(cssUrl(src));
+  return `<table role="presentation" width="${size}" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" background="${url}" bgcolor="${RULE}" style="width:${size}px;height:${size}px;background-color:${RULE};background-image:url('${url}');background-size:cover;background-position:center;background-repeat:no-repeat;"><a href="${href}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="display:block;width:${size}px;height:${size}px;text-decoration:none;">&nbsp;</a></td></tr></table>`;
+}
+
+function postRows(site: string, images: string, posts: DigestPost[]): string {
   return posts
     .map((post) => {
-      const href = `${site}/journal/${encodeURIComponent(post.slug)}`;
+      const href = escapeHtml(`${site}/journal/${encodeURIComponent(post.slug)}`);
+      const { cover } = post;
+      if (!cover || cover.width <= 0 || cover.height <= 0) {
+        return `<tr><td style="padding:16px 0 0;">
+  ${postText(href, post, false)}
+</td></tr>`;
+      }
       return `<tr><td style="padding:16px 0 0;">
-  <a href="${escapeHtml(href)}" style="font:600 20px/1.3 ${SERIF};color:${INK};text-decoration:none;">${escapeHtml(post.title)}</a>
-  ${post.excerpt ? `<p style="margin:6px 0 0;font:15px/1.55 ${SERIF};color:${INK};">${escapeHtml(post.excerpt)}</p>` : ''}
-  <p style="margin:8px 0 0;font:13px/1.4 ${SANS};"><a href="${escapeHtml(href)}" style="color:${META};">Read the post →</a></p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;"><tr>
+  <td width="${POST_THUMB_SIZE}" style="width:${POST_THUMB_SIZE}px;vertical-align:top;">${squareThumb(href, emailImageUrl(images, cover.url), cover.alt || post.title)}</td>
+  <td width="${POST_THUMB_GAP}" style="width:${POST_THUMB_GAP}px;font-size:0;line-height:0;">&nbsp;</td>
+  <td style="vertical-align:top;">
+  ${postText(href, post, true)}
+  </td>
+  </tr></table>
 </td></tr>`;
     })
     .join('\n');
@@ -411,7 +471,7 @@ export function renderDigest(
 
   for (const kind of sectionOrder(layout.sections)) {
     if (kind === 'journal' && content.journal.length) {
-      sections.push(sectionHeading(SECTION_LABELS.journal), postRows(site, content.journal));
+      sections.push(sectionHeading(SECTION_LABELS.journal), postRows(site, images, content.journal));
       text.push(SECTION_LABELS.journal.toUpperCase());
       for (const post of content.journal) {
         text.push(`${post.title}`, post.excerpt, `${site}/journal/${post.slug}`, '');
