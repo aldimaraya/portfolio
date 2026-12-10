@@ -11,8 +11,21 @@ describe('topicSlug', () => {
     expect(topicSlug('서울 음식')).toBe('서울-음식');
   });
 
-  it('is empty for a label with no letters or digits', () => {
+  it('is empty for a label with no letters, digits or emoji', () => {
     expect(topicSlug(' -- ')).toBe('');
+  });
+
+  it('spells out + and a trailing #, so C, C++ and C# stay apart', () => {
+    expect(['C', 'C++', 'C#'].map(topicSlug)).toEqual(['c', 'c-plus-plus', 'c-sharp']);
+    expect(topicSlug('#1 picks')).toBe('1-picks');
+  });
+
+  it('keeps an emoji-only topic', () => {
+    expect(topicSlug('📷')).toBe('📷');
+  });
+
+  it('leaves an old fixed-list slug as its own slug, so links made then still match', () => {
+    expect(['travel', 'gear', 'notes'].map(topicSlug)).toEqual(['travel', 'gear', 'notes']);
   });
 });
 
@@ -21,9 +34,8 @@ describe('normalizeTopic', () => {
     expect(normalizeTopic('  Film   photography ')).toBe('Film photography');
   });
 
-  it('reads a slug from the old fixed list as the label it showed', () => {
-    expect(normalizeTopic('travel')).toBe('Travel');
-    expect(normalizeTopic('gear')).toBe('Gear & technique');
+  it('keeps what was typed, never rewriting it into another topic', () => {
+    expect(normalizeTopic('gear')).toBe('gear');
   });
 
   it('caps the length and refuses what is not a topic', () => {

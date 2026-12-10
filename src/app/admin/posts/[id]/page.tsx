@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { PostEditor } from '@/components/admin/post-editor/PostEditor';
 import { db } from '@/lib/db';
 import { parseContent } from '@/lib/post/content';
+import { placeKey } from '@/lib/geo/place';
 import { postLocation } from '@/lib/post/contents';
 import { loadPostBody } from '@/lib/post/load';
 import { postTopics } from '@/lib/post/topics';
@@ -33,9 +34,13 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
 
   const bodies = others.map((other) => parseContent(other.content));
   const knownTopics = postTopics(bodies.flatMap((body) => body?.topics ?? []), Infinity);
-  const knownPlaces = [...new Set(bodies.flatMap((body) => postLocation(body?.location) ?? []))].sort((a, b) =>
-    a.localeCompare(b, 'en', { sensitivity: 'base' }),
-  );
+  // One spelling per place, the newest, as the journal's contents list them.
+  const places = new Map<string, string>();
+  for (const body of bodies) {
+    const place = postLocation(body?.location);
+    if (place && !places.has(placeKey(place))) places.set(placeKey(place), place);
+  }
+  const knownPlaces = [...places.values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 
   return (
     <PostEditor

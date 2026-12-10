@@ -67,6 +67,7 @@ describe('matchesFilter', () => {
     expect(matchesFilter(post, { kind: 'topic', value: 'gear-technique' })).toBe(true);
     expect(matchesFilter(post, { kind: 'topic', value: 'cooking' })).toBe(false);
     expect(matchesFilter(post, { kind: 'place', value: 'Kyoto' })).toBe(false);
+    expect(matchesFilter(post, { kind: 'place', value: 'hong kong' })).toBe(true);
     expect(matchesFilter(post, { kind: 'place', value: 'Hong Kong' })).toBe(true);
     expect(matchesFilter(post, { kind: 'month', value: '2026-11' })).toBe(true);
     expect(matchesFilter(post, { kind: 'month', value: '2026-10' })).toBe(false);
@@ -112,6 +113,16 @@ describe('journalContents', () => {
       { key: '2026-11', label: 'November 2026', count: 1 },
       { key: '2026-08', label: 'August 2026', count: 2 },
     ]);
+  });
+});
+
+describe('journalContents places', () => {
+  it('lists two spellings of one place once, under the newest', () => {
+    const contents = journalContents([
+      entry({ id: 'new', location: 'Kyoto' }),
+      entry({ id: 'old', location: 'kyoto' }),
+    ]);
+    expect(contents.places).toEqual([{ name: 'Kyoto', count: 2 }]);
   });
 });
 

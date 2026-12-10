@@ -371,8 +371,10 @@ links held to http(s), mailto and on-site targets.
   the title). **Topics are free text**
   ([`lib/post/topics.ts`](../src/lib/post/topics.ts)): compared by slug, so
   "Film" and "film" are one shelf, with the journal's existing topics offered as
-  you type. Posts saved when topics were a fixed list hold slugs (`travel`,
-  `gear`, `notes`), which read as their old labels. **The location is optional
+  you type; `+` and `#` are spelled out in the slug so C, C++ and C# stay
+  apart. Posts saved when topics were a fixed list hold bare slugs (`travel`,
+  `gear`, `notes`) and show them as typed, which keeps links made then working.
+  Places compare case- and accent-insensitively, as topics do. **The location is optional
   and typed, never derived from GPS**, because the index publishes it; most
   posts have none. Until 2026-12 places were looked up from photo GPS through
   Nominatim, so old `JournalPhoto` rows may still hold coordinates and a

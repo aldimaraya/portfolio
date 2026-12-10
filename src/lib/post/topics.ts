@@ -17,37 +17,34 @@ export const MAX_TOPIC_LENGTH = 40;
 export const MAX_TOPICS = 20;
 
 /**
- * Topics were once three slugs from a fixed list. Posts saved then still hold
- * the slug, so it is read as the label that list showed for it.
- */
-const LEGACY_LABELS: Record<string, string> = {
-  travel: 'Travel',
-  gear: 'Gear & technique',
-  notes: 'Notes',
-};
-
-/**
  * The topic's URL form, and its identity. Accents fold away and anything that
- * is not a letter or digit becomes a hyphen — letters in any script, unlike a
- * post slug, so a topic typed in Korean is not reduced to nothing.
+ * is not a letter, digit or emoji becomes a hyphen — letters in any script,
+ * unlike a post slug, so a topic typed in Korean is not reduced to nothing.
+ * `+` and a trailing `#` are spelled out first, or C, C++ and C# would be one.
+ *
+ * Topics were once three fixed slugs (travel, gear, notes). A post saved then
+ * holds the bare slug and shows it as typed; it slugs to itself, so the links
+ * made then still match.
  */
 export function topicSlug(label: string): string {
   return label
+    .replace(/\+/g, ' plus ')
+    .replace(/(?<=[\p{L}\p{N}])#/gu, ' sharp ')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     // Recomposed, or Hangul would stay split into its jamo.
     .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/[^\p{L}\p{N}\p{Extended_Pictographic}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
 }
 
-/** Trimmed and single-spaced, a legacy slug read as its label, or null when nothing usable is left. */
+/** Trimmed and single-spaced, or null when nothing usable is left. */
 export function normalizeTopic(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const label = value.replace(/\s+/g, ' ').trim().slice(0, MAX_TOPIC_LENGTH).trim();
   if (!label || !topicSlug(label)) return null;
-  return LEGACY_LABELS[label] ?? label;
+  return label;
 }
 
 /**

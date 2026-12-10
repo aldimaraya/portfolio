@@ -1,4 +1,4 @@
-import { normalizePlace } from '@/lib/geo/place';
+import { normalizePlace, placeKey } from '@/lib/geo/place';
 import { topicSlug } from './topics';
 
 /**
@@ -79,7 +79,7 @@ export function matchesFilter(entry: JournalEntry, filter: JournalFilter | null)
     case 'topic':
       return entry.topics.some((topic) => topicSlug(topic) === filter.value);
     case 'place':
-      return entry.location === filter.value;
+      return entry.location !== null && placeKey(entry.location) === placeKey(filter.value);
     case 'month':
       return monthKey(entry.publishedAt) === filter.value;
   }
@@ -98,12 +98,12 @@ const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity:
  * What the column lists, with a count per line. A topic or place with no posts
  * is left out rather than listed at zero: a line that leads to an empty page is
  * a dead link with extra steps. Topics and places read alphabetically, as an
- * index does, and the archive runs newest first like the entries. A topic
- * spelled two ways across posts is one line, under the newest post's spelling.
+ * index does, and the archive runs newest first like the entries. A topic or
+ * place spelled two ways across posts is one line, under the newest spelling.
  */
 export function journalContents(entries: JournalEntry[]): JournalContents {
   const topics = new Map<string, { label: string; count: number }>();
-  const placeCounts = new Map<string, number>();
+  const places = new Map<string, { name: string; count: number }>();
   const monthCounts = new Map<string, number>();
   const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
 
@@ -114,14 +114,19 @@ export function journalContents(entries: JournalEntry[]): JournalContents {
       if (known) known.count += 1;
       else topics.set(slug, { label, count: 1 });
     }
-    if (entry.location) bump(placeCounts, entry.location);
+    if (entry.location) {
+      const key = placeKey(entry.location);
+      const known = places.get(key);
+      if (known) known.count += 1;
+      else places.set(key, { name: entry.location, count: 1 });
+    }
     bump(monthCounts, monthKey(entry.publishedAt));
   }
 
   return {
     total: entries.length,
     topics: [...topics].map(([slug, topic]) => ({ slug, ...topic })).sort((a, b) => byName(a.label, b.label)),
-    places: [...placeCounts].map(([name, count]) => ({ name, count })).sort((a, b) => byName(a.name, b.name)),
+    places: [...places.values()].sort((a, b) => byName(a.name, b.name)),
     months: [...monthCounts]
       .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
       .map(([key, count]) => ({ key, label: monthLabel(key), count })),

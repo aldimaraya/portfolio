@@ -30,7 +30,8 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
     // Every post's uploaded photos at once: one query beats one per card, and a
     // library is a few hundred rows of five columns.
     db.journalPhoto.findMany({
-      orderBy: [{ takenAt: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+      // Upload order, as the editor's tray shows them.
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, postId: true, imageUrl: true, width: true, height: true },
     }),
   ]);

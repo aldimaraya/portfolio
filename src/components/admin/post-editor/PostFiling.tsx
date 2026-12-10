@@ -25,7 +25,11 @@ export function PostFiling({
 }: {
   className?: string;
   topics: string[];
-  onTopics: (topics: string[]) => void;
+  /**
+   * An updater, never a value: blurring a half-typed topic and clicking another
+   * topic's × land in one event loop, and the second must see the first.
+   */
+  onTopics: (update: (current: string[]) => string[]) => void;
   location: string;
   onLocation: (location: string) => void;
   knownTopics: string[];
@@ -36,13 +40,14 @@ export function PostFiling({
   const mine = new Set(topics.map(topicSlug));
   const suggestions = knownTopics.filter((topic) => !mine.has(topicSlug(topic)));
 
-  function add(typed: string) {
-    setDraft('');
-    const label = normalizeTopic(typed);
-    if (!label) return;
-    // Reuse the spelling already in the journal, so "film" joins "Film".
-    const known = knownTopics.find((topic) => topicSlug(topic) === topicSlug(label));
-    onTopics(postTopics([...topics, known ?? label]));
+  /** Adds each typed topic, in the spelling the journal already uses for it, so "film" joins "Film". */
+  function add(...typed: string[]) {
+    const labels = typed.flatMap((value) => {
+      const label = normalizeTopic(value);
+      if (!label) return [];
+      return [knownTopics.find((topic) => topicSlug(topic) === topicSlug(label)) ?? label];
+    });
+    if (labels.length) onTopics((current) => postTopics([...current, ...labels]));
   }
 
   return (
@@ -56,7 +61,7 @@ export function PostFiling({
               <button
                 type="button"
                 aria-label={`Remove the topic ${topic}`}
-                onClick={() => onTopics(topics.filter((other) => other !== topic))}
+                onClick={() => onTopics((current) => current.filter((other) => other !== topic))}
               >
                 ×
               </button>
@@ -74,19 +79,26 @@ export function PostFiling({
               enterKeyHint="done"
               onChange={(event) => {
                 // A comma ends a topic, as in most tag fields.
-                if (event.target.value.includes(',')) add(event.target.value.split(',')[0]);
-                else setDraft(event.target.value);
+                // Everything before the last comma is added — a pasted list
+                // included — and what follows it is still being typed.
+                const parts = event.target.value.split(',');
+                setDraft(parts.pop()!);
+                if (parts.length) add(...parts);
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   // Never a form submit: this sits inside the editor, not a form.
                   event.preventDefault();
                   add(draft);
+                  setDraft('');
                 } else if (event.key === 'Backspace' && !draft && topics.length) {
-                  onTopics(topics.slice(0, -1));
+                  onTopics((current) => current.slice(0, -1));
                 }
               }}
-              onBlur={() => add(draft)}
+              onBlur={() => {
+                add(draft);
+                setDraft('');
+              }}
             />
           ) : null}
           <datalist id={`${id}-topics`}>
