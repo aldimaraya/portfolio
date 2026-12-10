@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Block } from '@/lib/post/content';
-import { coverImage, emptyMedia, firstImage, referencedMedia, type PostMedia } from '@/lib/post/media';
+import { coverImage, emptyMedia, firstImage, focusPosition, referencedMedia, type PostMedia } from '@/lib/post/media';
 
 const photos = (id: string, items: Extract<Block, { type: 'photos' }>['items']): Block => ({
   id,
@@ -40,8 +40,23 @@ describe('coverImage', () => {
     expect(coverImage({ blocks, cover: { kind: 'still', id: 's1' } }, media)?.url).toContain('s1');
   });
 
+  it("carries the picked cover's crop, and drops it with a cover that is gone", () => {
+    const focus = { x: 10, y: 90 };
+    expect(coverImage({ blocks, cover: { kind: 'journal', id: 'j2', focus } }, media)?.focus).toEqual(focus);
+    expect(coverImage({ blocks, cover: { kind: 'journal', id: 'deleted', focus } }, media)).not.toHaveProperty('focus');
+    // Never written into the shared media map, which every block draws from.
+    expect(media.journal.j2).not.toHaveProperty('focus');
+  });
+
   it('falls back to the first photo when the picked one is gone', () => {
     expect(coverImage({ blocks, cover: { kind: 'journal', id: 'deleted' } }, media)?.url).toContain('j1');
     expect(coverImage({ blocks: [], cover: { kind: 'still', id: 'gone' } }, media)).toBeNull();
+  });
+});
+
+describe('focusPosition', () => {
+  it('is the centre without a crop, and the crop as CSS percentages with one', () => {
+    expect(focusPosition(undefined)).toBe('center');
+    expect(focusPosition({ x: 12.345, y: 100 })).toBe('12.3% 100%');
   });
 });

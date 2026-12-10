@@ -92,7 +92,8 @@ export default async function JournalPostPage({ params }: Params) {
           publishedAt: post.publishedAt,
         })}
       />
-      <div className="flex items-center justify-between gap-4">
+      {/* The same 16px over and under, between the header's rule and the sheet. */}
+      <div className="mt-1 flex items-center justify-between gap-4">
         <Link
           href="/journal"
           className="font-mono text-xs tracking-[0.1em] text-ash uppercase transition hover:text-gold"
@@ -103,7 +104,7 @@ export default async function JournalPostPage({ params }: Params) {
       </div>
 
       <PostSheet
-        frameClassName="mt-6"
+        frameClassName="mt-4"
         margin={
           <>
             <time dateTime={post.publishedAt.toISOString()}>{formatPostDate(post.publishedAt)}</time>

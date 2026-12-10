@@ -4,6 +4,7 @@ import { justifyRows } from '@/lib/photo/justify';
 import { batchHref } from '@/lib/photo/batch-link';
 import { chosenKinds, KIND_LABELS, type ContentKind, type Preferences } from './kinds';
 import { messageParagraphs, sectionOrder } from './layout';
+import { focusPosition, type CoverFocus } from '@/lib/post/media';
 
 /**
  * The emails themselves, as plain strings. Pure — no database, no env — so the
@@ -20,7 +21,7 @@ export interface DigestPost {
   slug: string;
   excerpt: string;
   /** The post's cover (lib/post/media.ts coverImage); null for a post with no photos. */
-  cover?: { url: string; width: number; height: number; alt: string } | null;
+  cover?: { url: string; width: number; height: number; alt: string; focus?: CoverFocus } | null;
 }
 
 export interface DigestClip {
@@ -189,10 +190,12 @@ export function cssUrl(src: string): string {
  * `background` shorthand it cannot parse whole — the `center / cover` size
  * syntax among them — and the image would go with it.
  */
-function squareThumb(href: string, src: string, label: string): string {
+function squareThumb(href: string, src: string, label: string, focus: CoverFocus | undefined): string {
   const size = POST_THUMB_SIZE;
   const url = escapeHtml(cssUrl(src));
-  return `<table role="presentation" width="${size}" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" background="${url}" bgcolor="${RULE}" style="width:${size}px;height:${size}px;background-color:${RULE};background-image:url('${url}');background-size:cover;background-position:center;background-repeat:no-repeat;"><a href="${href}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="display:block;width:${size}px;height:${size}px;text-decoration:none;">&nbsp;</a></td></tr></table>`;
+  // The crop set in the editor, as the journal list draws it.
+  const position = focusPosition(focus);
+  return `<table role="presentation" width="${size}" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" background="${url}" bgcolor="${RULE}" style="width:${size}px;height:${size}px;background-color:${RULE};background-image:url('${url}');background-size:cover;background-position:${position};background-repeat:no-repeat;"><a href="${href}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="display:block;width:${size}px;height:${size}px;text-decoration:none;">&nbsp;</a></td></tr></table>`;
 }
 
 function postRows(site: string, images: string, posts: DigestPost[]): string {
@@ -207,7 +210,7 @@ function postRows(site: string, images: string, posts: DigestPost[]): string {
       }
       return `<tr><td style="padding:16px 0 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;"><tr>
-  <td width="${POST_THUMB_SIZE}" style="width:${POST_THUMB_SIZE}px;vertical-align:top;">${squareThumb(href, emailImageUrl(images, cover.url), cover.alt || post.title)}</td>
+  <td width="${POST_THUMB_SIZE}" style="width:${POST_THUMB_SIZE}px;vertical-align:top;">${squareThumb(href, emailImageUrl(images, cover.url), cover.alt || post.title, cover.focus)}</td>
   <td width="${POST_THUMB_GAP}" style="width:${POST_THUMB_GAP}px;font-size:0;line-height:0;">&nbsp;</td>
   <td style="vertical-align:top;">
   ${postText(href, post, true)}

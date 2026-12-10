@@ -1,4 +1,5 @@
 import { normalizePlace, placeKey } from '@/lib/geo/place';
+import type { CoverFocus } from './content';
 import { topicSlug } from './topics';
 
 /**
@@ -23,7 +24,7 @@ export interface JournalEntry {
   topics: string[];
   /** The post's own location, typed in the editor; most posts have none. */
   location: string | null;
-  cover: { url: string; width: number; height: number } | null;
+  cover: { url: string; width: number; height: number; focus?: CoverFocus } | null;
 }
 
 export type JournalFilter =

@@ -110,6 +110,12 @@ describe('parseContent', () => {
     expect(parseContent({ version: 1, blocks: [], cover: { kind: 'external', url: 'https://x.test/a.jpg' } })).toBeNull();
   });
 
+  it("keeps a cover's square crop, as percentages", () => {
+    const focus = { x: 20, y: 75.5 };
+    expect(parseContent({ version: 1, blocks: [], cover: { kind: 'journal', id: 'p1', focus } })?.cover).toEqual({ kind: 'journal', id: 'p1', focus });
+    expect(parseContent({ version: 1, blocks: [], cover: { kind: 'still', id: 's1', focus: { x: 101, y: 50 } } })).toBeNull();
+  });
+
   it('refuses a photo layout that does not exist', () => {
     expect(
       parseContent({ version: 1, blocks: [{ id: 'a', type: 'photos', items: [], layout: 'masonry', size: 'column' }] }),

@@ -299,6 +299,11 @@ describe('journal cover', () => {
     expect(html).toMatch(/<td width="120" height="120"[^>]*><a href="https:\/\/idlabs\.me\/journal\/on-grain" aria-label="On grain"/);
   });
 
+  it('crops where the editor framed it, and in the centre otherwise', () => {
+    expect(render(cover)).toContain('background-position:center;');
+    expect(render({ ...cover, focus: { x: 30, y: 80 } } as typeof cover)).toContain('background-position:30% 80%;');
+  });
+
   it('gives portrait and landscape covers the same fixed square box', () => {
     for (const shape of [cover, { ...cover, width: 1500, height: 1000 }, { ...cover, width: 4000, height: 1000 }]) {
       expect(render(shape)).toMatch(/<td width="120" height="120"[^>]*style="width:120px;height:120px;/);

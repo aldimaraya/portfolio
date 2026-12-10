@@ -1,13 +1,13 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import type { ResolvedImage } from '@/lib/post/media';
 import type { SectionEntry, SubsectionEntry } from '@/lib/post/sections';
 
 /**
- * The editor's left column: the post's sections, always in view, and
- * the facts about the post that are not on the sheet — its address, its cover
- * and what publishing it does to the newsletter.
+ * The editor's left column: the post's sections, and nothing else. What is
+ * about the post as a whole — address, topics, location, cover, newsletter —
+ * sits under the title (PostDetails): kept here as well, it left the sections
+ * too little room. The column folds away from the bar (PostEditor's outline
+ * preference).
  *
  * A row jumps to its section; ↑/↓ move the whole section, everything under it
  * included (moveSection), which dragging one block at a time cannot do.
@@ -29,12 +29,6 @@ export function EditorOutline({
   onJump,
   onMove,
   onAddSection,
-  slug,
-  draft,
-  cover,
-  coverPicked,
-  onResetCover,
-  filing,
 }: {
   entries: SectionEntry[];
   /** Each section's headings, keyed by section id. */
@@ -48,14 +42,6 @@ export function EditorOutline({
   onJump: (id: string) => void;
   onMove: (id: string, delta: -1 | 1) => void;
   onAddSection: () => void;
-  slug: string;
-  draft: boolean;
-  cover: ResolvedImage | null;
-  /** The cover was chosen in the tray, rather than being the first photo. */
-  coverPicked: boolean;
-  onResetCover: () => void;
-  /** Topics and location, drawn by the editor so the phone layout can share it. */
-  filing: ReactNode;
 }) {
   return (
     <aside className="editor-outline" aria-label="Outline">
@@ -131,39 +117,6 @@ export function EditorOutline({
         </div>
       </div>
 
-      <div className="editor-outline-group editor-outline-post">
-        <h2 className="editor-outline-heading">Post</h2>
-        <div className="editor-outline-fact">
-          <span>Address</span>
-          <span className="editor-outline-mono">/journal/{slug}</span>
-          <span className="editor-muted">{draft ? 'Follows the title until published' : 'Fixed, so links keep working'}</span>
-        </div>
-        <div className="editor-outline-fact">
-          <span>Cover</span>
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a 48px thumbnail, the tray's own copy where there is one
-            <img src={cover.url} alt="" className="editor-outline-cover" />
-          ) : null}
-          <span className="editor-muted">
-            {coverPicked
-              ? 'Chosen in the tray, used for its link preview'
-              : 'The first photo in the post, used for its link preview. Select one in the tray and choose Make cover to pick another'}
-          </span>
-          {coverPicked ? (
-            <button type="button" className="editor-link-button" onClick={onResetCover}>
-              Use the first photo instead
-            </button>
-          ) : null}
-        </div>
-        <div className="editor-outline-fact">
-          {filing}
-          <span className="editor-muted">Where it is filed in the journal&rsquo;s contents. Leave the location empty unless the post is about a place</span>
-        </div>
-        <div className="editor-outline-fact">
-          <span>Newsletter</span>
-          <span className="editor-muted">{draft ? 'Goes in the next email on publish' : 'Queued for the email when it was published'}</span>
-        </div>
-      </div>
     </aside>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 import { DeleteButton } from '@/components/admin/DeleteButton';
+import { useStoredPreference } from '@/components/admin/useStoredPreference';
 import { PostBody } from '@/components/journal/PostBody';
 import { PostSheet } from '@/components/journal/PostSheet';
 import { deletePost, savePost, type JournalPhotoRow } from '@/app/admin/posts/actions';
@@ -25,10 +26,13 @@ import {
 import { missingForPublish } from '@/lib/post/form';
 import { coverImage, resolvePhoto, type PostMedia, type ResolvedClip, type ResolvedImage } from '@/lib/post/media';
 import { enclosing, indexEntries, sectionEntries, subsectionsBySection, unwrittenSections } from '@/lib/post/sections';
-import type { TrayPhoto } from '@/lib/post/tray';
+import { autoLayout, type TrayPhoto } from '@/lib/post/tray';
 import { slugify } from '@/lib/slug';
 import { Icon } from '@/components/admin/shell/Icon';
 import { EditorBlock } from './EditorBlock';
+import { PostDetails, type CoverChoice } from './PostDetails';
+import { UploadStatus } from './UploadStatus';
+import { usePhotoUploads } from './usePhotoUploads';
 import { EditorOutline } from './EditorOutline';
 import { PostFiling } from './PostFiling';
 import { GrowingText } from './fields';
@@ -81,6 +85,31 @@ interface Toast {
  * or ⌘S — because a published post would otherwise go live keystroke by
  * keystroke; leaving with unsaved changes asks first.
  */
+/**
+ * Where a photo uploaded from the page goes once it is in: into a photos
+ * block (`count` being the batch, so an empty block takes the layout the whole
+ * batch wants rather than the first photo's), or the cover.
+ */
+type UploadTo = { kind: 'block'; id: string; count: number } | { kind: 'cover' };
+/** The same, before the picker has said how many files there are. */
+type PickFor = { kind: 'block'; id: string } | { kind: 'cover' };
+
+/** Where the photo tray docks beside the sheet rather than sliding over it; the CSS's 80rem. */
+const TRAY_DOCKS = '(min-width: 80rem)';
+
+/** A media query as render state. The server, which has no viewport, says no. */
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      const list = window.matchMedia(query);
+      list.addEventListener('change', listener);
+      return () => list.removeEventListener('change', listener);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
 export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, topics: initialTopics, location: initialLocation, knownTopics, knownPlaces, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
   const [title, setTitle] = useState(post.title);
   const [blocks, setBlocks] = useState(initialBlocks);
@@ -93,6 +122,45 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
   const [library, setLibrary] = useState(initialMedia);
   const [trayPhotos, setTrayPhotos] = useState(initialTray);
 
+  // Uploads started on the page — a photos block's Upload, a new Photos block,
+  // the cover — straight from the device's picker, rather than into the tray
+  // and then placed from it. They still land in the tray, like any upload; this
+  // only puts each one where it was asked for as it arrives. One picker for the
+  // page, pointed at its destination just before it opens: a file input opens
+  // only inside the click that asks for it.
+  const pagePicker = useRef<HTMLInputElement>(null);
+  const pickingFor = useRef<PickFor | null>(null);
+  const placeUpload = (photo: JournalPhotoRow, to: UploadTo | undefined) => {
+    if (to?.kind === 'cover') {
+      setCover({ kind: 'journal', id: photo.id });
+    } else if (to?.kind === 'block') {
+      setBlocks((current) => {
+        const target = current.find((block) => block.id === to.id && block.type === 'photos');
+        // Deleted while its photos were uploading: they stay in the tray.
+        if (!target || target.type !== 'photos') return current;
+        const next = addPhotos(current, [{ kind: 'journal', id: photo.id }], { targetId: to.id }).blocks;
+        if (target.items.length || to.count < 2) return next;
+        return next.map((block) => (block.id === to.id && block.type === 'photos' ? { ...block, layout: autoLayout(to.count) } : block));
+      });
+    }
+  };
+  const pageUploads = usePhotoUploads<UploadTo>(
+    post.id,
+    (photo, to) => {
+      setTrayPhotos((current) => [...current, photo]);
+      placeUpload(photo, to);
+    },
+    (filled) => setTrayPhotos((current) => current.map((photo) => (photo.id === filled.id ? filled : photo))),
+    placeUpload,
+  );
+  function uploadFromPage(to: PickFor) {
+    const input = pagePicker.current;
+    if (!input) return;
+    pickingFor.current = to;
+    input.multiple = to.kind === 'block';
+    input.click();
+  }
+
   const [selected, setSelected] = useState<string | null>(null);
   const [insertAt, setInsertAt] = useState<number | null>(null);
   // The block being dragged by its handle, and the gap it would land in.
@@ -101,6 +169,14 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
   const [mode, setMode] = useState<'edit' | 'preview'>('edit');
   const [width, setWidth] = useState<'desktop' | 'phone'>('desktop');
   const [tray, setTray] = useState<{ open: boolean; target: string | null }>({ open: false, target: null });
+  // Both side columns fold away, per device, so the sheet can have the width.
+  // `tray.open` is the drawer below 80rem, and above it a fold-away tray shown
+  // for one errand (a photo block's Choose photos); `trayPref` is whether it
+  // stays docked there.
+  const [outlinePref, setOutlinePref] = useStoredPreference('admin.editor.outline', 'open');
+  const [trayPref, setTrayPref] = useStoredPreference('admin.editor.tray', 'open');
+  const trayDocks = useMediaQuery(TRAY_DOCKS);
+  const trayShown = tray.open || (trayDocks && trayPref === 'open');
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -140,6 +216,32 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
     const thumb = image && trayPhotos.find((photo) => photo.imageUrl === image.url)?.thumbUrl;
     return image && thumb ? { ...image, url: thumb } : image;
   }, [blocks, cover, media, trayPhotos]);
+  // What the cover can be picked from: the photos placed in the post, in
+  // reading order, then the rest of its uploads. The first placed one is the
+  // cover when none is picked, as coverImage has it.
+  const { coverChoices, firstPlaced } = useMemo(() => {
+    const thumbs = new Map(trayPhotos.map((photo) => [photo.id, photo.thumbUrl ?? photo.imageUrl]));
+    const choices: CoverChoice[] = [];
+    const seen = new Set<string>();
+    const offer = (ref: CoverRef, url: string | undefined) => {
+      const key = `${ref.kind}:${ref.id}`;
+      if (!url || seen.has(key)) return;
+      seen.add(key);
+      choices.push({ key, ref, url });
+    };
+    for (const block of blocks) {
+      if (block.type !== 'photos') continue;
+      for (const ref of block.items) {
+        if (ref.kind === 'journal') offer({ kind: 'journal', id: ref.id }, thumbs.get(ref.id));
+        else if (ref.kind === 'still') offer({ kind: 'still', id: ref.id }, media.stills[ref.id]?.url);
+      }
+    }
+    const placed = choices[0]?.key ?? null;
+    for (const photo of trayPhotos) offer({ kind: 'journal', id: photo.id }, thumbs.get(photo.id));
+    return { coverChoices: choices, firstPlaced: placed };
+  }, [blocks, trayPhotos, media]);
+  const coverPicked = cover !== undefined && resolvePhoto(cover, media) !== null;
+
   // The section the selected block sits in: the last one at or above it.
   const { section: currentSection, subsection: currentSubsection } = useMemo(
     () => enclosing(blocks, selected),
@@ -247,7 +349,9 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
     setBlocks((current) => insertBlocks(current, at, [block]));
     setInsertAt(null);
     setSelected(block.id);
-    if (block.type === 'photos') setTray({ open: true, target: block.id });
+    // Straight to the camera roll; cancelling it leaves the empty block, which
+    // offers the picker and the tray again.
+    if (block.type === 'photos') uploadFromPage({ kind: 'block', id: block.id });
   }
 
   function remove(id: string) {
@@ -356,6 +460,21 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
         >
           ← Journal
         </Link>
+        <button
+          type="button"
+          className="editor-button editor-panel-toggle editor-panel-toggle--outline"
+          aria-label="Outline"
+          title={outlinePref === 'open' ? 'Hide the outline' : 'Show the outline'}
+          aria-pressed={mode === 'edit' && outlinePref === 'open'}
+          onClick={() => {
+            if (mode !== 'edit') {
+              setMode('edit');
+              setOutlinePref('open');
+            } else setOutlinePref(outlinePref === 'open' ? 'closed' : 'open');
+          }}
+        >
+          <Icon name="outline" size={16} />
+        </button>
         <div className="editor-bar-title">
           <span>{title.trim() || 'Untitled'}</span>
           <span className="editor-muted" data-error={save.kind === 'error' || undefined}>
@@ -386,14 +505,15 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
             </button>
           ))}
         </div>
-        {/* Only where the tray is a drawer; from 80rem it is always open. */}
         <button
           type="button"
           className="editor-button editor-tray-toggle"
-          aria-pressed={tray.open}
+          aria-pressed={mode === 'edit' && trayShown}
           onClick={() => {
+            const hide = mode === 'edit' && trayShown;
             setMode('edit');
-            setTray((current) => ({ open: !current.open, target: null }));
+            if (trayDocks) setTrayPref(hide ? 'closed' : 'open');
+            setTray({ open: !trayDocks && !hide, target: null });
           }}
         >
           Photos · {trayPhotos.length}
@@ -419,7 +539,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
         )}
       </header>
 
-      <div className="editor-body" data-mode={mode}>
+      <div className="editor-body" data-mode={mode} data-outline={outlinePref} data-tray={trayPref}>
         {mode === 'edit' ? (
           <EditorOutline
             entries={[...sections.values()]}
@@ -433,12 +553,6 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
               requestAnimationFrame(() => document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'start' }));
             }}
             onAddSection={() => insert('section', blocks.length)}
-            slug={liveSlug}
-            draft={draft}
-            cover={coverShown}
-            coverPicked={cover !== undefined && resolvePhoto(cover, media) !== null}
-            onResetCover={() => setCover(undefined)}
-            filing={filing}
           />
         ) : null}
 
@@ -460,12 +574,22 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
                 title={
                   <>
                     <GrowingText singleLine label="Title" value={title} placeholder="Title" className="post-title" onChange={setTitle} />
-                    <p className="editor-slug">
-                      /journal/{liveSlug}
-                      <span>{draft ? ' · still a draft, so this follows the title' : ' · fixed on publish, so links keep working'}</span>
-                    </p>
-                    {/* The outline's copy is hidden below 64rem; this one shows only there. */}
-                    <div className="editor-filing-inline">{filing}</div>
+                    <PostDetails
+                      slug={liveSlug}
+                      draft={draft}
+                      filing={filing}
+                      cover={coverShown}
+                      coverKey={coverPicked && cover ? `${cover.kind}:${cover.id}` : firstPlaced}
+                      coverChoices={coverChoices}
+                      onCover={setCover}
+                      onUploadCover={() => uploadFromPage({ kind: 'cover' })}
+                      onFocus={(focus) => {
+                        // Framing the default cover pins it: the crop is of that photo.
+                        const ref = coverPicked ? cover : coverChoices.find((choice) => choice.key === firstPlaced)?.ref;
+                        if (!ref) return;
+                        setCover({ kind: ref.kind, id: ref.id, ...(focus ? { focus } : {}) });
+                      }}
+                    />
                   </>
                 }
                 index={index}
@@ -540,6 +664,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
                         }}
                         onDragEnd={endDrag}
                         onChoosePhotos={() => setTray({ open: true, target: block.id })}
+                        onUploadPhotos={() => uploadFromPage({ kind: 'block', id: block.id })}
                         onClipChosen={(id: string, clip: ResolvedClip) =>
                           setLibrary((current) => ({ ...current, clips: { ...current.clips, [id]: clip } }))
                         }
@@ -601,9 +726,28 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
             setCover((current) => (current?.kind === 'journal' && ids.includes(current.id) ? undefined : current));
           }}
           onAdd={addFromTray}
-          onClose={() => setTray({ open: false, target: null })}
+          onClose={() => {
+            if (trayDocks) setTrayPref('closed');
+            setTray({ open: false, target: null });
+          }}
         />
       </div>
+
+        <input
+          ref={pagePicker}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            const to = pickingFor.current;
+            event.target.value = '';
+            pickingFor.current = null;
+            if (!files.length || !to) return;
+            pageUploads.add(files, to.kind === 'block' ? { kind: 'block', id: to.id, count: files.length } : { kind: 'cover' });
+          }}
+        />
+        <UploadStatus uploads={pageUploads} className="editor-page-uploads" />
 
         {toast ? (
           <div role="status" className="editor-toast">
