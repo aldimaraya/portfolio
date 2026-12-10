@@ -58,12 +58,21 @@ export function personSchema(links: readonly SiteLink[]) {
   };
 }
 
-/** A journal post. `author` points at the Person by @id rather than restating it. */
+/**
+ * A journal post. `author` points at the Person by @id rather than restating it.
+ * `image` is what Google wants before a post is eligible for an article rich
+ * result or Discover, so it is sent whenever the post has a cover; a post of
+ * words alone simply goes without. `dateModified` is always sent, equal to the
+ * publish date until the post is revised — Google reads its absence as unknown,
+ * not as unchanged.
+ */
 export function articleSchema(post: {
   slug: string;
   title: string;
   description: string;
   publishedAt: Date;
+  modifiedAt: Date;
+  image?: string;
 }) {
   const url = siteUrl();
 
@@ -73,6 +82,8 @@ export function articleSchema(post: {
     headline: post.title,
     description: post.description,
     datePublished: post.publishedAt.toISOString(),
+    dateModified: post.modifiedAt.toISOString(),
+    ...(post.image ? { image: [absolute(post.image)] } : {}),
     url: absolute(`/journal/${post.slug}`),
     mainEntityOfPage: absolute(`/journal/${post.slug}`),
     author: { '@id': `${url}/#person` },

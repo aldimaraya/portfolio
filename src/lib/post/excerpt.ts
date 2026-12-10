@@ -1,6 +1,9 @@
 import { buildExcerpt, truncate } from '@/lib/excerpt';
 import { parseContent, plainText, type PostContent } from './content';
 
+/** Where Google cuts a snippet, near enough; the editor counts against it. */
+export const SEARCH_DESCRIPTION_LENGTH = 160;
+
 /**
  * A post's one-line summary, for the journal list, the home page, link previews
  * and the newsletter — whichever way the post is stored.
@@ -31,4 +34,20 @@ export function postExcerpt(
 ): string {
   const content = parseContent(post.content);
   return content ? contentExcerpt(content, maxLength) : buildExcerpt(post.markdownContent, maxLength);
+}
+
+/** A written description tidied for storage — one line, trimmed — or null when blank. */
+export function postDescription(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const tidy = value.replace(/\s+/g, ' ').trim();
+  return tidy || null;
+}
+
+/**
+ * What a search result and a link preview show under the post's title: the
+ * description written for it, else the opening of the post cut to snippet
+ * length.
+ */
+export function searchDescription(content: PostContent): string {
+  return postDescription(content.description) ?? contentExcerpt(content, SEARCH_DESCRIPTION_LENGTH);
 }

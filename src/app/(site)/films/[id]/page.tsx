@@ -11,6 +11,7 @@ import { videoSchema } from '@/lib/schema';
 import { CLIP_ORDER, loadRolls } from '@/lib/video/load-rolls';
 import { frameCode, groupIntoRolls, locateClip } from '@/lib/video/roll';
 import { editVideoHref } from '@/lib/video/edit-link';
+import { pageMetadata } from '@/lib/metadata';
 
 // params is a Promise in Next 16 and must be awaited.
 type Params = { params: Promise<{ id: string }> };
@@ -64,11 +65,20 @@ export async function generateMetadata({ params }: Params) {
   const found = await loadClip(id);
   if (!found) return { title: 'Films' };
 
-  return {
-    title: found.clip.title,
-    description: found.clip.description || undefined,
-    alternates: { canonical: `/films/${id}` },
-  };
+  const { clip } = found;
+  return pageMetadata({
+    title: clip.title,
+    description: clip.description || undefined,
+    path: `/films/${id}`,
+    // The clip's own poster, not the site card: a clip shared in a chat should
+    // unfurl as the clip. Omitted rather than sent empty for a clip without one.
+    openGraph: {
+      type: 'video.other',
+      ...(clip.posterImageUrl
+        ? { images: [{ url: clip.posterImageUrl, width: clip.width, height: clip.height }] }
+        : {}),
+    },
+  });
 }
 
 export default async function ClipPage({ params }: Params) {
@@ -116,9 +126,9 @@ export default async function ClipPage({ params }: Params) {
             page is static and shared by every visitor (see useEngagement). */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 className="text-xl font-semibold tracking-tight text-balance uppercase">
+            <h1 className="text-xl font-semibold tracking-tight text-balance uppercase">
               {clip.title}
-            </h2>
+            </h1>
             {/* A labelled pill, not a bare heart: set small, it read as decoration. */}
             <LikeButton kind="motion" id={clip.id} view variant="pill" />
             <ViewCount

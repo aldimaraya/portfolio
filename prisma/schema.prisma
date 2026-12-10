@@ -207,6 +207,13 @@ model BlogPost {
   publishedAt DateTime @default(now())
   draft       Boolean  @default(true)
 
+  // The last save that changed a published post, for the sitemap's lastmod and
+  // the article's dateModified — so Google hears that an old post was revised.
+  // Set by savePost only, not @updatedAt: a save that changes nothing, or a
+  // script touching the row, is not an edit a reader would see. Null until the
+  // first such save; postModifiedAt (lib/post/date.ts) falls back to publishedAt.
+  editedAt DateTime?
+
   photos JournalPhoto[]
 
   @@index([draft, publishedAt])

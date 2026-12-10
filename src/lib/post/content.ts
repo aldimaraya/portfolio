@@ -146,9 +146,20 @@ export function isRichTextEmpty(doc: RichText): boolean {
  * Markdown posts whose images were never in our tables — the converter's way of
  * not dropping them.
  */
+export const MAX_ALT_LENGTH = 500;
+
+/**
+ * Alt text for one use of a photo, written in the editor. On the reference
+ * rather than the row because what a picture needs saying depends on where it
+ * sits — and so it needs no schema change, and code from before it, which
+ * strips the key, still renders. Absent falls back to what the row carries,
+ * then to the block's caption (PostPhotos).
+ */
+const altText = z.string().max(MAX_ALT_LENGTH).optional();
+
 export const photoRefSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('journal'), id: z.string().min(1) }),
-  z.object({ kind: z.literal('still'), id: z.string().min(1) }),
+  z.object({ kind: z.literal('journal'), id: z.string().min(1), alt: altText }),
+  z.object({ kind: z.literal('still'), id: z.string().min(1), alt: altText }),
   z.object({ kind: z.literal('external'), url: z.string().min(1), alt: z.string().default('') }),
 ]);
 
@@ -267,6 +278,8 @@ export const coverFocusSchema = z.object({
 
 export type CoverFocus = z.infer<typeof coverFocusSchema>;
 
+export const MAX_DESCRIPTION_LENGTH = 300;
+
 export const postContentSchema = z.object({
   version: z.literal(1),
   blocks: z.array(blockSchema),
@@ -292,6 +305,12 @@ export const postContentSchema = z.object({
   // from photo GPS, because the journal index publishes it. Most posts have
   // none. Tidied by postLocation() (lib/post/contents.ts).
   location: z.string().max(200).optional(),
+  // What a search result and a link preview say under the title, written for
+  // them. Absent means the opening of the post (searchDescription in
+  // ./excerpt.ts), which reads as an opening rather than a summary. In the body
+  // for the same reasons as the cover; capped loosely, since Google cuts the
+  // snippet itself and a long one is a style problem, not a broken page.
+  description: z.string().max(MAX_DESCRIPTION_LENGTH).optional(),
 });
 
 export type CoverRef = NonNullable<z.infer<typeof postContentSchema>['cover']>;
@@ -343,4 +362,25 @@ export function hasBody(content: PostContent): boolean {
         return false;
     }
   });
+}
+
+/**
+ * The blocks with every photo's alt text trimmed, and blank ones dropped rather
+ * than stored as "": a photo nobody described carries no key at all, as it did
+ * before alt text existed.
+ */
+export function tidyAlts(blocks: Block[]): Block[] {
+  return blocks.map((block) =>
+    block.type === 'photos'
+      ? {
+          ...block,
+          items: block.items.map((ref) => {
+            if (ref.kind === 'external') return ref;
+            const { alt, ...rest } = ref;
+            const tidy = alt?.replace(/\s+/g, ' ').trim();
+            return tidy ? { ...rest, alt: tidy } : rest;
+          }),
+        }
+      : block,
+  );
 }

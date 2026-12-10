@@ -6,6 +6,8 @@ import {
   plainText,
   richTextFromPlain,
   richTextSchema,
+  tidyAlts,
+  type Block,
 } from '@/lib/post/content';
 
 const doc = (content: unknown[]) => ({ type: 'doc', content });
@@ -138,5 +140,49 @@ describe('hasBody', () => {
         ],
       }),
     ).toBe(false);
+  });
+});
+
+describe('tidyAlts', () => {
+  const block = (items: Extract<Block, { type: 'photos' }>['items']): Block => ({
+    id: 'p',
+    type: 'photos',
+    items,
+    layout: 'stacked',
+    size: 'column',
+    caption: '',
+  });
+
+  // A photo nobody described stores no key, as before alt text existed.
+  it('trims alt text and drops blank alt rather than storing ""', () => {
+    const [tidied] = tidyAlts([
+      block([
+        { kind: 'journal', id: 'a', alt: '  A tram \n on a hill ' },
+        { kind: 'still', id: 'b', alt: '   ' },
+        { kind: 'journal', id: 'c' },
+      ]),
+    ]);
+    expect(tidied.type === 'photos' && tidied.items).toEqual([
+      { kind: 'journal', id: 'a', alt: 'A tram on a hill' },
+      { kind: 'still', id: 'b' },
+      { kind: 'journal', id: 'c' },
+    ]);
+  });
+
+  it('leaves external photos and other blocks alone', () => {
+    const blocks: Block[] = [block([{ kind: 'external', url: 'https://x.test/a.jpg', alt: '' }]), { id: 'd', type: 'divider' }];
+    expect(tidyAlts(blocks)).toEqual(blocks);
+  });
+});
+
+describe('parseContent with SEO fields', () => {
+  it('keeps a written description and per-photo alt text', () => {
+    const parsed = parseContent({
+      version: 1,
+      description: 'A week of street food.',
+      blocks: [{ id: 'p', type: 'photos', items: [{ kind: 'journal', id: 'a', alt: 'A tram' }], layout: 'stacked', size: 'column' }],
+    });
+    expect(parsed?.description).toBe('A week of street food.');
+    expect(parsed?.blocks[0]).toMatchObject({ items: [{ kind: 'journal', id: 'a', alt: 'A tram' }] });
   });
 });

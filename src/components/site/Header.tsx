@@ -85,11 +85,16 @@ export function Header({ links }: { links: readonly SiteLink[] }) {
     // frame cannot have (the reserve in `.clip-gate` counts it).
     <header className="mb-3 flex flex-wrap items-end justify-between gap-3 border-b border-hairline pb-4 sm:gap-4">
       <div>
-        {/* The wordmark doubles as the way home, which is what people try first. */}
+        {/* The wordmark doubles as the way home, which is what people try first.
+            It is the page's heading only on the home page: everywhere else the
+            page has its own — a post's title, a clip's — and a site name as
+            every page's h1 tells a search engine each one is about the site. */}
         <Link href="/" className="block">
-          <h1 className="text-xl font-semibold tracking-tight uppercase sm:text-2xl">
-            {SITE_NAME}
-          </h1>
+          {pathname === '/' ? (
+            <h1 className="text-xl font-semibold tracking-tight uppercase sm:text-2xl">{SITE_NAME}</h1>
+          ) : (
+            <span className="block text-xl font-semibold tracking-tight uppercase sm:text-2xl">{SITE_NAME}</span>
+          )}
         </Link>
         {/* The tagline sits outside the home link so the outbound links can share
             its line — an anchor cannot nest in another — and they sit *in* that

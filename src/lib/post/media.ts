@@ -83,7 +83,10 @@ export function resolvePhoto(ref: PhotoRef, media: PostMedia): ResolvedImage | n
     // lays it out at its natural size rather than inventing a ratio.
     return { url: ref.url, width: 0, height: 0, alt: ref.alt };
   }
-  return (ref.kind === 'journal' ? media.journal : media.stills)[ref.id] ?? null;
+  const image = (ref.kind === 'journal' ? media.journal : media.stills)[ref.id] ?? null;
+  // Alt written for this use of the photo outranks what its row says.
+  const alt = ref.alt?.trim();
+  return image && alt ? { ...image, alt } : image;
 }
 
 /** The first picture in a post, for its link preview. */
