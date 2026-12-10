@@ -831,6 +831,14 @@ its use in one block (`alt` on the photo reference, set by tapping the photo in
 the block's strip). That alt text outranks the still's own title, and the
 block's caption fills in for any photo without one.
 
+Every public page builds its metadata with `pageMetadata`
+([`lib/metadata.ts`](../src/lib/metadata.ts)). Next replaces the root layout's
+`openGraph` whole when a page sets its own, so without the helper a post's card
+lost `og:site_name`, and a page with no card of its own was shared with the home
+page's URL and title. The helper fills in the site name, the page's own URL and
+title, and the site card image unless the page passes its own: a post's cover or
+a clip's poster.
+
 Each page has one `h1`. The header's wordmark is the `h1` only on the home page.
 Elsewhere the page's own title takes it: a post's title, a clip's title. On the
 photo wall and the journal index, which have no visible title, it is a

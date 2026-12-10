@@ -5,16 +5,16 @@ import { StillsGallery } from '@/components/stills/StillsGallery';
 import { PageHold } from '@/components/site/PageHold';
 import { toSettings } from '@/lib/photo/settings';
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
+// The wall's filters live in the query string and are read on the client, so
+// every ?camera= combination is a URL a crawler can reach. All of them are the
+// same page and canonicalise to the bare one.
+export const metadata: Metadata = pageMetadata({
   title: 'Photos',
-  description:
-    'A wall of still photography by Aldi Maraya, arranged by colour rather than by date.',
-  // The wall's filters live in the query string and are read on the client, so
-  // every ?camera= combination is a URL a crawler can reach. All of them are the
-  // same page and canonicalise to the bare one.
-  alternates: { canonical: '/photos' },
-};
+  description: 'A wall of still photography by Aldi Maraya, arranged by colour rather than by date.',
+  path: '/photos',
+});
 
 /**
  * Statically rendered and revalidated by the photo actions, so a visitor is

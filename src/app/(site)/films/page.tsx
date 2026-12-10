@@ -5,12 +5,13 @@ import { rollDuration } from '@/lib/video/duration';
 import { CLIP_ORDER, loadRolls } from '@/lib/video/load-rolls';
 import { groupIntoRolls } from '@/lib/video/roll';
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Films',
   description: 'Rolls of films and motion work by Aldi Maraya.',
-  alternates: { canonical: '/films' },
-};
+  path: '/films',
+});
 
 /**
  * How many clips, in page order, the rows wait on before cascading in — about a

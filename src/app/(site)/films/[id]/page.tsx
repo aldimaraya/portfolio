@@ -11,6 +11,7 @@ import { videoSchema } from '@/lib/schema';
 import { CLIP_ORDER, loadRolls } from '@/lib/video/load-rolls';
 import { frameCode, groupIntoRolls, locateClip } from '@/lib/video/roll';
 import { editVideoHref } from '@/lib/video/edit-link';
+import { pageMetadata } from '@/lib/metadata';
 
 // params is a Promise in Next 16 and must be awaited.
 type Params = { params: Promise<{ id: string }> };
@@ -65,20 +66,19 @@ export async function generateMetadata({ params }: Params) {
   if (!found) return { title: 'Films' };
 
   const { clip } = found;
-  return {
+  return pageMetadata({
     title: clip.title,
     description: clip.description || undefined,
-    alternates: { canonical: `/films/${id}` },
+    path: `/films/${id}`,
     // The clip's own poster, not the site card: a clip shared in a chat should
-    // unfurl as the clip.
+    // unfurl as the clip. Omitted rather than sent empty for a clip without one.
     openGraph: {
       type: 'video.other',
-      title: clip.title,
-      description: clip.description || undefined,
-      url: `/films/${id}`,
-      images: [{ url: clip.posterImageUrl, width: clip.width, height: clip.height }],
+      ...(clip.posterImageUrl
+        ? { images: [{ url: clip.posterImageUrl, width: clip.width, height: clip.height }] }
+        : {}),
     },
-  };
+  });
 }
 
 export default async function ClipPage({ params }: Params) {

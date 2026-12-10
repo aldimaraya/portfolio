@@ -3,14 +3,14 @@ import { JournalIndex, JournalIndexView } from '@/components/journal/JournalInde
 import { db } from '@/lib/db';
 import { loadJournalEntries } from '@/lib/post/load';
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
+// ?topic=, ?place= and ?month= are read on the client and are all this page.
+export const metadata: Metadata = pageMetadata({
   title: 'Journal',
-  description:
-    'Notes by Aldi Maraya on photography, filmmaking, and how the work gets made.',
-  // ?topic=, ?place= and ?month= are read on the client and are all this page.
-  alternates: { canonical: '/journal' },
-};
+  description: 'Notes by Aldi Maraya on photography, filmmaking, and how the work gets made.',
+  path: '/journal',
+});
 
 export default async function JournalPage() {
   // Drafts are excluded in the query rather than filtered afterwards: an

@@ -370,6 +370,7 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
               {describing !== null && described ? (
                 <div className="editor-photo-alt">
                   <GrowingText
+                    singleLine
                     label={`Description of photo ${describing + 1}`}
                     value={described.alt ?? ''}
                     placeholder={`What is in photo ${describing + 1}, for search and screen readers`}

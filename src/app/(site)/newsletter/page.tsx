@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { SubscribeForm } from '@/components/newsletter/SubscribeForm';
 import { SITE_NAME } from '@/lib/site';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Newsletter',
   description: `Get an email from ${SITE_NAME} when new photos, clips or journal posts go up.`,
-  alternates: { canonical: '/newsletter' },
-};
+  path: '/newsletter',
+});
 
 /** The permanent way in, for anyone who closed the prompt and changed their mind. */
 export default function NewsletterPage() {

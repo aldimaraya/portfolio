@@ -11,7 +11,7 @@ import { findDuplicate, isFingerprint } from '@/lib/photo/fingerprint';
 import { slugify } from '@/lib/slug';
 import { attempt, attemptOr } from '@/lib/actions/errors';
 import { announce } from '@/lib/newsletter/queue';
-import { postContentSchema, tidyAlts } from '@/lib/post/content';
+import { parseContent, postContentSchema, tidyAlts } from '@/lib/post/content';
 import { postDescription } from '@/lib/post/excerpt';
 import { sameJson } from '@/lib/json';
 import { missingForPublish } from '@/lib/post/form';
@@ -132,8 +132,11 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
     // which the sitemap and the article's dateModified pass on to Google. Not
     // on publishing — that is dated by publishedAt — and not on ⌘S over an
     // unchanged post, which would claim a revision nobody can see.
+    // The stored body goes through the same schema first, so defaults and
+    // tidying added since it was last saved do not read as an edit; a body
+    // still in Markdown (null) has nothing comparable and counts as changed.
     const revised =
-      !existing.draft && !draft && (existing.title !== title || !sameJson(existing.content, content));
+      !existing.draft && !draft && (existing.title !== title || !sameJson(parseContent(existing.content), content));
 
     await db.blogPost.update({
       where: { id },

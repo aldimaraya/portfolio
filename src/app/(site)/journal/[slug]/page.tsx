@@ -15,6 +15,7 @@ import { coverImage } from '@/lib/post/media';
 import { indexEntries } from '@/lib/post/sections';
 import { JsonLd } from '@/components/site/JsonLd';
 import { articleSchema } from '@/lib/schema';
+import { pageMetadata } from '@/lib/metadata';
 
 // params is a Promise in Next 16 and must be awaited.
 type Params = { params: Promise<{ slug: string }> };
@@ -59,20 +60,17 @@ export async function generateMetadata({ params }: Params) {
   // shared in a chat should unfurl as the trip.
   const image = coverImage(post.content, post.media);
 
-  return {
+  return pageMetadata({
     title: post.title,
     description,
-    alternates: { canonical: `/journal/${post.slug}` },
+    path: `/journal/${post.slug}`,
     openGraph: {
       type: 'article',
-      title: post.title,
-      description,
-      url: `/journal/${post.slug}`,
       publishedTime: post.publishedAt.toISOString(),
       modifiedTime: postModifiedAt(post).toISOString(),
       ...(image ? { images: [{ url: image.url, width: image.width, height: image.height }] } : {}),
     },
-  };
+  });
 }
 
 export default async function JournalPostPage({ params }: Params) {
