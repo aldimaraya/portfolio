@@ -172,11 +172,27 @@ function postText(href: string, post: DigestPost, compact: boolean): string {
  * has no image inside to give it a height.
  */
 const POST_THUMB_SIZE = 120;
+/** A spacer cell rather than padding: desktop Outlook adds padding to a cell's width attribute. */
+const POST_THUMB_GAP = 14;
 
+/**
+ * A URL made safe inside CSS `url('…')`: encodeURIComponent leaves `'`, `(` and
+ * `)` alone, and any of them would end the value early. Percent-encoded they
+ * fetch the same resource.
+ */
+export function cssUrl(src: string): string {
+  return src.replace(/['()]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+/**
+ * Longhands only, with the image in its own background-image: Gmail drops a
+ * `background` shorthand it cannot parse whole — the `center / cover` size
+ * syntax among them — and the image would go with it.
+ */
 function squareThumb(href: string, src: string, label: string): string {
   const size = POST_THUMB_SIZE;
-  const url = escapeHtml(src);
-  return `<table role="presentation" width="${size}" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" background="${url}" bgcolor="${RULE}" style="width:${size}px;height:${size}px;background:${RULE} url('${url}') center / cover no-repeat;background-size:cover;background-position:center;"><a href="${href}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="display:block;width:${size}px;height:${size}px;text-decoration:none;">&nbsp;</a></td></tr></table>`;
+  const url = escapeHtml(cssUrl(src));
+  return `<table role="presentation" width="${size}" cellpadding="0" cellspacing="0" style="width:${size}px;"><tr><td width="${size}" height="${size}" background="${url}" bgcolor="${RULE}" style="width:${size}px;height:${size}px;background-color:${RULE};background-image:url('${url}');background-size:cover;background-position:center;background-repeat:no-repeat;"><a href="${href}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="display:block;width:${size}px;height:${size}px;text-decoration:none;">&nbsp;</a></td></tr></table>`;
 }
 
 function postRows(site: string, images: string, posts: DigestPost[]): string {
@@ -191,7 +207,8 @@ function postRows(site: string, images: string, posts: DigestPost[]): string {
       }
       return `<tr><td style="padding:16px 0 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;"><tr>
-  <td width="${POST_THUMB_SIZE + 14}" style="width:${POST_THUMB_SIZE}px;padding:0 14px 0 0;vertical-align:top;">${squareThumb(href, emailImageUrl(images, cover.url), cover.alt || post.title)}</td>
+  <td width="${POST_THUMB_SIZE}" style="width:${POST_THUMB_SIZE}px;vertical-align:top;">${squareThumb(href, emailImageUrl(images, cover.url), cover.alt || post.title)}</td>
+  <td width="${POST_THUMB_GAP}" style="width:${POST_THUMB_GAP}px;font-size:0;line-height:0;">&nbsp;</td>
   <td style="vertical-align:top;">
   ${postText(href, post, true)}
   </td>
@@ -200,7 +217,6 @@ function postRows(site: string, images: string, posts: DigestPost[]): string {
     })
     .join('\n');
 }
-
 
 /**
  * A clip's poster as a full-column image was a whole screen per clip, so two

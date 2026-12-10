@@ -9,6 +9,7 @@ import {
   photoRows,
   ROW_MAX_HEIGHT,
   ROW_TARGET_HEIGHT,
+  cssUrl,
   photoEmailCaption,
   renderConfirmation,
   renderDigest,
@@ -292,14 +293,23 @@ describe('journal cover', () => {
   it('crops the cover to a square thumbnail beside the title, linked to the post', () => {
     const html = render(cover);
     const src = escapeHtml(emailImageUrl(site, cover.url));
-    expect(html).toContain(`url('${src}') center / cover`);
+    expect(html).toContain(`background-image:url('${src}')`);
+    expect(html).toContain('background-size:cover');
     expect(html.indexOf(src)).toBeLessThan(html.indexOf('>On grain<'));
     expect(html).toMatch(/<td width="120" height="120"[^>]*><a href="https:\/\/idlabs\.me\/journal\/on-grain" aria-label="On grain"/);
   });
 
-  it('gives portrait and landscape covers the same box', () => {
-    const box = (html: string) => html.match(/<td width="120" height="120"[^>]*>/)?.[0].replace(/url\([^)]*\)/, '');
-    expect(box(render(cover))).toBe(box(render({ ...cover, width: 1500, height: 1000 })));
+  it('gives portrait and landscape covers the same fixed square box', () => {
+    for (const shape of [cover, { ...cover, width: 1500, height: 1000 }, { ...cover, width: 4000, height: 1000 }]) {
+      expect(render(shape)).toMatch(/<td width="120" height="120"[^>]*style="width:120px;height:120px;/);
+    }
+  });
+
+  it('keeps quotes and brackets in a cover URL from ending the CSS value', () => {
+    expect(cssUrl("https://x.example/a'b(1).jpg")).toBe('https://x.example/a%27b%281%29.jpg');
+    const html = render({ ...cover, url: "https://media.example.com/it's (1).jpg" });
+    const css = html.match(/background-image:url\('([^']*)'\)/)?.[1] ?? '';
+    expect(css).not.toMatch(/['()]|&#39;/);
   });
 
   it('leaves a post with no photos as text across the column', () => {

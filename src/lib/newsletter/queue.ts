@@ -91,7 +91,12 @@ export interface ResolvedBatch {
   newest: Date | null;
 }
 
-async function resolve(rows: AnnouncementRow[]): Promise<ResolvedBatch> {
+/**
+ * `covers` loads each live post's body for its cover photo — one body load per
+ * post — so only the paths that render an email ask for it. The dashboard and
+ * the skipped list read `items` alone, and would pay for covers they never show.
+ */
+async function resolve(rows: AnnouncementRow[], { covers: withCovers = false } = {}): Promise<ResolvedBatch> {
   const refs = (kind: ContentKind) => rows.filter((row) => row.kind === kind).map((row) => row.refId);
 
   const [posts, clips, photos] = await Promise.all([
@@ -128,17 +133,25 @@ async function resolve(rows: AnnouncementRow[]): Promise<ResolvedBatch> {
     }),
   ]);
 
-  // Each live post's cover, as its link preview shows it. One body load per
-  // post, but an email carries a post or two, and only live ones are looked up.
+  // Each live post's cover, as its link preview shows it. A body that fails to
+  // load costs that post its thumbnail, never the email: the cover is
+  // decoration, and before it existed nothing here depended on post bodies.
   const covers = new Map(
-    await Promise.all(
-      posts
-        .filter((post) => !post.draft)
-        .map(async (post) => {
-          const { content, media } = await loadPostBody(post);
-          return [post.id, coverImage(content, media)] as const;
-        }),
-    ),
+    withCovers
+      ? await Promise.all(
+          posts
+            .filter((post) => !post.draft)
+            .map(async (post) => {
+              try {
+                const { content, media } = await loadPostBody(post);
+                return [post.id, coverImage(content, media)] as const;
+              } catch (cause) {
+                console.error('Newsletter: could not load the cover of post', post.id, cause);
+                return [post.id, null] as const;
+              }
+            }),
+        )
+      : [],
   );
 
   const postById = new Map(posts.map((post) => [post.id, post]));
@@ -228,14 +241,17 @@ export async function saveDraft(data: Partial<Draft>): Promise<void> {
   await db.newsletterDraft.upsert({ where: { id: DRAFT_ID }, create: { id: DRAFT_ID, ...data }, update: data });
 }
 
-/** Everything queued and not yet sent or skipped. */
-export async function pendingBatch(): Promise<ResolvedBatch> {
+/**
+ * Everything queued and not yet sent or skipped. `covers` when the batch is
+ * going to be rendered as an email — see resolve.
+ */
+export async function pendingBatch(options: { covers?: boolean } = {}): Promise<ResolvedBatch> {
   const rows = await db.announcement.findMany({
     where: { dispatchId: null, skipped: false },
     select: announcementSelect,
     orderBy: { createdAt: 'asc' },
   });
-  return resolve(rows);
+  return resolve(rows, options);
 }
 
 /** Items taken out of the batch by hand and not yet sent, for the admin's undo. */
@@ -354,7 +370,7 @@ async function deliver(dispatch: {
     select: announcementSelect,
     orderBy: { createdAt: 'asc' },
   });
-  const { content } = await resolve(rows);
+  const { content } = await resolve(rows, { covers: true });
   const site = siteUrl();
   let sent = 0;
 
@@ -423,7 +439,7 @@ async function deliver(dispatch: {
  * for all of them: only the link differs between test addresses.
  */
 export async function renderPendingPreviews(manageLinks: ((site: string) => string)[]) {
-  const [{ content }, draft, site] = await Promise.all([pendingBatch(), loadDraft(), linkOrigin()]);
+  const [{ content }, draft, site] = await Promise.all([pendingBatch({ covers: true }), loadDraft(), linkOrigin()]);
   const theirs = contentFor(content, DEFAULT_PREFERENCES);
   if (isEmpty(theirs)) return null;
   return manageLinks.map((manageFor) =>

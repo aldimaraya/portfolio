@@ -30,7 +30,8 @@ const toQueueItem = (item: BatchItem): QueueItem => ({
 
 export default async function AdminNewsletterPage() {
   const [batch, draft, skipped, unfinished, history, subscribers] = await Promise.all([
-    pendingBatch(),
+    // Covers too: this page renders the batch as the email preview.
+    pendingBatch({ covers: true }),
     loadDraft(),
     skippedItems(),
     db.dispatch.findFirst({
