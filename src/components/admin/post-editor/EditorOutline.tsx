@@ -1,6 +1,7 @@
 'use client';
 
 import type { ResolvedImage } from '@/lib/post/media';
+import { POST_TOPICS, type PostTopic } from '@/lib/post/topics';
 import type { SectionEntry, SubsectionEntry } from '@/lib/post/sections';
 
 /**
@@ -33,6 +34,8 @@ export function EditorOutline({
   cover,
   coverPicked,
   onResetCover,
+  topics,
+  onToggleTopic,
 }: {
   entries: SectionEntry[];
   /** Each section's headings, keyed by section id. */
@@ -52,6 +55,8 @@ export function EditorOutline({
   /** The cover was chosen in the tray, rather than being the first photo. */
   coverPicked: boolean;
   onResetCover: () => void;
+  topics: PostTopic[];
+  onToggleTopic: (topic: PostTopic) => void;
 }) {
   return (
     <aside className="editor-outline" aria-label="Outline">
@@ -150,6 +155,22 @@ export function EditorOutline({
               Use the first photo instead
             </button>
           ) : null}
+        </div>
+        <div className="editor-outline-fact">
+          <span id="editor-topics-label">Topics</span>
+          <div className="editor-chips editor-outline-topics" role="group" aria-labelledby="editor-topics-label">
+            {POST_TOPICS.map((topic) => (
+              <button
+                key={topic.slug}
+                type="button"
+                aria-pressed={topics.includes(topic.slug)}
+                onClick={() => onToggleTopic(topic.slug)}
+              >
+                {topic.label}
+              </button>
+            ))}
+          </div>
+          <span className="editor-muted">Where it is filed in the journal&rsquo;s contents. Places come from its photos</span>
         </div>
         <div className="editor-outline-fact">
           <span>Newsletter</span>

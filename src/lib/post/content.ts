@@ -269,6 +269,11 @@ export const postContentSchema = z.object({
       z.object({ kind: z.literal('still'), id: z.string().min(1) }),
     ])
     .optional(),
+  // Its shelves in the journal's contents (lib/post/topics.ts), in the body for
+  // the same reasons as the cover. Plain strings, not the topic list: a slug
+  // later dropped from that list must not fail this schema, which would send
+  // the whole post to the Markdown fallback. postTopics() filters on read.
+  topics: z.array(z.string().max(40)).max(20).optional(),
 });
 
 export type CoverRef = NonNullable<z.infer<typeof postContentSchema>['cover']>;

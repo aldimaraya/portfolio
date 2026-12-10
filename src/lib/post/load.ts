@@ -1,7 +1,10 @@
 import { db } from '@/lib/db';
 import { legacyMediaUrls, markdownToContent, resolveLegacyMedia } from '@/lib/markdown/legacy';
 import { parseContent, type PostContent } from './content';
-import { referencedMedia, type PostMedia } from './media';
+import { postPlaces, type JournalEntry } from './contents';
+import { postExcerpt } from './excerpt';
+import { coverImage, referencedMedia, type PostMedia } from './media';
+import { postTopics } from './topics';
 
 /**
  * Reads a post's body for rendering or editing: its blocks — converted from the
@@ -78,4 +81,74 @@ export async function loadPostMedia(postId: string, content: PostContent): Promi
     ),
     clips: Object.fromEntries(clips.map((clip) => [clip.id, clip])),
   };
+}
+
+/**
+ * The journal index's rows: each published post with its excerpt, topics, the
+ * places its photos were taken and its cover — the same cover its link preview
+ * and newsletter card use (coverImage).
+ *
+ * Batched across posts, two queries in all, rather than loadPostBody per post:
+ * the index is rebuilt on every post save, and its cost should not grow with
+ * the number of posts times the tables a body touches. Only a post still
+ * stored as Markdown takes the per-post path, since its photos have to be
+ * matched by URL first — and those are rare and shrinking.
+ */
+export async function loadJournalEntries(
+  posts: { id: string; slug: string; title: string; content: unknown; markdownContent: string; publishedAt: Date }[],
+): Promise<JournalEntry[]> {
+  const parsed = posts.map((post) => ({ post, content: parseContent(post.content) }));
+  const ids = parsed.flatMap(({ content }) => (content ? [referencedMedia(content.blocks, content.cover)] : []));
+  const journalIds = [...new Set(ids.flatMap((media) => media.journal))];
+  const stillIds = [...new Set(ids.flatMap((media) => media.stills))];
+
+  const [journal, stills, legacy] = await Promise.all([
+    journalIds.length
+      ? db.journalPhoto.findMany({
+          where: { id: { in: journalIds } },
+          select: { id: true, postId: true, imageUrl: true, width: true, height: true, place: true },
+        })
+      : [],
+    stillIds.length
+      ? db.photo.findMany({
+          where: { id: { in: stillIds }, draft: false },
+          select: { id: true, imageUrl: true, width: true, height: true, title: true, location: true },
+        })
+      : [],
+    Promise.all(parsed.map(({ post, content }) => (content ? null : loadPostBody(post)))),
+  ]);
+
+  const stillMedia = Object.fromEntries(
+    stills.map((photo) => [
+      photo.id,
+      { url: photo.imageUrl, width: photo.width, height: photo.height, alt: photo.title || photo.location },
+    ]),
+  );
+
+  return parsed.map(({ post, content }, at) => {
+    const body = content ?? legacy[at]!.content;
+    // Matched on the post as well as the id, as in loadPostMedia: a block
+    // can only show photos uploaded into its own post.
+    const own = journal.filter((photo) => photo.postId === post.id);
+    const media: PostMedia = content
+      ? {
+          journal: Object.fromEntries(
+            own.map((photo) => [photo.id, { url: photo.imageUrl, width: photo.width, height: photo.height, alt: '' }]),
+          ),
+          stills: stillMedia,
+          clips: {},
+        }
+      : legacy[at]!.media;
+    const cover = coverImage(body, media);
+    return {
+      id: post.id,
+      slug: post.slug,
+      title: post.title,
+      excerpt: postExcerpt(post),
+      publishedAt: post.publishedAt.toISOString(),
+      topics: postTopics(body.topics),
+      places: postPlaces(body.blocks, new Map(own.map((photo) => [photo.id, photo.place]))),
+      cover: cover && cover.width > 0 && cover.height > 0 ? { url: cover.url, width: cover.width, height: cover.height } : null,
+    };
+  });
 }

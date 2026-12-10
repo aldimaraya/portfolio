@@ -33,6 +33,10 @@
   /* The journal's ruled lines. Faint enough to read as paper texture rather than
      as underlines — at any more it competes with the prose it sits behind. */
   --color-ruling: rgba(255, 255, 255, 0.055);
+  /* Secondary type on the journal's sheet — an entry's places and topics, the
+     contents column's lines: a step lighter than ash, which the excerpts use,
+     so the filing reads apart from the prose without competing with titles. */
+  --color-graphite: #a1a1a6;
   --font-mono: "SF Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
   /* The journal's reading face. --font-reading is set on <html> by next/font in
      layout.tsx; the fallbacks matter because it is swapped in, so the first
@@ -1001,33 +1005,248 @@ body {
 }
 
 /* One row of the journal index, on the same grid as a post so the list reads as
-   the contents page of the notebook the posts are written in. The rule above
-   spans the sheet's full width, margin included — these are entries ruled off
-   from each other, not cards. */
+   the contents page of the notebook the posts are written in, plus a third
+   column for the cover thumbnail. The rule above spans the sheet's full width,
+   margin included — these are entries ruled off from each other, not cards.
+
+   The head box (date + title) is display: contents here, so the date lands in
+   the margin and the title in the text column; on a phone it becomes a real
+   box beside the thumbnail. The last row is 1fr so a thumbnail taller than a
+   short entry's text spends the difference below it rather than spreading the
+   title, line and excerpt apart. */
+.journal-entries { position: relative; }
 .journal-entry + .journal-entry {
   border-top: 1px solid var(--color-hairline);
 }
 .journal-entry > a {
+  --thumb-col: 7rem;
   display: grid;
   gap: 0 var(--margin-gap);
-  grid-template-columns: var(--margin-col) minmax(0, 1fr);
-  padding: 1.75rem 0;
+  grid-template-columns: var(--margin-col) minmax(0, 1fr) var(--thumb-col);
+  grid-template-rows: auto auto auto 1fr;
+  padding: 2.25rem 0;
 }
 .journal-entry:first-child > a { padding-top: 0; }
 .journal-entry:last-child > a { padding-bottom: 0; }
+.journal-entry-head { display: contents; }
+.journal-entry-date { grid-column: 1; grid-row: 1 / -1; padding-top: 6px; }
+.journal-entry-title {
+  color: var(--color-bone);
+  font-family: var(--font-journal);
+  font-size: 1.5rem;
+  font-weight: 600;
+  grid-column: 2;
+  grid-row: 1;
+  line-height: 1.3;
+  padding-top: 2px;
+  transition: color 150ms;
+}
+.journal-entry > a:hover .journal-entry-title,
+.journal-entry > a:focus-visible .journal-entry-title { color: var(--color-gold); }
+.journal-entry-line {
+  color: var(--color-graphite);
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  gap: 0 10px;
+  grid-column: 2;
+  grid-row: 2;
+  letter-spacing: 0.12em;
+  margin-top: 10px;
+  text-transform: uppercase;
+}
+.journal-entry-dot { color: #55555a; }
+.journal-entry-excerpt {
+  color: var(--color-ash);
+  font-family: var(--font-journal);
+  font-size: 1rem;
+  grid-column: 2;
+  grid-row: 3;
+  line-height: 1.65;
+  margin-top: 14px;
+  max-width: 62ch;
+}
+/* The sheet's own corner and edge at thumbnail size, so it reads as a print
+   laid on the page. The edge is an inset outline on the picture, which a
+   border on the box would push outside the 7rem column. */
+.journal-entry-thumb {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  grid-column: 3;
+  grid-row: 1 / -1;
+  margin-top: 9px;
+  overflow: hidden;
+  position: relative;
+  width: var(--thumb-col);
+}
+.journal-entry-thumb img {
+  border-radius: 3px;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  outline: 1px solid var(--color-hairline);
+  outline-offset: -1px;
+  position: absolute;
+  width: 100%;
+}
+.journal-empty { color: var(--color-ash); font-family: var(--font-journal); }
+.journal-empty a { color: var(--color-gold); }
+
+/* /journal: the contents column beside the sheet. Fixed at the mock's 240px —
+   the sheet takes every other pixel. Below 72rem the two cannot share the row
+   without squeezing the entries' text column under 360px, so the column goes
+   and the "Filed under" strip at the top of the sheet stands in for it. */
+.journal-index { align-items: flex-start; display: flex; gap: 1.5rem; }
+.journal-index > .journal-sheet { flex: 1 1 0; min-width: 0; }
+.journal-contents {
+  background: var(--color-film);
+  border: 1px solid var(--color-hairline);
+  border-radius: 3px;
+  flex: 0 0 240px;
+  padding: 2rem 1.75rem 2.25rem;
+}
+.journal-contents-title {
+  border-bottom: 1px solid var(--color-goldline);
+  color: var(--color-gold);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  padding-bottom: 12px;
+  text-transform: uppercase;
+}
+.journal-contents-heading {
+  color: var(--color-ash);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  margin-top: 22px;
+  text-transform: uppercase;
+}
+.journal-contents-list { margin-top: 6px; }
+.journal-contents-link {
+  align-items: baseline;
+  color: var(--color-graphite);
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+}
+.journal-contents-label { font-family: var(--font-journal); font-size: 1rem; transition: color 150ms; }
+.journal-contents-link[data-place] .journal-contents-label { font-style: italic; }
+/* A dotted leader to the count, as in a printed contents page. Nudged up so
+   the dots sit on the x-height rather than the baseline. */
+.journal-contents-leader {
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.16);
+  flex: 1;
+  transform: translateY(-4px);
+}
+.journal-contents-count { color: var(--color-ash); font-family: var(--font-mono); font-size: 0.7rem; }
+.journal-contents-link:hover .journal-contents-label { color: var(--color-bone); }
+.journal-contents-link[aria-current] .journal-contents-label,
+.journal-contents-link[aria-current] .journal-contents-count { color: var(--color-gold); }
+.journal-contents-link[aria-current] .journal-contents-leader { border-bottom-color: rgba(212, 175, 55, 0.5); }
+
+/* The narrow-screen contents: a line across the top of the sheet that scrolls
+   sideways, bled to the sheet's edges so it reads as part of the paper. */
+.journal-filed {
+  border-bottom: 1px solid var(--color-hairline);
+  display: none;
+  margin: 0 calc(-1 * var(--sheet-pad-x)) 2.25rem;
+  padding: 0 var(--sheet-pad-x) 16px;
+}
+.journal-filed-title {
+  color: var(--color-gold);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.journal-filed-list {
+  align-items: center;
+  display: flex;
+  font-family: var(--font-journal);
+  font-size: 1rem;
+  gap: 20px;
+  margin: 6px calc(-1 * var(--sheet-pad-x)) 0;
+  overflow-x: auto;
+  padding: 0 var(--sheet-pad-x);
+  /* The containing block for the counts' sr-only text, which is absolutely
+     positioned: without it the text escapes the scroller's clip and widens the
+     whole page on a phone. */
+  position: relative;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.journal-filed-link {
+  align-items: center;
+  color: var(--color-graphite);
+  display: inline-flex;
+  min-height: 44px;
+}
+.journal-filed-link:hover { color: var(--color-bone); }
+.journal-filed-link[data-place] { font-style: italic; }
+.journal-filed-count {
+  color: var(--color-ash);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-style: normal;
+  margin-left: 0.3em;
+}
+.journal-filed-link[aria-current] { color: var(--color-gold); }
+.journal-filed-link[aria-current] .journal-filed-label {
+  border-bottom: 1px solid rgba(212, 175, 55, 0.5);
+  padding-bottom: 2px;
+}
+.journal-filed-link[aria-current] .journal-filed-count { color: var(--color-gold); }
+
+@media (max-width: 72rem) {
+  .journal-contents { display: none; }
+  .journal-filed { display: block; }
+  /* The sheet's margin rule would run up through the strip, so the list draws
+     its own, from the strip's border to the foot of the sheet. */
+  .journal-sheet:has(> .journal-filed)::before { display: none; }
+  .journal-filed + .journal-entries::before {
+    background: var(--color-goldline);
+    bottom: -4rem;
+    content: "";
+    left: calc(var(--margin-col) + (var(--margin-gap) / 2));
+    position: absolute;
+    top: -2.25rem;
+    width: 1px;
+  }
+}
 
 /* Below the sheet's comfortable width the margin has nowhere to go: the column
    would squeeze the measure to nothing long before the viewport ran out. The
-   date returns to the top of the post and the rule is dropped entirely. */
+   date returns to the top of the entry, over the title and beside a smaller
+   thumbnail, and the rule is dropped entirely. */
 @media (max-width: 56rem) {
   .journal-sheet {
-    --sheet-pad-x: 1.5rem;
-    padding: 2rem var(--sheet-pad-x) 2.5rem;
+    --sheet-pad-x: 20px;
+    padding: 22px var(--sheet-pad-x) 28px;
   }
-  .journal-sheet::before { display: none; }
-  .journal-grid,
-  .journal-entry > a { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .journal-sheet::before,
+  .journal-filed + .journal-entries::before { display: none; }
+  .journal-filed { margin-bottom: 0; }
+  .journal-grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .journal-margin { text-align: left; }
+
+  .journal-entry > a {
+    --thumb-col: 76px;
+    column-gap: 14px;
+    grid-template-columns: minmax(0, 1fr) var(--thumb-col);
+    grid-template-rows: auto auto auto;
+    padding: 24px 0 26px;
+  }
+  .journal-filed + .journal-entries .journal-entry:first-child > a { padding-top: 24px; }
+  .journal-entry-head { display: flex; flex-direction: column; grid-column: 1; grid-row: 1; }
+  .journal-entry > a:not([data-cover]) .journal-entry-head { grid-column: 1 / -1; }
+  .journal-entry-date { font-size: 0.68rem; padding-top: 0; }
+  .journal-entry-title { font-size: 1.3rem; margin-top: 6px; padding-top: 0; }
+  .journal-entry-line { font-size: 0.62rem; grid-column: 1 / -1; margin-top: 8px; }
+  .journal-entry-excerpt { font-size: 0.95rem; grid-column: 1 / -1; line-height: 1.6; margin-top: 12px; max-width: none; }
+  .journal-entry-thumb { grid-row: 1; grid-column: 2; margin-top: 3px; }
 }
 /* ── A journal post ──────────────────────────────────────────────────────────
  *

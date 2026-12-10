@@ -7,6 +7,7 @@ import { PostBody } from '@/components/journal/PostBody';
 import { PostSheet } from '@/components/journal/PostSheet';
 import { deletePost, savePost, type JournalPhotoRow } from '@/app/admin/posts/actions';
 import type { Block, CoverRef, PhotoRef } from '@/lib/post/content';
+import { postTopics, type PostTopic } from '@/lib/post/topics';
 import { formatPostDate } from '@/lib/post/date';
 import {
   addPhotos,
@@ -47,6 +48,8 @@ interface Props {
   blocks: Block[];
   /** The picked cover, if one was; absent means the first photo in the post. */
   cover?: CoverRef;
+  /** Its shelves in the journal's contents (lib/post/topics.ts). */
+  topics: PostTopic[];
   /** Stills and clips the blocks use; journal photos come from `trayPhotos`. */
   media: Pick<PostMedia, 'stills' | 'clips'>;
   trayPhotos: TrayPhoto[];
@@ -73,10 +76,11 @@ interface Toast {
  * or ⌘S — because a published post would otherwise go live keystroke by
  * keystroke; leaving with unsaved changes asks first.
  */
-export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
+export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, topics: initialTopics, media: initialMedia, trayPhotos: initialTray, converted }: Props) {
   const [title, setTitle] = useState(post.title);
   const [blocks, setBlocks] = useState(initialBlocks);
   const [cover, setCover] = useState(initialCover);
+  const [topics, setTopics] = useState(initialTopics);
   const [draft, setDraft] = useState(post.draft);
   const [slug, setSlug] = useState(post.slug);
   const [publishedAt, setPublishedAt] = useState(post.publishedAt);
@@ -97,10 +101,12 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, m
   // What was last saved, to tell whether there is anything to save. A post
   // shown converted from Markdown has never been saved as blocks, so it starts
   // dirty: saving it is what moves it onto the new format.
-  const snapshot = (nextTitle: string, nextBlocks: Block[], nextCover: CoverRef | undefined) =>
-    JSON.stringify([nextTitle, nextBlocks, nextCover ?? null]);
-  const [saved, setSaved] = useState(() => (converted ? '' : snapshot(post.title, initialBlocks, initialCover)));
-  const dirty = snapshot(title, blocks, cover) !== saved;
+  const snapshot = (nextTitle: string, nextBlocks: Block[], nextCover: CoverRef | undefined, nextTopics: PostTopic[]) =>
+    JSON.stringify([nextTitle, nextBlocks, nextCover ?? null, nextTopics]);
+  const [saved, setSaved] = useState(() =>
+    converted ? '' : snapshot(post.title, initialBlocks, initialCover, initialTopics),
+  );
+  const dirty = snapshot(title, blocks, cover, topics) !== saved;
 
   const media: PostMedia = useMemo(
     () => ({
@@ -142,12 +148,12 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, m
 
   const persist = useCallback(
     async (nextDraft: boolean) => {
-      const sent = snapshot(title, blocks, cover);
+      const sent = snapshot(title, blocks, cover, topics);
       setSave({ kind: 'saving' });
       const result = await savePost({
         id: post.id,
         title,
-        content: { version: 1, blocks, ...(cover ? { cover } : {}) },
+        content: { version: 1, blocks, ...(cover ? { cover } : {}), ...(topics.length ? { topics } : {}) },
         draft: nextDraft,
       });
       if (result.error) {
@@ -160,7 +166,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, m
       if (result.slug) setSlug(result.slug);
       setSave({ kind: 'saved', at: new Date() });
     },
-    [blocks, cover, draft, post.id, title],
+    [blocks, cover, draft, post.id, title, topics],
   );
 
   // ⌘S / Ctrl+S saves without changing whether the post is published.
@@ -404,6 +410,10 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, m
             cover={coverShown}
             coverPicked={cover !== undefined && resolvePhoto(cover, media) !== null}
             onResetCover={() => setCover(undefined)}
+            topics={topics}
+            onToggleTopic={(topic) =>
+              setTopics((current) => postTopics(current.includes(topic) ? current.filter((t) => t !== topic) : [...current, topic]))
+            }
           />
         ) : null}
 

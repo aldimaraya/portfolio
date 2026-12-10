@@ -15,6 +15,7 @@ import { attempt, attemptOr } from '@/lib/actions/errors';
 import { announce } from '@/lib/newsletter/queue';
 import { postContentSchema } from '@/lib/post/content';
 import { missingForPublish } from '@/lib/post/form';
+import { postTopics } from '@/lib/post/topics';
 import { isPostCategory } from '@/lib/post/trip';
 import { deleteObjectsByUrl, objectKeyFromUrl } from '@/lib/storage/r2';
 
@@ -92,7 +93,13 @@ export async function savePost(input: SavePostInput): Promise<{ error?: string; 
     if (!parsed.success) {
       return { error: `That post could not be saved: ${parsed.error.issues[0].message}` };
     }
-    const { id, title, content, draft } = parsed.data;
+    const { id, title, draft } = parsed.data;
+    // Topics the list does not know are dropped here rather than refused: the
+    // editor only offers listed ones, so an unknown slug is a stale tab.
+    // Undefined rather than [] for none, which JSON drops, so an untagged
+    // post's body stays exactly as before topics existed.
+    const topics = postTopics(parsed.data.content.topics);
+    const content = { ...parsed.data.content, topics: topics.length ? topics : undefined };
 
     // A draft can be saved in any state — half a title, no words yet. Only going
     // public needs a title and something to read.

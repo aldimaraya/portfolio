@@ -7,6 +7,7 @@ import { AssetGate } from '@/components/site/AssetGate';
 import { JsonLd } from '@/components/site/JsonLd';
 import { db } from '@/lib/db';
 import { loadSiteLinks } from '@/lib/links/load';
+import { loadJournalEntries } from '@/lib/post/load';
 import { toSettings } from '@/lib/photo/settings';
 import { personSchema, websiteSchema } from '@/lib/schema';
 import { HOME_INTRO, SITE_NAME } from '@/lib/site';
@@ -98,6 +99,8 @@ export default async function HomePage() {
       },
     }),
   ]);
+  // Their covers and places, as the journal index draws them.
+  const entries = await loadJournalEntries(posts);
 
   // Newest first, which is only what the prerendered HTML shows until the deal —
   // see ClipSample.
@@ -153,7 +156,7 @@ export default async function HomePage() {
             more="All posts"
           />
           <div className="journal-sheet">
-            <PostList posts={posts} headingLevel="h3" />
+            <PostList posts={entries} headingLevel="h3" />
           </div>
         </section>
       ) : null}

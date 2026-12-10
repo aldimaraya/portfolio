@@ -404,6 +404,20 @@ links held to http(s), mailto and on-site targets.
   and its admin card use its cover — any trip photo or still picked with *Make
   cover* in the tray, stored as `cover` in the body JSON, else its first photo
   (`coverImage` in [`lib/post/media.ts`](../src/lib/post/media.ts)).
+- **The index** (`/journal`, [`JournalIndex`](../src/components/journal/JournalIndex.tsx))
+  is a contents column beside the sheet of entries: *Topics*, *Places* and
+  *Archive*, each line a link with a count. Each entry carries its cover as a
+  small square thumbnail at the end of the row, never a large plate. Topics are a
+  fixed list in code ([`lib/post/topics.ts`](../src/lib/post/topics.ts)), ticked
+  in the editor's outline and stored as `topics` in the body JSON, like the
+  cover, so no schema change was needed. Places are the `JournalPhoto.place`
+  names of the photos the post's blocks show, and Archive groups posts by the
+  UTC month they were published in ([`lib/post/contents.ts`](../src/lib/post/contents.ts)).
+  One filter applies at a time, through `?topic=`, `?place=` or `?month=`. It is
+  read on the client, as on the photo wall, so the page stays static. Below
+  72rem the column becomes a "Filed under" strip across the top of the sheet.
+  The rows come from `loadJournalEntries`, which uses two queries for every post
+  at once. The home page's latest posts use the same rows.
 
 ### Admin
 

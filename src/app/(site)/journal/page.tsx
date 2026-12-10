@@ -1,11 +1,14 @@
-import { PostList } from '@/components/journal/PostList';
+import { Suspense } from 'react';
+import { JournalIndex, JournalIndexView } from '@/components/journal/JournalIndex';
 import { db } from '@/lib/db';
+import { loadJournalEntries } from '@/lib/post/load';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Journal',
   description:
     'Notes by Aldi Maraya on photography, filmmaking, and how the work gets made.',
+  // ?topic=, ?place= and ?month= are read on the client and are all this page.
   alternates: { canonical: '/journal' },
 };
 
@@ -28,14 +31,18 @@ export default async function JournalPage() {
     );
   }
 
+  const entries = await loadJournalEntries(posts);
+
   return (
-    // The contents page of the same notebook: one sheet, entries ruled off from
-    // each other, dates in the margin the posts themselves use. Full width, like
-    // a post's own sheet and the other surfaces; the excerpts keep their own cap.
+    // The contents page of the same notebook: a contents column beside one
+    // sheet, entries ruled off from each other, dates in the margin the posts
+    // themselves use. useSearchParams needs a Suspense boundary to prerender
+    // around; its fallback is the whole unfiltered journal, so that is what the
+    // static HTML holds.
     <main>
-      <div className="journal-sheet">
-        <PostList posts={posts} />
-      </div>
+      <Suspense fallback={<JournalIndexView entries={entries} filter={null} />}>
+        <JournalIndex entries={entries} />
+      </Suspense>
     </main>
   );
 }
