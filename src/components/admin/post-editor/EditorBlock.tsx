@@ -372,8 +372,8 @@ function PhotosEditor(props: EditorBlockProps & { block: BlockOf<'photos'> }) {
                   <GrowingText
                     label={`Description of photo ${describing + 1}`}
                     value={described.alt ?? ''}
-                    placeholder={`Describe photo ${describing + 1} for search and screen readers — what is in it, not what it means`}
-                    className="editor-caption"
+                    placeholder={`What is in photo ${describing + 1}, for search and screen readers`}
+                    className="editor-filing-input editor-details-description"
                     onChange={(alt) => setAlt(describing, alt.slice(0, MAX_ALT_LENGTH))}
                   />
                   <span className="editor-muted">
