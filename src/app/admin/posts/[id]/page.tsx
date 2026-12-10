@@ -3,6 +3,7 @@ import { PostEditor } from '@/components/admin/post-editor/PostEditor';
 import { db } from '@/lib/db';
 import { parseContent } from '@/lib/post/content';
 import { loadPostBody } from '@/lib/post/load';
+import { postTopics } from '@/lib/post/topics';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
       post={{ id: post.id, slug: post.slug, title: post.title, draft: post.draft, publishedAt: post.publishedAt }}
       blocks={content.blocks}
       cover={content.cover}
+      topics={postTopics(content.topics)}
       media={{ stills: media.stills, clips: media.clips }}
       trayPhotos={post.photos}
       converted={parseContent(post.content) === null}

@@ -11,10 +11,9 @@ import { placeFromAddress, type Coordinates } from './place';
  * than one request a second, which is easier to hold to in one place.
  * https://operations.osmfoundation.org/policies/nominatim/
  *
- * The policy also asks for results to be cached. The durable cache is the
- * database — addJournalPhoto reuses a stored row's name for the same rounded
- * point before it calls this — and the map below covers a warm instance between
- * rows that have not been written yet.
+ * The policy also asks for results to be cached; the map below covers a warm
+ * instance. Only the Add page's still prefill calls this now — journal photos
+ * stopped being geocoded, because the journal publishes their places.
  */
 
 const ENDPOINT = 'https://nominatim.openstreetmap.org/reverse';

@@ -363,20 +363,18 @@ links held to http(s), mailto and on-site targets.
   with *Upload anyway* to override: each row carries a 64-bit perceptual hash
   ([`lib/photo/fingerprint.ts`](../src/lib/photo/fingerprint.ts)) of the picture
   rather than the file, since only the re-encoded copy is ever stored. A skipped
-  original still gives the stored copy any **date or location it is missing** —
-  re-picking the originals is how a photo uploaded before either was kept gets
-  them back.
-- **Places.** The GPS fix is read alongside the capture date, before the
-  re-encode strips it from the file, rounded to ~110 m, and kept on the row only
-  so it can be named: `addJournalPhoto` turns it into a town-sized place
-  ([`lib/geo/`](../src/lib/geo)) through OpenStreetMap's Nominatim — no key, one
-  request a second, server-side so it can identify itself, and the attribution
-  shown in the tray as its terms require. A stored row at the same rounded point
-  lends its name first, so the database is the lookup's cache and a typed
-  correction is inherited. **The coordinates are never selected into anything a
-  browser receives**, the admin included; only the name is shown. The tray
-  groups by place and sets one by hand for photos without GPS. Nothing public
-  shows places yet.
+  original still gives the stored copy a **capture date it is missing** —
+  re-picking the originals is how a photo uploaded before dates were kept gets
+  one back.
+- **Places are typed, never looked up.** A trip photo's place is whatever the
+  writer sets in the tray (`placeJournalPhotos`), which also groups by it. The
+  journal index publishes these names, so nothing derives one from GPS: the
+  upload no longer sends the fix, and `addJournalPhoto` stores neither
+  coordinates nor a looked-up name. Until 2026-12 it did — rounded to ~110 m and
+  named through Nominatim — so rows from before then can still hold
+  `latitude`/`longitude` and a geocoded `place`; the columns stay because
+  dropping them is not additive. (Stills still prefill a blank place from GPS on
+  the Add page, through the same [`lib/geo/`](../src/lib/geo).)
 - **The editor** (`components/admin/post-editor/`) draws the post on the same
   sheet, each block edited in place: text through TipTap with everything the
   schema cannot hold switched off, so a paste is reduced to what a post can
@@ -404,6 +402,22 @@ links held to http(s), mailto and on-site targets.
   and its admin card use its cover — any trip photo or still picked with *Make
   cover* in the tray, stored as `cover` in the body JSON, else its first photo
   (`coverImage` in [`lib/post/media.ts`](../src/lib/post/media.ts)).
+- **The index** (`/journal`, [`JournalIndex`](../src/components/journal/JournalIndex.tsx))
+  is a contents column beside the sheet of entries: *Topics*, *Places* and
+  *Archive*, each line a link with a count. Each entry carries its cover as a
+  small square thumbnail at the end of the row, never a large plate. Topics are a
+  fixed list in code ([`lib/post/topics.ts`](../src/lib/post/topics.ts)), ticked
+  in the editor's outline and stored as `topics` in the body JSON, like the
+  cover, so no schema change was needed. Places are the `JournalPhoto.place`
+  names of the photos the post's blocks show, and Archive groups posts by the
+  UTC month they were published in ([`lib/post/contents.ts`](../src/lib/post/contents.ts)).
+  One filter applies at a time, through `?topic=`, `?place=` or `?month=`. It is
+  read on the client, as on the photo wall, so the page stays static. Below
+  72rem the column becomes a "Filed under" strip across the top of the sheet,
+  months included. The rows come from `loadJournalEntries`, which batches covers
+  and places for every block-format post into two queries; a post still stored
+  as Markdown takes the per-post `loadPostBody` path, with its own queries. The
+  home page's latest posts use the same rows.
 
 ### Admin
 
@@ -664,7 +678,7 @@ Columns whose *shape* carries a decision:
 | `BlogPost.markdownContent` | Read only for posts whose `content` is null, never written by the editor. Kept so the change stayed additive; droppable once every post has been saved from the editor. |
 | `JournalPhoto` | A post's own uploads, apart from `Photo` so a trip never reaches the stills wall. `onDelete: Cascade` from the post; the R2 objects are `deletePost`'s to remove. `category` is a string, not an enum, so the list can change without a schema change. |
 | `JournalPhoto.takenAt` | The camera's wall-clock time in UTC fields, so a trip's days are the same on every machine. Like `Photo.takenAt`, unrecoverable once the upload has stripped EXIF. |
-| `JournalPhoto.latitude` / `longitude` / `place` | GPS rounded to three decimals, and the name it was given (or one typed over it). The coordinates stay server-side — `JOURNAL_PHOTO_SELECT` and every public select leave them out. Unrecoverable for photos uploaded before they were kept, except by re-picking the original. |
+| `JournalPhoto.latitude` / `longitude` / `place` | `place` is typed in the tray and published on the journal index. The coordinates are no longer written; rows uploaded before 2026-12 may still hold them (rounded to three decimals) and a geocoded `place`. They stay server-side — `JOURNAL_PHOTO_SELECT` and every public select leave them out. |
 | `JournalPhoto.thumbUrl` | A 480px WebP made in the browser at upload, for the editor's tray, which otherwise draws every trip photo at full size. Null on rows from before it existed until `npm run backfill:thumbs` fills them; the tray falls back to `imageUrl`. Deleted with its photo. |
 | `JournalPhoto.fingerprint` | Difference hash of the stored image, for the tray's duplicate check. Null on rows from before it existed until `npm run backfill:fingerprints` fills them; a null never matches. |
 | `Announcement.refId` | Points at a `Photo`, `Video` or `BlogPost` depending on `kind`, so it cannot be a foreign key; deleted content is dropped when the batch resolves. |
