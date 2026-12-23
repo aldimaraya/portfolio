@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { pageBusy, serverPageBusy, subscribePageBusy } from './page-busy';
+import { followedPageLink } from './page-link';
 
 type Phase = 'idle' | 'loading' | 'done';
 
@@ -38,16 +39,7 @@ export function NavigationProgress() {
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
-      const anchor = (event.target as Element | null)?.closest?.('a');
-      if (!anchor || anchor.hasAttribute('download')) return;
-      if (anchor.target && anchor.target !== '_self') return;
-
-      const url = new URL(anchor.href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname) return;
+      if (!followedPageLink(event)) return;
 
       startedFrom.current = window.location.pathname;
       setPhase('loading');

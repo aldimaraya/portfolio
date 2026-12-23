@@ -59,6 +59,102 @@ test('the animation re-runs on navigation, not just first load', async ({ page }
   expect(await animationOf(page)).toMatchObject({ name: 'page-enter' });
 });
 
+/** Every page animation a tab click sets off, in order, with the page it ran on. */
+async function pageSwap(page: Page) {
+  await page.goto('/photos');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __swap: seen });
+    document.addEventListener('animationstart', (event) => {
+      const element = event.target as Element;
+      if (!element.matches('.page-enter')) return;
+      const { animationDuration } = getComputedStyle(element);
+      seen.push(`${window.location.pathname} ${event.animationName} ${animationDuration}`);
+    });
+  });
+  await page.getByRole('link', { name: 'Journal', exact: true }).click();
+  await expect(page).toHaveURL(/\/journal$/);
+  await page.waitForTimeout(600);
+  // Twice, because the second page to leave is one that arrived this way.
+  await page.getByRole('link', { name: 'Films', exact: true }).click();
+  await expect(page).toHaveURL(/\/films$/);
+  await page.waitForTimeout(600);
+  return page.evaluate(() => (window as unknown as { __swap: string[] }).__swap);
+}
+
+test('on a phone the old page fades out before the new one rises in', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await pageSwap(page)).toEqual([
+    '/photos page-leave 0.14s',
+    '/journal page-enter 0.3s',
+    '/journal page-leave 0.14s',
+    '/films page-enter 0.3s',
+  ]);
+  await expect(page.locator('.page-enter')).toHaveCSS('opacity', '1');
+});
+
+test('on a wide window the page change has no exit', async ({ page }) => {
+  expect(await pageSwap(page)).toEqual(['/journal page-enter 0.15s', '/films page-enter 0.15s']);
+});
+
+test('going back during the fade cancels the tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/newsletter');
+  await page.getByRole('link', { name: 'Photos', exact: true }).click();
+  await expect(page).toHaveURL(/\/photos$/);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('header a[href="/journal"]')?.click();
+    window.history.back();
+  });
+  await expect(page).toHaveURL(/\/newsletter$/);
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/\/newsletter$/);
+  await expect(page.locator('.page-enter')).toHaveCSS('opacity', '1');
+});
+
+test('a second tap during the fade is the one followed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/photos');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('header a[href="/films"]')?.click();
+    document.querySelector<HTMLElement>('header a[href="/journal"]')?.click();
+  });
+  await expect(page).toHaveURL(/\/journal$/);
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(/\/journal$/);
+});
+
+// 1200 is well down the wall; 100 leaves the content's top on screen, which is
+// where Next decides there is nothing to scroll.
+for (const from of [1200, 100]) {
+  test(`a page opened from ${from}px down the last one starts at its top`, async ({ page }) => {
+    // Smooth scrolling is part of what broke this, and `reduce` turns it off.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/photos');
+    await waitForAssets(page);
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), from);
+    expect(await page.evaluate(() => window.scrollY)).toBe(from);
+
+    // Clicked from script: Playwright would scroll the header into view first.
+    await page
+      .getByRole('link', { name: 'Journal', exact: true })
+      .evaluate((link: HTMLElement) => link.click());
+    await expect(page).toHaveURL(/\/journal$/);
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // And going back returns to the place that was left.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/photos$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(from);
+  });
+}
+
 test('it settles to no transform, leaving sticky positioning intact', async ({ page }) => {
   await page.goto('/films');
 
@@ -315,6 +411,70 @@ test.describe('the lightbox', () => {
   });
 });
 
+test.describe('a photo opened from a link', () => {
+  test('fills the window from its first frame', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.evaluate(() => {
+      const widths: number[] = [];
+      Object.assign(window, { __widths: widths });
+      const tick = () => {
+        const dialog = document.querySelector<HTMLElement>('.lightbox');
+        // Layout width, which the lightbox's own scale-in does not touch.
+        if (dialog) widths.push(dialog.offsetWidth);
+        if (widths.length < 30) requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    const link = page.locator('main a[href*="photo="]').first();
+    if ((await link.count()) === 0) test.skip(true, 'No photos on the home page');
+    await link.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(800);
+    const widths = await page.evaluate(
+      () => (window as unknown as { __widths: number[] }).__widths,
+    );
+    expect([...new Set(widths)]).toEqual([390]);
+  });
+
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`closes onto its place on the wall without a jump (${reducedMotion})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/photos');
+      const frames = page.locator('[data-photo-id]');
+      if ((await frames.count()) < 12) test.skip(true, 'Not enough photos to scroll past');
+      const id = await frames.nth(11).getAttribute('data-photo-id');
+
+      await page.goto(`/photos?photo=${id}`);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.waitForTimeout(1200);
+
+      // Every frame from the dismissal on: the jump came as the fade ended, so a
+      // reading taken once it had settled would look right either way.
+      await page.evaluate(() => {
+        const positions: number[] = [];
+        Object.assign(window, { __positions: positions });
+        const tick = () => {
+          positions.push(Math.round(window.scrollY));
+          if (positions.length < 60) requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.waitForTimeout(1000);
+
+      const positions = await page.evaluate(
+        () => (window as unknown as { __positions: number[] }).__positions,
+      );
+      expect([...new Set(positions)]).toHaveLength(1);
+      expect(positions[0]).toBeGreaterThan(0);
+      await expect(page.locator(`[data-photo-id="${id}"]`)).toBeInViewport();
+    });
+  }
+});
+
 test.describe('the film strip', () => {
   test('staggers its frames like the wall', async ({ page }) => {
     await page.goto('/films');
@@ -401,6 +561,17 @@ test.describe('reduced motion', () => {
       name: 'page-fade',
       duration: '0.12s',
     });
+  });
+
+  test('fades the phone page change without moving it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await pageSwap(page)).toEqual([
+      '/photos page-leave 0.14s',
+      '/journal page-fade 0.3s',
+      '/journal page-leave 0.14s',
+      '/films page-fade 0.3s',
+    ]);
   });
 
   test('flattens the wall stagger', async ({ page }) => {
