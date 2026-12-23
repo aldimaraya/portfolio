@@ -25,13 +25,13 @@ export const SITE_DESCRIPTION =
   'what I’ve been up to.';
 
 /**
- * The home page's opening line. A placeholder until the about text is written —
- * it is the first prose on the page a name search lands on, so it should say who
- * this is in the owner's own words.
+ * The home page's opening line, in the owner's own words: it is the first prose
+ * on the page a name search lands on. The end of it is the nav in order, songs
+ * being most of what the films are.
  */
 export const HOME_INTRO =
-  'Hi, I’m Aldi. This is where I keep my life — what I’ve been up to, the ' +
-  'photos I took along the way, and the occasional film.';
+  'Hi, I’m Aldi. This is where I keep my life, and the things I make along the ' +
+  'way: the photos, the films, the songs, and the stories behind them.';
 
 export const NAV_TABS = [
   { href: '/photos', label: 'Photos' },
