@@ -1,9 +1,9 @@
 'use client';
 
 import { ClipRow, type RollClip } from '@/components/motion/ClipRow';
+import { useNarrow } from '@/components/site/useNarrow';
 import { shuffle } from '@/lib/color/sort';
 import { ClipCards } from './ClipCards';
-import { useNarrow } from './useNarrow';
 import { useVisitSeed } from './useVisitSeed';
 
 export interface PlacedClip {

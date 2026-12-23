@@ -269,7 +269,7 @@ function TheaterIcon() {
         stroke="currentColor"
         strokeWidth="1.5"
       />
-      <path d="M3 9.25h8' stroke='currentColor' strokeWidth='1.5" />
+      <path d="M3 9.25h8" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }

@@ -5,9 +5,10 @@ import { CARD_PADDING, FRAME_HEIGHT, Polaroid, type PolaroidPhoto } from './Pola
 import { Lightbox } from './Lightbox';
 import { DevelopingLoader } from '@/components/site/DevelopingLoader';
 import { justifyRows } from '@/lib/photo/justify';
-import { PHONE_BELOW, PHONE_PORTRAIT_CROP, phoneWallCells } from '@/lib/photo/phone-grid';
+import { PHONE_PORTRAIT_CROP, phoneWallCells } from '@/lib/photo/phone-grid';
 import { photoCaption } from '@/lib/photo/caption';
 import { useAssetsReady } from '@/components/site/useAssetsReady';
+import { useNarrow } from '@/components/site/useNarrow';
 
 /**
  * Justified rows: justifyRows packs the photos into rows that span the measured
@@ -84,9 +85,8 @@ export function PolaroidWall({
 }) {
   /**
    * The open photo, by id rather than position: a phone's wall is in a slightly
-   * different order from a wide one (see `cells` below), and the wall only learns
-   * which it is once measured — a position taken before that would name a
-   * different photo after.
+   * different order from a wide one (see `cells` below), so a position taken
+   * before the window crosses the breakpoint would name a different photo after.
    */
   const [openId, setOpenId] = useState<string | null>(null);
   /** Opened by openPhotoId rather than a click — see Lightbox's `expand`. */
@@ -126,7 +126,7 @@ export function PolaroidWall({
   const frames = useRef(new Map<string, HTMLButtonElement>());
 
   /**
-   * Below PHONE_BELOW the wall is not justified rows but a two-column grid —
+   * On a phone (useNarrow) the wall is not justified rows but a two-column grid —
    * portraits paired at one crop, landscapes across a whole row — because rows
    * packed to a phone's width put a 120px portrait beside a 230px landscape and
    * wrapped one title but not the other, so no two cards in a row matched. The
@@ -135,7 +135,7 @@ export function PolaroidWall({
    * the wall by position — the lightbox's arrows, its expand and shrink — walks
    * it rather than `photos`.
    */
-  const narrow = wallWidth > 0 && wallWidth < PHONE_BELOW;
+  const narrow = useNarrow();
   const cells = useMemo(
     () => (narrow ? phoneWallCells(photos) : photos.map((photo) => ({ photo, wide: false }))),
     [photos, narrow],
@@ -154,7 +154,9 @@ export function PolaroidWall({
    * photo opened from a link — the home page's frames, an edit's way back —
    * which arrives with the wall at its top, and the photo arrowed to from the
    * one clicked; either way, closing the lightbox should leave the visitor at the
-   * photo they were looking at, not wherever the wall happened to be. Instant,
+   * photo they were looking at, not wherever the wall happened to be. Only when
+   * none of it shows: a clicked frame is often cut by the edge of the window, and
+   * scrolling to that one would move the wall out from under the click. Instant,
    * not smooth: it happens behind the overlay, and the shrink that follows needs
    * the frame's final position.
    */
@@ -164,7 +166,7 @@ export function PolaroidWall({
       const frame = id ? frames.current.get(id) : undefined;
       if (!frame) return null;
       const rect = frame.getBoundingClientRect();
-      if (rect.top >= 0 && rect.bottom <= window.innerHeight) return rect;
+      if (rect.bottom > 0 && rect.top < window.innerHeight) return rect;
       frame.scrollIntoView({ block: 'center', behavior: 'instant' });
       return frame.getBoundingClientRect();
     },
@@ -172,7 +174,10 @@ export function PolaroidWall({
   );
 
   // Width, not a breakpoint: the packing has to react to the sidebar-less mobile
-  // layout and to a window drag alike, and only the real box knows.
+  // layout and to a window drag alike, and only the real box knows. Re-attached
+  // when the wall comes back from empty: filters that match nothing unmount the
+  // box, and the observer would go on watching the old one.
+  const empty = photos.length === 0;
   useLayoutEffect(() => {
     const wall = wallRef.current;
     if (!wall) return;
@@ -184,7 +189,7 @@ export function PolaroidWall({
     });
     observer.observe(wall);
     return () => observer.disconnect();
-  }, []);
+  }, [empty]);
 
   /**
    * Keyed by id rather than index so the lookup survives a filter change, where

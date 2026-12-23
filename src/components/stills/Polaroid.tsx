@@ -118,9 +118,11 @@ export function Polaroid({
         <div className={`text-xs font-bold tracking-[0.04em] uppercase${crop ? ' truncate' : ''}`}>
           {caption.heading}
         </div>
-        {caption.meta ? (
+        {/* Kept when cropping even if empty: a card one line shorter than its
+            neighbour would leave the row uneven. */}
+        {caption.meta || crop ? (
           <div className="mt-0.5 truncate font-mono text-[0.65rem] leading-tight tracking-[0.05em] text-gold uppercase">
-            {caption.meta}
+            {caption.meta || '\u00a0'}
           </div>
         ) : null}
       </div>

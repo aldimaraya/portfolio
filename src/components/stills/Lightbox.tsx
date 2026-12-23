@@ -119,8 +119,8 @@ export function Lightbox({
   const [direct, setDirect] = useState<string | null>(null);
   /** Whether the expand ran, which is also whether the shrink should. */
   const expanded = useRef(false);
-  /** The index the last render showed, for the direction of the slide. */
-  const shown = useRef(index);
+  /** What the last render showed, for whether to slide and in which direction. */
+  const shown = useRef({ index, id: photo?.id });
   /** Live touch: where the finger landed, and how far it has travelled. */
   const drag = useRef<{
     x: number;
@@ -281,13 +281,15 @@ export function Lightbox({
   useLayoutEffect(() => {
     const figure = figureRef.current;
     const previous = shown.current;
-    shown.current = index;
+    shown.current = { index, id: photo?.id };
 
-    if (!figure || previous === index || closing || prefersReducedMotion()) return;
+    // By photo, not index: the wall's order changes with the layout, and the same
+    // photo at a new position has not gone anywhere.
+    if (!figure || previous.id === photo?.id || closing || prefersReducedMotion()) return;
 
     // Modular, so the wrap from the last photo to the first still slides
     // forwards rather than racing back through the whole set.
-    const forward = (index - previous + photos.length) % photos.length <= photos.length / 2;
+    const forward = (index - previous.index + photos.length) % photos.length <= photos.length / 2;
 
     figure.animate(
       [
@@ -296,7 +298,7 @@ export function Lightbox({
       ],
       { duration: SLIDE_MS, easing: EASE },
     );
-  }, [index, photos.length, closing]);
+  }, [index, photo?.id, photos.length, closing]);
 
   /** Follows the finger, then either completes the swipe or springs back. */
   const onTouchStart = (event: React.TouchEvent) => {

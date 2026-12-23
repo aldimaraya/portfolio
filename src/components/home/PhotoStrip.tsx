@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GateLoader, useGatedAsset, useGateHold } from '@/components/site/AssetGate';
+import { useNarrow } from '@/components/site/useNarrow';
 import { CARD_PADDING, Polaroid, type PolaroidPhoto } from '@/components/stills/Polaroid';
 import { justifyRows } from '@/lib/photo/justify';
-import { PHONE_BELOW, PHONE_PORTRAIT_CROP, phoneGrid } from '@/lib/photo/phone-grid';
+import { PHONE_PORTRAIT_CROP, phoneGrid } from '@/lib/photo/phone-grid';
 import { shuffle } from '@/lib/color/sort';
 import { OPEN_PHOTO_PARAM } from '@/lib/photo/lightbox-link';
 import { useVisitSeed } from './useVisitSeed';
@@ -17,14 +18,13 @@ const GAP = 20;
 const TARGET_HEIGHT = 220;
 
 /**
- * Below this width the strip stops packing justified rows and deals two rows of
- * level cards instead (lib/photo/phone-grid.ts). Packed at a phone's width, a
+ * The crop on a phone (useNarrow), where the strip stops packing justified rows
+ * and deals two rows of level cards instead (lib/photo/phone-grid.ts). Packed at a phone's width, a
  * frame came out 90 to 170px wide, and its title wrapped to one, two or three
  * lines depending on which — so the cards in a row stood at different heights,
  * and a long word ran out of its card. A fixed crop per row and one-line captions
  * keep every row level.
  */
-const NARROW_BELOW = PHONE_BELOW;
 const NARROW_CROP = PHONE_PORTRAIT_CROP;
 
 /**
@@ -46,8 +46,8 @@ const CAPTION_ALLOWANCE = 58;
 /**
  * A fresh deal of stills on every load, as justified rows of the wall's own
  * polaroids — the same packing as /photos, cut off after the first row. On a
- * phone, a grid of pairs and the odd full-width landscape instead (see NARROW_BELOW). Shuffled before packing rather
- * than after, so the row is justified around the photos actually shown. A row rather
+ * phone, a grid of pairs and the odd full-width landscape instead (see
+ * NARROW_CROP). Shuffled before packing rather than after, so the row is justified around the photos actually shown. A row rather
  * than a fixed count: a row is complete at every width, where a fixed count
  * leaves a ragged end on one screen and an empty slot on another.
  *
@@ -71,15 +71,14 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
     return () => observer.disconnect();
   }, []);
 
-  const narrow = width > 0 && width < NARROW_BELOW;
-
+  const narrow = useNarrow();
   const seed = useVisitSeed();
 
   const placed = useMemo((): Placed[] => {
     // Nothing until the seed is in too: a frame placed from the unshuffled order
     // would start fetching its image, and count into the gate, only to be
     // replaced a render later.
-    if (width === 0 || seed === null) return [];
+    if (width === 0 || seed === null || narrow === null) return [];
     if (narrow)
       return phoneGrid(shuffle(photos, seed)).flatMap((row): Placed[] =>
         row.kind === 'wide'
