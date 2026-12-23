@@ -99,6 +99,22 @@ test('on a wide window the page change has no exit', async ({ page }) => {
   expect(await pageSwap(page)).toEqual(['/journal page-enter 0.15s', '/films page-enter 0.15s']);
 });
 
+test('going back during the fade cancels the tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/newsletter');
+  await page.getByRole('link', { name: 'Photos', exact: true }).click();
+  await expect(page).toHaveURL(/\/photos$/);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('header a[href="/journal"]')?.click();
+    window.history.back();
+  });
+  await expect(page).toHaveURL(/\/newsletter$/);
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/\/newsletter$/);
+  await expect(page.locator('.page-enter')).toHaveCSS('opacity', '1');
+});
+
 test('a second tap during the fade is the one followed', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/photos');

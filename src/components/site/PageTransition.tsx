@@ -103,9 +103,13 @@ function useLeaveBeforeFollowing(pathname: string) {
 
     // A page left by a full load can be shown again exactly as it was: faded.
     window.addEventListener('pageshow', comeBack);
+    // Going back during the fade, or while a slow page is still on its way, takes
+    // the tap back too: it would otherwise go off after the page had changed.
+    window.addEventListener('popstate', comeBack);
     document.addEventListener('click', onClick, true);
     return () => {
       window.removeEventListener('pageshow', comeBack);
+      window.removeEventListener('popstate', comeBack);
       document.removeEventListener('click', onClick, true);
       clearTimeout(follow);
       clearTimeout(restore);
@@ -134,11 +138,6 @@ function useLeaveBeforeFollowing(pathname: string) {
  *
  * `children` arrives as a prop, so marking this file a client component does not
  * pull the pages themselves across the boundary — they stay server-rendered.
- *
- * Known cost: the remount discards the browser's scroll position on a back
- * navigation. Accepted deliberately — the alternative is animating without a
- * remount, which means tracking navigation direction and only animating forward,
- * for a gain that is invisible on three short pages.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
