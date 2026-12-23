@@ -11,7 +11,7 @@ test('the root is a home page that leads on to each surface', async ({ page }) =
   await expect(page).toHaveURL(/\/$/);
   // Each section's way on is only drawn when that surface has content, so this
   // asserts the newsletter signup, which is always there, and nothing else.
-  await expect(page.getByRole('heading', { name: 'Get new things by email' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Newsletter' })).toBeVisible();
 });
 
 test('the three public tabs are navigable, and back again', async ({ page }) => {

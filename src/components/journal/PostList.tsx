@@ -13,24 +13,14 @@ const TOPICS_SHOWN = 3;
 
 /**
  * The journal's contents, ruled off entry by entry with dates in the margin and
- * the post's cover as a small square at the end of the row. Shared by /journal
- * and the home page so the latest posts read as a torn-off corner of the same
- * sheet, not a second design for the same list.
+ * the post's cover as a small square at the end of the row.
  *
  * The cover is a thumbnail, never a plate: the index is read as a list of
  * titles, and a picture at any real size turns it into a gallery of one
  * photo per post. A post with no photos leaves the column empty rather than
  * pulling its text across, so the titles keep one measure down the sheet.
  */
-export function PostList({
-  posts,
-  headingLevel = 'h2',
-}: {
-  posts: JournalEntry[];
-  /** h3 where the list sits under a section heading of its own, as on the home page. */
-  headingLevel?: 'h2' | 'h3';
-}) {
-  const Heading = headingLevel;
+export function PostList({ posts }: { posts: JournalEntry[] }) {
   return (
     <ul className="journal-entries">
       {posts.map((post) => (
@@ -39,7 +29,7 @@ export function PostList({
             <time dateTime={post.publishedAt} className="journal-margin journal-entry-date">
               {formatPostDate(new Date(post.publishedAt))}
             </time>
-            <Heading className="journal-entry-title">{post.title}</Heading>
+            <h2 className="journal-entry-title">{post.title}</h2>
             <EntryLine location={post.location} topics={post.topics} />
             {/* Capped independently of the column: at the sheet's width an
                 uncapped excerpt runs past 90 characters a line. */}
@@ -77,7 +67,7 @@ function EntryLine({ location, topics }: { location: string | null; topics: stri
  * Decorative — the title beside it names the link — so it carries no alt.
  * `sizes` is the box at either width, which keeps the optimiser on its two
  * smallest renditions; a cover from outside our bucket is drawn as it is. The
- * home page's phone cards (components/home/PostCards) pass their own.
+ * home page's posts (components/home/{PostFeature,PostCards}) pass their own.
  */
 export function CoverThumb({
   src,
