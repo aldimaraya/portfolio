@@ -287,6 +287,11 @@ generation every time a preview was redone.
   page counts as busy, and the click-to-ready progress bar
   ([`NavigationProgress`](../src/components/site/NavigationProgress.tsx)) keeps
   running through it, so a click, the loader and the cascade read as one wait.
+- **Page changes ease out and in on phones**: below 800px the old page fades for
+  140ms and the next rises in over 300ms, through React's `<ViewTransition>`
+  ([`PageTransition`](../src/components/site/PageTransition.tsx), Next's
+  `experimental.viewTransition`). Wider windows, back/forward and browsers without
+  view transitions get a 150ms entrance only.
 
 ### Films
 

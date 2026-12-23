@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   // MagicDNS name (machine.tailnet.ts.net) is a different origin from the 100.*
   // address and needs its own entry; a `*` here is exactly one label.
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.16.*.*', '100.*.*.*', '*.local', '*.*.ts.net'],
+  // Lets React's <ViewTransition> run on route changes, which is what gives
+  // PageTransition an outgoing page to fade. Nothing animates without one of
+  // those components, so the admin is unaffected.
+  experimental: { viewTransition: true },
   images: {
     remotePatterns: mediaHostname
       ? [{ protocol: 'https', hostname: mediaHostname }]
