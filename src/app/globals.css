@@ -188,8 +188,8 @@ body {
    outside it, because chrome that re-animates on every navigation reads as a
    full page reload rather than a transition.
 
-   This half is the entrance only. The exit needs a picture of the page being
-   left, which is the view transition further down.
+   A wide window gets the entrance only; at this duration the missing exit is not
+   perceptible. A phone gets both — see [data-leaving] below.
 
    The fill mode is `backwards`, not `both`. `both` implies `forwards`, which
    keeps the last keyframe applied for good — and a held `transform: none`
@@ -226,72 +226,24 @@ body {
   animation: page-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* The view transition behind PageTransition. On a wide window it is switched off
-   entirely, leaving the 150ms dissolve above: with nothing animating, the
-   browser ends the transition at once.
-
-   Everything outside the page — header, footer, admin bar, progress bar — skips
-   its snapshot and shows live throughout, so the header holds still and its
-   underline keeps sliding while the page changes beneath it. */
-::view-transition-group(*),
-::view-transition-image-pair(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation: none;
-}
-::view-transition-old(*) {
-  display: none;
-}
-/* The snapshots cover the window while they play. Without this a second tap made
-   before the page has settled would land on them and be lost. */
-::view-transition {
-  pointer-events: none;
-}
-
-/* Named so they are lifted out with the page and stay painted above it; left in
-   the root snapshot they would be drawn beneath the pages for the duration. */
-.nav-progress {
-  view-transition-name: nav-progress;
-}
-.admin-bar {
-  view-transition-name: admin-bar;
-}
-
-/* Gone by a third of the way, then held: the length is what keeps the transition
-   open until the new page has arrived, which the rule for .page-enter below
-   depends on. */
+/* On a phone a page fills the whole screen and swapping it reads as a cut, so the
+   old one fades before the link is followed and the new one takes its time. Both
+   attributes are set by PageTransition, which waits it out. `forwards`
+   holds the page dark from there until the router replaces it; opacity alone, so
+   the hold does not make it a containing block. */
 @keyframes page-leave {
-  from {
-    animation-timing-function: ease-in;
-    opacity: 1;
-  }
-  34%,
   to {
     opacity: 0;
   }
 }
-
-/* Phones only, where a page fills the whole screen and swapping it reads as a
-   cut. One then the other rather than a cross-fade: two pages of photographs
-   dissolving through each other is a muddle, and the dark ground between them
-   reads as a breath. 140ms out, then 300ms in.
-
-   The entrance is .page-enter slowed and delayed, not an animation on
-   ::view-transition-new: WebKit paints the incoming page at full strength
-   whatever that pseudo-element's opacity says, so on an iPhone the two pages sat
-   on top of each other. Only the timings may change here. When the transition
-   ends this rule stops matching, and a different animation-name would then play
-   the entrance a second time. */
-@media (width < 800px) {
-  ::view-transition-old(.page-swap) {
-    animation: page-leave 410ms both;
-    display: block;
-  }
-  :root:active-view-transition .page-enter {
-    --page-drift: 14px;
-    animation-delay: 110ms;
-    animation-duration: 300ms;
-  }
+.page-enter[data-leaving='true'] {
+  animation: page-leave 140ms ease-in forwards;
+}
+/* Not while leaving: a page that arrived this way still carries the attribute, and
+   its 300ms would stretch the exit past the swap, cutting the fade half-way. */
+.page-enter[data-arriving='true']:not([data-leaving='true']) {
+  --page-drift: 14px;
+  animation-duration: 300ms;
 }
 
 /* --- Navigation progress (NavigationProgress.tsx) -------------------------- */

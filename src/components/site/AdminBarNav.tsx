@@ -82,7 +82,7 @@ export function AdminBarNav() {
       ref={rootRef}
       data-testid="admin-bar"
       // max() with the safe-area inset so the button clears a phone's home bar.
-      className="admin-bar fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 font-mono text-xs tracking-[0.15em] uppercase"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 font-mono text-xs tracking-[0.15em] uppercase"
     >
       {open ? (
         <div
