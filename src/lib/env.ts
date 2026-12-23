@@ -35,7 +35,7 @@ const storageSchema = schema.pick({
  * Kept out of `schema` on purpose: the newsletter is optional, and folding its
  * keys into the full check would make `env()` fail on every environment that
  * never set up email — which is every preview deployment, by design (see
- * "Newsletter" in docs/architecture.md).
+ * "Deploying" in README.md).
  */
 const emailSchema = z.object({
   RESEND_API_KEY: z.string().min(1),
