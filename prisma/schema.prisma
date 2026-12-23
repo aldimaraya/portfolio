@@ -298,7 +298,6 @@ model VideoTag {
 // Email is sent when something new goes up, not on a calendar: publishing
 // enqueues an Announcement, and the daily cron sends everything pending as one
 // Dispatch once nothing new has arrived for a while (lib/newsletter/schedule.ts).
-// See "Newsletter" in docs/architecture.md.
 
 // What an Announcement points at. Named for the surfaces a subscriber opts into,
 // not the tables — "stills" is a Photo, "motion" a Video, "journal" a BlogPost.
@@ -402,8 +401,8 @@ model Dispatch {
 // Likes on all three surfaces, views on clips and posts. Both are counted as
 // rows rather than kept as counters on the content tables: the rows are needed
 // anyway to stop one visitor counting twice, and a count derived from them can
-// never drift from them. There are no visitor accounts — see "Likes and views"
-// in docs/architecture.md for what stands in for one.
+// never drift from them. There are no visitor accounts — see
+// lib/engagement/visitor.ts for what stands in for one.
 //
 // refId is a Photo, Video or BlogPost id, and deliberately not a foreign key,
 // for the same reason as Announcement.refId. The delete actions clear an item's

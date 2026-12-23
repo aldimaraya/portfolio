@@ -16,16 +16,15 @@ npm run db:push          # push prisma/schema.prisma to Neon
 npm run db:generate      # regenerate Prisma client (also runs postinstall)
 npm run db:studio
 npm run check:r2         # scripts/check-r2.mjs — verify R2 credentials/bucket
-npm run backfill:photos  # re-compress + backfill stored photos
-npm run backfill:settings
+npm run backfill:photos  # one of several backfill:* scripts; all dry runs unless passed `-- --apply`
 npm run recolor:photos   # scripts/recolor-photos.mjs — re-derive OKLab colour stats
 ```
 
 Single test: `npx vitest run tests/unit/photo/border.test.ts`, or `-t "name"` to filter by test name.
 Single E2E: `npx playwright test tests/e2e/<file> -g "name"`.
 
-Node 20.9+ required (`.nvmrc`). `npm run test:e2e` reuses an already-running dev server locally, so its
-environment is whatever that server was started with.
+Use the Node version in `.nvmrc`. `npm run test:e2e` reuses an already-running dev server locally, so its
+environment is whatever that server was started with — and locally that means the live database and bucket.
 
 ## Stack
 
@@ -37,7 +36,9 @@ single-admin session · Zod 4 · Vitest + Playwright · Vercel.
 ## Architecture
 
 Three public surfaces under `src/app/(site)`: **photos** (`/photos`, colour-sorted photo wall), **films** (`/films`, a list of
-clips, each with its own page at `/films/[id]`), **journal** (posts built from blocks in a visual editor — `lib/post/`). One password-protected `src/app/admin` area manages all of it.
+clips grouped into rolls, each with its own page at `/films/[id]`), **journal** (posts built from blocks in a
+visual editor — `lib/post/`). A newsletter (`lib/newsletter/`) emails subscribers when something new goes up.
+One password-protected `src/app/admin` area manages all of it.
 The first two were `/stills` and `/motion` and still are internally — `ContentKind`, `components/stills`,
 `components/motion`, `lib/admin/{stills,motion}` — because some of those are stored values; `next.config.ts`
 redirects the old URLs, which sent newsletters link to. Use the new names in anything a visitor or the admin reads.
@@ -63,14 +64,15 @@ Load-bearing constraints — these are why the code is shaped this way:
   a typical frame's colour cancels out (sky against land), so a dominant hue is the winner of a very close
   election and orders the wall by noise. Warmth stays meaningful when nothing dominates. `isMonochrome` is
   deliberately measured differently, from per-pixel RMS chroma before any cancellation, so a red car
-  against a cyan sky is not filed as black-and-white. Videos, by contrast, do have a manual `sortOrder`.
+  against a cyan sky is not filed as black-and-white. Videos, by contrast, do have a manual `sortOrder`,
+  comparable only within one roll.
 - **A photo's EXIF never reaches the stored copy, on purpose.** `prepareUpload` (`lib/photo/trim-client.ts`)
   always re-encodes a file that carries EXIF through a canvas before it reaches R2, so a photo's GPS
   coordinates are never published — see `keepsOriginal`. That means `Photo.takenAt` (`lib/photo/date.ts`),
   prefilled from `DateTimeOriginal` at upload, cannot be recovered later from anything already stored: once a
   photo is uploaded without it, the date is gone for good and has to be typed in by hand.
 - **Filters are OR within a type, AND across types**, and live in the URL query string
-  (`lib/filters/parse.ts` ↔ `where.ts`) so filtered views are shareable.
+  (`lib/filters/parse.ts` ↔ `apply.ts`) so filtered views are shareable. Filtering runs in the browser.
 - **`prefers-reduced-motion: reduce` disables sprite animation entirely**, not just softens it.
 - **The motion page's projector reports scrolling; it never drives it.** The roll used to be a sticky
   viewport with a `translateY` mapped off `window.scrollY`, which is what made it scroll strangely on a
@@ -94,6 +96,12 @@ Load-bearing constraints — these are why the code is shaped this way:
   discarding one — the default is a silently published silent clip, and Safari before 26 has no audio
   classes at all. Regenerating preview frames must never re-encode: the stored clip already is the encode.
   4K masters stay offline; the encode is lossy and one-way.
+- **Every public page is static or SSG**, so the `revalidatePath` calls in the admin actions are the only thing
+  that updates one after an edit, and `next build` needs a reachable `DATABASE_URL`. Reading `cookies()` or
+  `searchParams` in a public page or layout makes it dynamic; do that on the client instead.
+- **Only production emails subscribers** (`lib/newsletter/send.ts`): elsewhere, anyone not in
+  `NEWSLETTER_TEST_EMAIL` is dropped, because dev and previews read the real subscriber list. Publishing only
+  queues an `Announcement`; a daily cron sends the batch once it has been quiet for `QUIET_HOURS`.
 - **Likes and views are fetched after hydration, never rendered into a page** (`components/engagement/`,
   `app/api/engagement/*`): the pages are static and shared by every visitor, so their HTML cannot say who
   liked what. Views are recorded only when `VERCEL_ENV` is `production` — dev and previews share the live
@@ -124,24 +132,23 @@ Load-bearing constraints — these are why the code is shaped this way:
   `lib/auth/dev-bypass.ts` were removed before launch; `/admin` needs a real session in every
   environment. Local development therefore needs a working `ADMIN_PASSWORD_HASH` and `SESSION_SECRET`
   — which is the right trade, because development points at the *live* Neon DB and R2 bucket.
+- **Every new query over `Photo` or `Video` needs `draft: false`** unless it is meant to see unpublished
+  uploads. Prisma has no default scope, so nothing adds it for you.
+- **Escape every literal `$` in `.env` as `\$`.** Next expands `$VAR` when it loads the file, which silently
+  blanks part of a bcrypt hash. Quoting does not help.
 - **Env is validated in slices** (`lib/env.ts`): `authEnv()` and `storageEnv()` are memoised and parsed
   lazily, so a half-configured environment only fails where it is actually missing something. Both are
   server-only — never import them from a client component.
 - **Schema changes are not carried by a merge.** Production is `main`; work reaches it by PR from
   `feature/*`. There is no migration history — `db:push` is the only path — so merging promotes code, not
   schema. Push the schema to production *before* merging the code that needs it, and keep the change
-  additive so the deployed code survives the gap. See *Release flow* in `docs/architecture.md`, which also
-  covers preview deployments — they share production's data, and each has its own `next/image` cache, which
-  is what puts the Hobby tier's transformation limit at risk.
+  additive so the deployed code survives the gap. Preview deployments share production's data,
+  and each has its own `next/image` cache, which is what puts the Hobby tier's transformation limit at risk.
 - Comments here explain *why*, not what, and are dense. Match that register when editing.
 
 ## Docs
 
-`docs/architecture.md` describes the site as built — surfaces, features, data model, invariants, ops, and
-the known gaps — and is the document to trust when the others disagree with it. The design spec and the
-task-by-task implementation plan in `docs/superpowers/{specs,plans}/` are history: every task is done, and
-both are flagged as historical at the top. `docs/code-review-findings.md` tracks open defects, ranked by
-cost, with fixed ones struck through rather than deleted — but **security findings never go in it**, or in
-any other tracked doc: this repo is public, so an unfixed weakness written there is published next to the
-source code for it. Raise those as a GitHub private security advisory, or fix them before writing them
-down. Privacy and runaway-cost items may stay in Tier 0; anything that lets someone *in* does not.
+There is no `docs/` folder, on purpose: the old one drifted from the code. This file and `README.md` are the
+only documentation, so correct them in the change that makes them wrong, and put everything else in a comment
+beside the code it describes. **Never write an unfixed security weakness into any tracked file** — this repo
+is public. Raise it as a GitHub private security advisory, or fix it first.
