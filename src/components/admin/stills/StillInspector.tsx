@@ -13,7 +13,7 @@ import { formatTagNames } from '@/lib/tags/parse';
 import { BorderTrimmer } from '../BorderTrimmer';
 import { DeleteButton } from '../DeleteButton';
 import { FIELD, GHOST_BUTTON, GHOST_BUTTON_SM, LABEL } from '../fields';
-import { InspectorTags, PILL_OFF, PILL_ON, REVEAL, STEP, SaveStatus, useAutosave } from '../inspector';
+import { InspectorTags, PILL_OFF, PILL_ON, REVEAL, STEP, SaveStatus, ViewOnSite, useAutosave } from '../inspector';
 import { Icon } from '../shell/Icon';
 import type { Still } from './StillsLibrary';
 
@@ -117,6 +117,7 @@ export function StillInspector({
             </span>
           ) : null}
           <SaveStatus status={status} />
+          <ViewOnSite href={`/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`} />
           <button
             type="button"
             aria-label="Close"
@@ -268,12 +269,12 @@ export function StillInspector({
               Trim white border…
             </button>
           )}
-          <Link
-            href={returnTo ?? `/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
-            className={GHOST_BUTTON}
-          >
-            {returnTo ? '‹ Back to the wall' : 'Open on wall ↗'}
-          </Link>
+          {/* Viewing it fresh is the header's View; this is only the way back to where the edit began. */}
+          {returnTo ? (
+            <Link href={returnTo} className={GHOST_BUTTON}>
+              ‹ Back to the wall
+            </Link>
+          ) : null}
         </div>
         <DeleteButton id={photo.id} action={deletePhoto} onDeleted={onClose} label="Delete photo" />
       </div>

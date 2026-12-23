@@ -12,7 +12,7 @@ import { formatTagNames } from '@/lib/tags/parse';
 import { SelectField } from '../add/SuggestField';
 import { DeleteButton } from '../DeleteButton';
 import { FIELD, GHOST_BUTTON, LABEL } from '../fields';
-import { InspectorTags, REVEAL, STEP, SaveStatus, useAutosave } from '../inspector';
+import { InspectorTags, REVEAL, STEP, SaveStatus, ViewOnSite, useAutosave } from '../inspector';
 import { Icon } from '../shell/Icon';
 import type { Clip, ClipPlace } from './MotionLibrary';
 
@@ -114,6 +114,7 @@ export function ClipInspector({
             {place.group.name} · {place.slot.index + 1} of {total}
           </span>
           <SaveStatus status={status} />
+          <ViewOnSite href={`/films/${encodeURIComponent(clip.id)}`} />
           <button
             type="button"
             aria-label="Close"
@@ -221,9 +222,12 @@ export function ClipInspector({
         </p>
 
         <div className="flex flex-wrap gap-2 border-t border-hairline pt-4 text-sm">
-          <Link href={returnTo ?? `/films/${encodeURIComponent(clip.id)}`} className={GHOST_BUTTON}>
-            {returnTo ? '‹ Back to the clip' : 'Open page ↗'}
-          </Link>
+          {/* Viewing it fresh is the header's View; this is only the way back to where the edit began. */}
+          {returnTo ? (
+            <Link href={returnTo} className={GHOST_BUTTON}>
+              ‹ Back to the clip
+            </Link>
+          ) : null}
           <Link href={`/admin/videos/${encodeURIComponent(clip.id)}`} className={GHOST_BUTTON}>
             Redo preview or cover…
           </Link>
