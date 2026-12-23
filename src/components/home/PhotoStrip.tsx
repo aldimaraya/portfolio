@@ -5,51 +5,38 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GateLoader, useGatedAsset, useGateHold } from '@/components/site/AssetGate';
 import { useNarrow } from '@/components/site/useNarrow';
 import { CARD_PADDING, Polaroid, type PolaroidPhoto } from '@/components/stills/Polaroid';
-import { justifyRows } from '@/lib/photo/justify';
+import { FEATURE_SIDE_CROP, featureGrid } from '@/lib/photo/feature-grid';
 import { PHONE_PORTRAIT_CROP, phoneGrid } from '@/lib/photo/phone-grid';
 import { shuffle } from '@/lib/color/sort';
 import { OPEN_PHOTO_PARAM } from '@/lib/photo/lightbox-link';
 import { useVisitSeed } from './useVisitSeed';
 
-/** Matches the row's gap-5, as the wall's own GAP does. */
+/** gap-5, as on the wall. */
 const GAP = 20;
 
-/** Shorter than the wall's frames: this is a glance, not the wall. */
-const TARGET_HEIGHT = 220;
+/** The polaroid's two hairlines, which its CARD_PADDING leaves out. */
+const CARD_BORDER = 2;
 
 /**
- * The crop on a phone (useNarrow), where the strip stops packing justified rows
- * and deals two rows of level cards instead (lib/photo/phone-grid.ts). Packed at a phone's width, a
- * frame came out 90 to 170px wide, and its title wrapped to one, two or three
- * lines depending on which — so the cards in a row stood at different heights,
- * and a long word ran out of its card. A fixed crop per row and one-line captions
- * keep every row level.
+ * What a cropped polaroid adds above and below its image: the frame's padding
+ * (10 + 14), its hairlines, and the caption — a 10px gap, a 16px line, 2px, and
+ * a 13px line. Both lines are held to one row each when cropping, so this is a
+ * constant, and featureGrid needs it to end both sides on one line.
+ */
+const CARD_CHROME_Y = 67;
+
+/**
+ * The crop on a phone (useNarrow), which gets two rows of level cards instead
+ * (lib/photo/phone-grid.ts). A fixed crop per row and one-line captions keep
+ * every row level.
  */
 const NARROW_CROP = PHONE_PORTRAIT_CROP;
 
 /**
- * A frame to draw: sized by the row packing on a wide screen, or a cell of the
- * phone grid — a portrait cropped to NARROW_CROP, or a landscape across the row
- * at its own shape (lib/photo/phone-grid.ts).
- */
-type Placed =
-  | { id: string; kind: 'row'; width: number; height: number }
-  | { id: string; kind: 'cell'; wide: boolean };
-
-/**
- * Below the image: the frame's bottom padding plus the two caption lines. Only
- * used to hold the strip's height open until it has been measured, so a guess a
- * few pixels out costs nothing but a small settle on hydration.
- */
-const CAPTION_ALLOWANCE = 58;
-
-/**
- * A fresh deal of stills on every load, as justified rows of the wall's own
- * polaroids — the same packing as /photos, cut off after the first row. On a
- * phone, a grid of pairs and the odd full-width landscape instead (see
- * NARROW_CROP). Shuffled before packing rather than after, so the row is justified around the photos actually shown. A row rather
- * than a fixed count: a row is complete at every width, where a fixed count
- * leaves a ragged end on one screen and an empty slot on another.
+ * A fresh deal of stills on every load, as the wall's own polaroids: one
+ * landscape at size with four portraits beside it, or two on a narrower window
+ * (lib/photo/feature-grid.ts). On a phone, a grid of pairs and the odd
+ * full-width landscape instead (see NARROW_CROP).
  *
  * Each frame opens that photo in the wall's lightbox rather than leading to a
  * page of its own; there is no per-photo page.
@@ -74,60 +61,85 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
   const narrow = useNarrow();
   const seed = useVisitSeed();
 
-  const placed = useMemo((): Placed[] => {
-    // Nothing until the seed is in too: a frame placed from the unshuffled order
-    // would start fetching its image, and count into the gate, only to be
-    // replaced a render later.
-    if (width === 0 || seed === null || narrow === null) return [];
-    if (narrow)
-      return phoneGrid(shuffle(photos, seed)).flatMap((row): Placed[] =>
-        row.kind === 'wide'
-          ? [{ id: row.photo.id, kind: 'cell', wide: true }]
-          : row.photos.map((photo) => ({ id: photo.id, kind: 'cell', wide: false })),
-      );
-    const rows = justifyRows(
-      shuffle(photos, seed).map((photo) => ({
-        id: photo.id,
-        ratio: photo.height > 0 ? photo.width / photo.height : 1,
-      })),
-      width,
-      { targetHeight: TARGET_HEIGHT, gap: GAP, padding: CARD_PADDING },
-    );
-    // Only complete rows: the packing leaves the last one at the target height
-    // rather than stretched, so a short final row would end ragged.
-    const complete = rows.length > 1 ? rows.slice(0, -1) : rows;
-    return (complete[0] ?? []).map(({ id, width, height }) => ({
-      id,
-      kind: 'row' as const,
-      width,
-      height,
-    }));
-  }, [photos, width, narrow, seed]);
-
-  const byId = useMemo(() => new Map(photos.map((photo) => [photo.id, photo])), [photos]);
+  // Nothing until the seed is in: a frame placed from the unshuffled order would
+  // start fetching its image, and count into the gate, only to be replaced a
+  // render later.
+  const dealt = useMemo(() => (seed === null ? null : shuffle(photos, seed)), [photos, seed]);
+  const phone = useMemo(() => (dealt && narrow ? phoneGrid(dealt) : null), [dealt, narrow]);
+  const feature = useMemo(
+    () =>
+      dealt && narrow === false && width > 0
+        ? featureGrid(dealt, width, {
+            gap: GAP,
+            chromeX: CARD_PADDING + CARD_BORDER,
+            chromeY: CARD_CHROME_Y,
+          })
+        : null,
+    [dealt, narrow, width],
+  );
+  const placed = Boolean(phone || feature);
 
   // Until measured there are no frames to register, and a gate with nothing
   // registered would open on the spot.
-  useGateHold(placed.length === 0);
+  useGateHold(!placed);
 
   return (
     <div
       ref={stripRef}
-      className={
-        narrow ? 'relative grid grid-cols-2 gap-3.5' : 'relative flex flex-wrap items-start gap-5'
-      }
       // Held open before measurement so the sections below do not jump up and
-      // back down when the row arrives.
-      style={{
-        minHeight: placed.length === 0 ? TARGET_HEIGHT + CAPTION_ALLOWANCE : undefined,
-      }}
+      // back down when the frames arrive. A little under what either layout comes
+      // to, so it only ever settles downwards.
+      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[46vw] wall:min-h-[530px]'}`}
     >
       <GateLoader />
-      {placed.map((item, index) => {
-        const photo = byId.get(item.id);
-        if (!photo) return null;
-        return <StripFrame key={item.id} photo={photo} place={item} index={index} />;
-      })}
+      {phone ? (
+        <div className="grid grid-cols-2 gap-3.5">
+          {phone
+            .flatMap((row) => (row.kind === 'wide' ? [row.photo] : row.photos).map((photo) => ({
+              photo,
+              wide: row.kind === 'wide',
+            })))
+            .map(({ photo, wide }, index) => (
+              <StripFrame
+                key={photo.id}
+                photo={photo}
+                crop={wide ? photo.width / photo.height : NARROW_CROP}
+                sizes={wide ? '100vw' : '50vw'}
+                index={index}
+                className={wide ? 'col-span-2' : ''}
+              />
+            ))}
+        </div>
+      ) : null}
+      {feature ? (
+        <div className="flex items-start gap-5">
+          <div className="shrink-0" style={{ width: feature.leadWidth }}>
+            <StripFrame
+              photo={feature.lead}
+              crop={feature.leadRatio}
+              sizes={`${Math.round(feature.leadWidth)}px`}
+              index={0}
+            />
+          </div>
+          {feature.sides.length > 0 ? (
+            <div
+              className="grid min-w-0 flex-1 gap-5"
+              style={{ gridTemplateColumns: `repeat(${feature.columns}, minmax(0, 1fr))` }}
+            >
+              {feature.sides.map((photo, index) => (
+                <StripFrame
+                  key={photo.id}
+                  photo={photo}
+                  crop={FEATURE_SIDE_CROP}
+                  // A lone card beside the lead is far wider than one of a block.
+                  sizes={feature.sides.length === 1 ? '40vw' : '220px'}
+                  index={index + 1}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -135,37 +147,31 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
 /** One frame, as its own component so it can count itself into the gate. */
 function StripFrame({
   photo,
-  place,
+  crop,
+  sizes,
   index,
+  className = '',
 }: {
   photo: PolaroidPhoto;
-  place: Placed;
+  crop: number;
+  sizes: string;
   index: number;
+  className?: string;
 }) {
   const onSettled = useGatedAsset();
   return (
     <Link
       href={`/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
-      className={`stagger-in block${place.kind === 'cell' && place.wide ? ' col-span-2' : ''}`}
+      className={`stagger-in block ${className}`}
       style={{ '--stagger': `${index * 45}ms` } as React.CSSProperties}
     >
-      {place.kind === 'row' ? (
-        <Polaroid
-          photo={photo}
-          height={place.height}
-          width={place.width}
-          priority={index < 3}
-          onSettled={onSettled}
-        />
-      ) : (
-        <Polaroid
-          photo={photo}
-          crop={place.wide ? photo.width / photo.height : NARROW_CROP}
-          sizes={place.wide ? '100vw' : '50vw'}
-          priority={index < 2}
-          onSettled={onSettled}
-        />
-      )}
+      <Polaroid
+        photo={photo}
+        crop={crop}
+        sizes={sizes}
+        priority={index < 2}
+        onSettled={onSettled}
+      />
     </Link>
   );
 }
