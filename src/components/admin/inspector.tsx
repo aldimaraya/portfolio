@@ -113,6 +113,7 @@ export function ViewOnSite({ href }: { href: string }) {
       href={href}
       target="_blank"
       title="View on the site"
+      aria-label="View on the site (opens in a new tab)"
       className="flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs text-ash transition-colors hover:bg-white/8 hover:text-bone lg:h-8"
     >
       <Icon name="external" size={14} />

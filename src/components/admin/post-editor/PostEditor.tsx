@@ -493,7 +493,7 @@ export function PostEditor({ post, blocks: initialBlocks, cover: initialCover, t
         {/* Up here rather than under the post, so it is a tap away on a phone. Saved
             changes only: the public page is what was last saved, not this editor. */}
         {draft ? null : (
-          <Link href={`/journal/${slug}`} target="_blank" className="editor-button" title="View the published post">
+          <Link href={`/journal/${encodeURIComponent(slug)}`} target="_blank" className="editor-button" title="View the published post">
             View ↗
           </Link>
         )}
