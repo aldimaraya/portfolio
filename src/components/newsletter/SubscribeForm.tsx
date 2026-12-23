@@ -12,8 +12,9 @@ import { PreferenceFields } from './PreferenceFields';
  * needs to appear in this browser.
  *
  * `fixedPrefs` skips the checkboxes for a form whose context already says what
- * the reader wants — under a post, that is the next post. The choice can be
- * widened later from the manage link in every email.
+ * the reader wants — under a post, that is the next post; on the home page,
+ * everything. The choice can be changed later from the manage link in every
+ * email.
  */
 export function SubscribeForm({
   autoFocus,
@@ -24,7 +25,11 @@ export function SubscribeForm({
   autoFocus?: boolean;
   onSubscribed?: () => void;
   fixedPrefs?: Preferences;
-  /** Email and button on one line, label hidden — for places short on height. */
+  /**
+   * Email and button on one line at every width, label hidden — for places short
+   * on height. A phone keeps the row too: stacked, the button was a second
+   * full-width bar under the field.
+   */
   inline?: boolean;
 }) {
   const emailId = useId();
@@ -88,7 +93,7 @@ export function SubscribeForm({
 
   return (
     <form onSubmit={submit} className={inline ? 'flex flex-col gap-3' : 'flex flex-col gap-5'}>
-      <div className={inline ? 'flex flex-col gap-2 sm:flex-row' : 'flex flex-col gap-2'}>
+      <div className={inline ? 'flex gap-2' : 'flex flex-col gap-2'}>
         <label
           htmlFor={emailId}
           className={inline ? 'sr-only' : 'font-mono text-xs tracking-[0.15em] text-ash uppercase'}

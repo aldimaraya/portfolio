@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { ClipSample } from '@/components/home/ClipSample';
 import { PhotoStrip } from '@/components/home/PhotoStrip';
+import { PostCards } from '@/components/home/PostCards';
 import { PostList } from '@/components/journal/PostList';
 import { SubscribeForm } from '@/components/newsletter/SubscribeForm';
+import { DEFAULT_PREFERENCES } from '@/lib/newsletter/kinds';
 import { AssetGate } from '@/components/site/AssetGate';
 import { JsonLd } from '@/components/site/JsonLd';
 import { db } from '@/lib/db';
@@ -23,6 +25,13 @@ export const metadata: Metadata = {
 };
 
 const LATEST_POSTS = 3;
+/**
+ * A hairline above each media section on a phone. Stacked in one column, the
+ * sections are all pictures now, and one section's last cards ran straight into
+ * the next one's heading with nothing but a gap to say where one ended. The wide
+ * layout has the sections' own differing shapes to do that.
+ */
+const PHONE_RULE = 'max-strip:border-t max-strip:border-hairline max-strip:pt-7';
 const SAMPLE_CLIPS = 3;
 /**
  * What the strip deals from: the newest this many, which today is the whole
@@ -53,7 +62,14 @@ export default async function HomePage() {
       where: { draft: false },
       orderBy: { publishedAt: 'desc' },
       take: LATEST_POSTS,
-      select: { id: true, slug: true, title: true, content: true, markdownContent: true, publishedAt: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        content: true,
+        markdownContent: true,
+        publishedAt: true,
+      },
     }),
     db.blogPost.count({ where: { draft: false } }),
     db.photo.findMany({
@@ -111,7 +127,7 @@ export default async function HomePage() {
   const strip = photos.map((photo) => ({ ...photo, settings: toSettings(photo.settings) }));
 
   return (
-    <main className="flex flex-col gap-14 max-strip:gap-10">
+    <main className="flex flex-col gap-14 max-strip:gap-9">
       <JsonLd schema={websiteSchema()} />
       <JsonLd schema={personSchema(links)} />
 
@@ -124,16 +140,16 @@ export default async function HomePage() {
       {/* One gate for both media sections, so the strip and the clips cascade in
           together once their images are in, the way the wall does — the intro
           and the journal are text and never wait. */}
-      <AssetGate className="flex flex-col gap-14 max-strip:gap-10">
+      <AssetGate className="flex flex-col gap-14 max-strip:gap-9">
         {strip.length > 0 ? (
-          <section aria-labelledby="home-stills">
+          <section aria-labelledby="home-stills" className={PHONE_RULE}>
             <SectionHeading id="home-stills" title="Photos" href="/photos" more="The whole wall" />
             <PhotoStrip photos={strip} />
           </section>
         ) : null}
 
         {clips.length > 0 ? (
-          <section aria-labelledby="home-motion">
+          <section aria-labelledby="home-motion" className={PHONE_RULE}>
             <SectionHeading
               id="home-motion"
               title="Films"
@@ -147,7 +163,7 @@ export default async function HomePage() {
       </AssetGate>
 
       {posts.length > 0 ? (
-        <section aria-labelledby="home-journal">
+        <section aria-labelledby="home-journal" className={PHONE_RULE}>
           <SectionHeading
             id="home-journal"
             title="Journal"
@@ -155,25 +171,37 @@ export default async function HomePage() {
             href="/journal"
             more="All posts"
           />
-          <div className="journal-sheet">
-            <PostList posts={entries} headingLevel="h3" />
+          {/* Both trees are in the HTML and CSS picks one: nothing here is gated,
+              so the hidden one costs only markup — its lazy covers are never
+              fetched. A wrapper carries the toggle because .journal-sheet's own
+              rules are unlayered and would beat a utility on it. */}
+          <div className="max-strip:hidden">
+            <div className="journal-sheet">
+              <PostList posts={entries} headingLevel="h3" />
+            </div>
+          </div>
+          <div className="strip:hidden">
+            <PostCards posts={entries} />
           </div>
         </section>
       ) : null}
 
+      {/* No kinds to tick: a signup here gets everything, and every email carries
+          the manage link to narrow it. The checkboxes made the front page's last
+          section a form to fill in rather than one field and a button. */}
       <section
         aria-labelledby="home-newsletter"
-        className="rounded-[3px] border border-hairline bg-film px-6 py-8 sm:px-10"
+        className="rounded-[3px] border border-hairline bg-film px-5 py-5 sm:px-8 sm:py-7"
       >
-        <h2 id="home-newsletter" className="text-xl font-semibold tracking-tight uppercase">
-          Get new things by email
+        <h2
+          id="home-newsletter"
+          className="text-base font-semibold tracking-tight uppercase sm:text-lg"
+        >
+          Newsletter
         </h2>
-        <p className="mt-1 mb-5 max-w-[60ch] text-sm text-ash">
-          One email when something new goes up — pick which kinds below. Nothing else,
-          and one click to leave.
-        </p>
+        <p className="mt-0.5 mb-3.5 text-sm text-ash">I’ll email you when I post something new.</p>
         <div className="max-w-xl">
-          <SubscribeForm inline />
+          <SubscribeForm inline fixedPrefs={DEFAULT_PREFERENCES} />
         </div>
       </section>
     </main>
