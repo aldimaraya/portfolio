@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GateLoader, useGatedAsset, useGateHold } from '@/components/site/AssetGate';
 import { CARD_PADDING, Polaroid, type PolaroidPhoto } from '@/components/stills/Polaroid';
 import { justifyRows } from '@/lib/photo/justify';
+import { phoneGrid } from '@/lib/photo/phone-grid';
 import { shuffle } from '@/lib/color/sort';
 import { OPEN_PHOTO_PARAM } from '@/lib/photo/lightbox-link';
 import { useVisitSeed } from './useVisitSeed';
@@ -16,19 +17,25 @@ const GAP = 20;
 const TARGET_HEIGHT = 220;
 
 /**
- * Below this width the strip stops packing justified rows and deals a 2×2 grid
- * of identical cards instead. Packed at a phone's width, a frame came out 90 to
- * 170px wide, and its title wrapped to one, two or three lines depending on
- * which — so the cards in a row stood at different heights, and a long word ran
- * out of its card. A fixed crop and one-line captions make every card the same.
+ * Below this width the strip stops packing justified rows and deals two rows of
+ * level cards instead (lib/photo/phone-grid.ts). Packed at a phone's width, a
+ * frame came out 90 to 170px wide, and its title wrapped to one, two or three
+ * lines depending on which — so the cards in a row stood at different heights,
+ * and a long word ran out of its card. A fixed crop per row and one-line captions
+ * keep every row level.
  */
 const NARROW_BELOW = 800;
-const NARROW_COUNT = 4;
-/** 4:5 — portrait, as most of the library is, without cropping a landscape to a sliver. */
+/** The paired portraits' shape: the library's portraits are 3:4 and 2:3, and this loses little of either. */
 const NARROW_CROP = 4 / 5;
 
-/** A frame to draw, with its size from the row packing — null in the phone grid. */
-type Placed = { id: string; size: { width: number; height: number } | null };
+/**
+ * A frame to draw: sized by the row packing on a wide screen, or a cell of the
+ * phone grid — a portrait cropped to NARROW_CROP, or a landscape across the row
+ * at its own shape (lib/photo/phone-grid.ts).
+ */
+type Placed =
+  | { id: string; kind: 'row'; width: number; height: number }
+  | { id: string; kind: 'cell'; wide: boolean };
 
 /**
  * Below the image: the frame's bottom padding plus the two caption lines. Only
@@ -40,7 +47,7 @@ const CAPTION_ALLOWANCE = 58;
 /**
  * A fresh deal of stills on every load, as justified rows of the wall's own
  * polaroids — the same packing as /photos, cut off after the first row. On a
- * phone, a 2×2 grid instead (see NARROW_BELOW). Shuffled before packing rather
+ * phone, a grid of pairs and the odd full-width landscape instead (see NARROW_BELOW). Shuffled before packing rather
  * than after, so the row is justified around the photos actually shown. A row rather
  * than a fixed count: a row is complete at every width, where a fixed count
  * leaves a ragged end on one screen and an empty slot on another.
@@ -75,9 +82,11 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
     // replaced a render later.
     if (width === 0 || seed === null) return [];
     if (narrow)
-      return shuffle(photos, seed)
-        .slice(0, NARROW_COUNT)
-        .map((photo) => ({ id: photo.id, size: null }));
+      return phoneGrid(shuffle(photos, seed)).flatMap((row): Placed[] =>
+        row.kind === 'wide'
+          ? [{ id: row.photo.id, kind: 'cell', wide: true }]
+          : row.photos.map((photo) => ({ id: photo.id, kind: 'cell', wide: false })),
+      );
     const rows = justifyRows(
       shuffle(photos, seed).map((photo) => ({
         id: photo.id,
@@ -91,7 +100,9 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
     const complete = rows.length > 1 ? rows.slice(0, -1) : rows;
     return (complete[0] ?? []).map(({ id, width, height }) => ({
       id,
-      size: { width, height },
+      kind: 'row' as const,
+      width,
+      height,
     }));
   }, [photos, width, narrow, seed]);
 
@@ -117,7 +128,7 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
       {placed.map((item, index) => {
         const photo = byId.get(item.id);
         if (!photo) return null;
-        return <StripFrame key={item.id} photo={photo} size={item.size} index={index} />;
+        return <StripFrame key={item.id} photo={photo} place={item} index={index} />;
       })}
     </div>
   );
@@ -126,34 +137,33 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
 /** One frame, as its own component so it can count itself into the gate. */
 function StripFrame({
   photo,
-  size,
+  place,
   index,
 }: {
   photo: PolaroidPhoto;
-  /** From the row packing; null in the phone grid, where the frame fills its cell. */
-  size: { width: number; height: number } | null;
+  place: Placed;
   index: number;
 }) {
   const onSettled = useGatedAsset();
   return (
     <Link
       href={`/photos?${OPEN_PHOTO_PARAM}=${encodeURIComponent(photo.id)}`}
-      className="stagger-in block"
+      className={`stagger-in block${place.kind === 'cell' && place.wide ? ' col-span-2' : ''}`}
       style={{ '--stagger': `${index * 45}ms` } as React.CSSProperties}
     >
-      {size ? (
+      {place.kind === 'row' ? (
         <Polaroid
           photo={photo}
-          height={size.height}
-          width={size.width}
+          height={place.height}
+          width={place.width}
           priority={index < 3}
           onSettled={onSettled}
         />
       ) : (
         <Polaroid
           photo={photo}
-          crop={NARROW_CROP}
-          sizes="(max-width: 800px) 50vw, 400px"
+          crop={place.wide ? photo.width / photo.height : NARROW_CROP}
+          sizes={place.wide ? '100vw' : '50vw'}
           priority={index < 2}
           onSettled={onSettled}
         />
