@@ -4,6 +4,7 @@ import { PhotoStrip } from '@/components/home/PhotoStrip';
 import { PostCards } from '@/components/home/PostCards';
 import { PostList } from '@/components/journal/PostList';
 import { SubscribeForm } from '@/components/newsletter/SubscribeForm';
+import { DEFAULT_PREFERENCES } from '@/lib/newsletter/kinds';
 import { AssetGate } from '@/components/site/AssetGate';
 import { JsonLd } from '@/components/site/JsonLd';
 import { db } from '@/lib/db';
@@ -185,19 +186,22 @@ export default async function HomePage() {
         </section>
       ) : null}
 
+      {/* No kinds to tick: a signup here gets everything, and every email carries
+          the manage link to narrow it. The checkboxes made the front page's last
+          section a form to fill in rather than one field and a button. */}
       <section
         aria-labelledby="home-newsletter"
-        className="rounded-[3px] border border-hairline bg-film px-6 py-8 sm:px-10"
+        className="rounded-[3px] border border-hairline bg-film px-5 py-5 sm:px-8 sm:py-7"
       >
-        <h2 id="home-newsletter" className="text-xl font-semibold tracking-tight uppercase">
-          Get new things by email
+        <h2
+          id="home-newsletter"
+          className="text-base font-semibold tracking-tight uppercase sm:text-lg"
+        >
+          Newsletter
         </h2>
-        <p className="mt-1 mb-5 max-w-[60ch] text-sm text-ash">
-          One email when something new goes up — pick which kinds below. Nothing else, and one click
-          to leave.
-        </p>
+        <p className="mt-0.5 mb-3.5 text-sm text-ash">I’ll email you when I post something new.</p>
         <div className="max-w-xl">
-          <SubscribeForm inline />
+          <SubscribeForm inline fixedPrefs={DEFAULT_PREFERENCES} />
         </div>
       </section>
     </main>
