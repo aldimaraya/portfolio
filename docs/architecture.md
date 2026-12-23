@@ -44,8 +44,8 @@ name lands. On a wide screen it reuses each surface's own components rather than
 restyling them. On a phone (below the `strip` breakpoint) each section turns
 picture-first instead: the stills become a 2×2 grid of same-size cards
 (`PhotoStrip`), the clips poster cards with the first at full width
-(`ClipCards`), and the posts a lead cover with the rest as one-line rows and no
-excerpts (`PostCards`). Every action that revalidates a surface revalidates `/` too. The deal happens
+(`ClipCards`), and the posts one row each of date, title and square cover, with no
+excerpts (`PostCards`); a hairline rule separates the sections. Every action that revalidates a surface revalidates `/` too. The deal happens
 in the browser (`components/home/useVisitSeed.ts`) so that `/` stays static: the
 page ships the newest 120 stills and every clip, and picks from them after
 hydration. The public

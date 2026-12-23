@@ -24,6 +24,13 @@ export const metadata: Metadata = {
 };
 
 const LATEST_POSTS = 3;
+/**
+ * A hairline above each media section on a phone. Stacked in one column, the
+ * sections are all pictures now, and one section's last cards ran straight into
+ * the next one's heading with nothing but a gap to say where one ended. The wide
+ * layout has the sections' own differing shapes to do that.
+ */
+const PHONE_RULE = 'max-strip:border-t max-strip:border-hairline max-strip:pt-7';
 const SAMPLE_CLIPS = 3;
 /**
  * What the strip deals from: the newest this many, which today is the whole
@@ -119,7 +126,7 @@ export default async function HomePage() {
   const strip = photos.map((photo) => ({ ...photo, settings: toSettings(photo.settings) }));
 
   return (
-    <main className="flex flex-col gap-14 max-strip:gap-10">
+    <main className="flex flex-col gap-14 max-strip:gap-9">
       <JsonLd schema={websiteSchema()} />
       <JsonLd schema={personSchema(links)} />
 
@@ -132,16 +139,16 @@ export default async function HomePage() {
       {/* One gate for both media sections, so the strip and the clips cascade in
           together once their images are in, the way the wall does — the intro
           and the journal are text and never wait. */}
-      <AssetGate className="flex flex-col gap-14 max-strip:gap-10">
+      <AssetGate className="flex flex-col gap-14 max-strip:gap-9">
         {strip.length > 0 ? (
-          <section aria-labelledby="home-stills">
+          <section aria-labelledby="home-stills" className={PHONE_RULE}>
             <SectionHeading id="home-stills" title="Photos" href="/photos" more="The whole wall" />
             <PhotoStrip photos={strip} />
           </section>
         ) : null}
 
         {clips.length > 0 ? (
-          <section aria-labelledby="home-motion">
+          <section aria-labelledby="home-motion" className={PHONE_RULE}>
             <SectionHeading
               id="home-motion"
               title="Films"
@@ -155,7 +162,7 @@ export default async function HomePage() {
       </AssetGate>
 
       {posts.length > 0 ? (
-        <section aria-labelledby="home-journal">
+        <section aria-labelledby="home-journal" className={PHONE_RULE}>
           <SectionHeading
             id="home-journal"
             title="Journal"
