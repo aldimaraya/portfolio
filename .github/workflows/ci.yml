@@ -2,7 +2,7 @@ name: CI
 
 # The gate on `main`. Everything here has to pass before a pull request can
 # merge, so it is deliberately the four checks that are fast and deterministic —
-# see "Release flow" in docs/architecture.md for why E2E is not among them.
+# see "Deploying" in README.md for why E2E is not among them.
 on:
   pull_request:
     branches: [main]

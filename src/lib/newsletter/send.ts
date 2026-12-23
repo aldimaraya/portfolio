@@ -5,7 +5,7 @@ import { emailEnv } from '@/lib/env';
  * The one door to Resend. Server-only — it reads the API key.
  *
  * Development and preview deployments point at the *production* database (see
- * Release flow in docs/architecture.md), so the subscriber list they can read
+ * "Deploying" in README.md), so the subscriber list they can read
  * is the real one. Anything that is not the production deployment may
  * therefore only email the addresses in NEWSLETTER_TEST_EMAIL; everyone else is
  * dropped and logged. Preview deployments are also meant to carry no

@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Cinematic gold — the one palette the site ships. Values carried over from
-   docs/superpowers/specs/assets/2026-07-28-mockup-reference.html. Tailwind v4
+/* Cinematic gold — the one palette the site ships. Tailwind v4
    generates utilities from these (bg-ink, text-gold, border-hairline, ...). */
 @theme {
   --color-ink: #0b0b0d;
