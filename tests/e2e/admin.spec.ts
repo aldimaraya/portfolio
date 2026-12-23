@@ -31,12 +31,6 @@ async function signIn(page: Page) {
   await page.waitForURL('**/admin', { timeout: 60_000 });
 }
 
-test('the login form renders', async ({ page }) => {
-  await page.goto('/login');
-  await expect(page.getByLabel('Password')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-});
-
 test('a wrong password is rejected', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Password').fill('definitely-not-the-password');

@@ -372,9 +372,10 @@ export function PolaroidWall({
       {/* On the body rather than in the page. Opened from a link, the lightbox
           mounts while the page is still rising into place, and a transformed
           ancestor is what `fixed` measures against: it opened squeezed into the
-          page's column and snapped to full screen when the entrance ended. Only
-          ever open in the browser, so there is always a body to put it on. */}
-      {openIndex !== -1
+          page's column and snapped to full screen when the entrance ended. There
+          is no body to put it on while the server renders, which `next dev`
+          does for ?photo= links; useNarrow is null exactly then. */}
+      {openIndex !== -1 && narrow !== null
         ? createPortal(
             <Lightbox
               photos={shown}
