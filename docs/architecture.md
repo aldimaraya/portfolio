@@ -37,7 +37,7 @@ old paths permanently, because sent newsletters link to them. The internal names
 stored values, and none are seen.
 
 `/` is a home page summarising the other three — the latest posts, a justified
-row of stills and a few clips dealt at random on every load, and the newsletter
+row of stills (a 2×2 grid of same-size cards on a phone) and a few clips dealt at random on every load, and the newsletter
 signup — and it
 carries the `WebSite` and `Person` JSON-LD, since it is where a search for the
 name lands. It reuses each surface's own components rather than restyling them,
