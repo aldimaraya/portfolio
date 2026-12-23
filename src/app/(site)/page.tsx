@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ClipSample } from '@/components/home/ClipSample';
+import { HomeIntro } from '@/components/home/HomeIntro';
 import { PhotoStrip } from '@/components/home/PhotoStrip';
 import { PostCards } from '@/components/home/PostCards';
-import { PostList } from '@/components/journal/PostList';
+import { PostFeature } from '@/components/home/PostFeature';
 import { SubscribeForm } from '@/components/newsletter/SubscribeForm';
 import { DEFAULT_PREFERENCES } from '@/lib/newsletter/kinds';
 import { AssetGate } from '@/components/site/AssetGate';
@@ -12,7 +13,7 @@ import { loadSiteLinks } from '@/lib/links/load';
 import { loadJournalEntries } from '@/lib/post/load';
 import { toSettings } from '@/lib/photo/settings';
 import { personSchema, websiteSchema } from '@/lib/schema';
-import { HOME_INTRO, SITE_NAME } from '@/lib/site';
+import { SITE_NAME } from '@/lib/site';
 import { CLIP_ORDER, loadRolls } from '@/lib/video/load-rolls';
 import { groupIntoRolls } from '@/lib/video/roll';
 import type { Metadata } from 'next';
@@ -24,18 +25,29 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
+/**
+ * Every section's heading. The page's type steps down once per level — greeting,
+ * section, lead title, smaller titles — so nothing inside a section is set larger
+ * than the heading over it. On a wide screen 36 / 26 / 22 / 18px, on a phone
+ * 24 / 20 / 18 / 16: change one here, in HomeIntro, PostFeature or PostCards and
+ * check it against the others.
+ */
+const SECTION_TITLE =
+  'text-xl leading-tight font-semibold tracking-tight uppercase strip:text-[1.625rem]';
+
 const LATEST_POSTS = 3;
 /**
- * A hairline above each media section on a phone. Stacked in one column, the
- * sections are all pictures now, and one section's last cards ran straight into
- * the next one's heading with nothing but a gap to say where one ended. The wide
- * layout has the sections' own differing shapes to do that.
+ * A hairline above each media section. They are all pictures, and one section's
+ * last cards ran straight into the next one's heading with nothing but a gap to
+ * say where one ended.
  */
-const PHONE_RULE = 'max-strip:border-t max-strip:border-hairline max-strip:pt-7';
+const SECTION_RULE = 'border-t border-hairline pt-10 max-strip:pt-7';
+/** The space above that rule; the same between sections inside the gate and out. */
+const SECTION_GAP = 'flex flex-col gap-16 max-strip:gap-9';
 const SAMPLE_CLIPS = 3;
 /**
  * What the strip deals from: the newest this many, which today is the whole
- * library. PhotoStrip shuffles them and keeps only its first complete rows. A
+ * library. PhotoStrip shuffles them and keeps only the few it draws. A
  * cap rather than every photo, because the whole pool is shipped in the page so
  * that the deal can happen in the browser, and a front door's payload should not
  * grow with the archive.
@@ -51,9 +63,9 @@ const STRIP_POOL = 120;
  * rebuild them — the shuffle runs in the browser rather than making this page
  * dynamic.
  *
- * Every section links on to the full surface it was cut from, and none of them
- * re-implements its surface: the posts are the journal's own list, the frames the
- * wall's own polaroids, the clips the roll's own rows.
+ * Every section links on to the full surface it was cut from, and on a wide
+ * screen each is the same arrangement: one thing at size on the left, a few more
+ * around it.
  */
 export default async function HomePage() {
   const [links, posts, postCount, photos, rolls, videos] = await Promise.all([
@@ -127,29 +139,25 @@ export default async function HomePage() {
   const strip = photos.map((photo) => ({ ...photo, settings: toSettings(photo.settings) }));
 
   return (
-    <main className="flex flex-col gap-14 max-strip:gap-9">
+    <main className={SECTION_GAP}>
       <JsonLd schema={websiteSchema()} />
       <JsonLd schema={personSchema(links)} />
 
-      <section aria-label="Introduction" className="pt-2">
-        <p className="font-journal max-w-[34ch] text-2xl leading-snug text-bone text-balance sm:text-[1.75rem]">
-          {HOME_INTRO}
-        </p>
-      </section>
+      <HomeIntro />
 
       {/* One gate for both media sections, so the strip and the clips cascade in
           together once their images are in, the way the wall does — the intro
           and the journal are text and never wait. */}
-      <AssetGate className="flex flex-col gap-14 max-strip:gap-9">
+      <AssetGate className={SECTION_GAP}>
         {strip.length > 0 ? (
-          <section aria-labelledby="home-stills" className={PHONE_RULE}>
+          <section aria-labelledby="home-stills" className={SECTION_RULE}>
             <SectionHeading id="home-stills" title="Photos" href="/photos" more="The whole wall" />
             <PhotoStrip photos={strip} />
           </section>
         ) : null}
 
         {clips.length > 0 ? (
-          <section aria-labelledby="home-motion" className={PHONE_RULE}>
+          <section aria-labelledby="home-motion" className={SECTION_RULE}>
             <SectionHeading
               id="home-motion"
               title="Films"
@@ -163,7 +171,7 @@ export default async function HomePage() {
       </AssetGate>
 
       {posts.length > 0 ? (
-        <section aria-labelledby="home-journal" className={PHONE_RULE}>
+        <section aria-labelledby="home-journal" className={SECTION_RULE}>
           <SectionHeading
             id="home-journal"
             title="Journal"
@@ -173,12 +181,9 @@ export default async function HomePage() {
           />
           {/* Both trees are in the HTML and CSS picks one: nothing here is gated,
               so the hidden one costs only markup — its lazy covers are never
-              fetched. A wrapper carries the toggle because .journal-sheet's own
-              rules are unlayered and would beat a utility on it. */}
+              fetched. */}
           <div className="max-strip:hidden">
-            <div className="journal-sheet">
-              <PostList posts={entries} headingLevel="h3" />
-            </div>
+            <PostFeature posts={entries} />
           </div>
           <div className="strip:hidden">
             <PostCards posts={entries} />
@@ -193,13 +198,10 @@ export default async function HomePage() {
         aria-labelledby="home-newsletter"
         className="rounded-[3px] border border-hairline bg-film px-5 py-5 sm:px-8 sm:py-7"
       >
-        <h2
-          id="home-newsletter"
-          className="text-base font-semibold tracking-tight uppercase sm:text-lg"
-        >
+        <h2 id="home-newsletter" className={SECTION_TITLE}>
           Newsletter
         </h2>
-        <p className="mt-0.5 mb-3.5 text-sm text-ash">I’ll email you when I post something new.</p>
+        <p className="mt-1 mb-3.5 text-sm text-ash">I’ll email you when I post something new.</p>
         <div className="max-w-xl">
           <SubscribeForm inline fixedPrefs={DEFAULT_PREFERENCES} />
         </div>
@@ -224,7 +226,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-5 flex items-baseline gap-4">
-      <h2 id={id} className="text-xl font-semibold tracking-tight uppercase">
+      <h2 id={id} className={SECTION_TITLE}>
         {title}
       </h2>
       {count ? <span className="font-mono text-xs text-ash">{count}</span> : null}

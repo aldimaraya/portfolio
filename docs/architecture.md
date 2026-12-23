@@ -36,13 +36,17 @@ old paths permanently, because sent newsletters link to them. The internal names
 `ContentKind` enum, `components/stills`, `components/motion` — were left alone on purpose: some are
 stored values, and none are seen.
 
-`/` is a home page summarising the other three — the latest posts, a justified
-row of stills and a few clips dealt at random on every load, and the newsletter
+`/` is a home page summarising the other three — the latest posts, a few stills
+and clips dealt at random on every load, and the newsletter
 signup — and it
 carries the `WebSite` and `Person` JSON-LD, since it is where a search for the
-name lands. On a wide screen it reuses each surface's own components rather than
-restyling them. On a phone (below the `strip` breakpoint) each section turns
-picture-first instead: the stills become two level rows, a pair of
+name lands. On a wide screen every section is one thing at size on the left with a
+few more around it: a landscape still beside four portraits, or two on a narrower window
+(`PhotoStrip`, `lib/photo/feature-grid.ts`), a clip beside two others on a length of film
+(`ClipFeature`), and the newest post beside the two before it (`PostFeature`). The greeting
+above them (`HomeIntro`) has the owner's portrait beside it there, and develops into focus
+once per page load. On a phone (below the `strip` breakpoint) the greeting is words alone, and each section is
+picture-first in its own way: the stills become two level rows, a pair of
 portraits or, on about half of visits, one landscape across the row
 (`PhotoStrip`, `lib/photo/phone-grid.ts`), the clips poster cards with the first at full width
 (`ClipCards`), and the posts a full-width lead with the rest one row each, every cover
@@ -442,7 +446,7 @@ links held to http(s), mailto and on-site targets.
   months included. The rows come from `loadJournalEntries`, which batches covers
   for every block-format post into two queries; a post still stored
   as Markdown takes the per-post `loadPostBody` path, with its own queries. The
-  home page's latest posts use the same rows.
+  home page's latest posts are loaded the same way.
 
 ### Admin
 

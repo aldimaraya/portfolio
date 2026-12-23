@@ -8,7 +8,7 @@ import { formatPostDate } from '@/lib/post/date';
  * because CoverThumb draws either a next/image or, for a cover outside our
  * bucket, a plain <img>, and only the first positions itself.
  */
-const COVER = '[&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-cover';
+export const COVER = '[&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-cover';
 
 /**
  * The home page's latest posts on a phone. The journal's own list there is a
@@ -38,7 +38,7 @@ export function PostCards({ posts }: { posts: JournalEntry[] }) {
           </span>
         ) : null}
         <PostDate iso={lead.publishedAt} />
-        <h3 className="font-journal mt-1 text-[1.45rem] leading-tight font-semibold text-bone transition-colors group-hover:text-gold">
+        <h3 className="font-journal mt-1 text-lg leading-tight font-semibold text-bone transition-colors group-hover:text-gold">
           {lead.title}
         </h3>
       </Link>
@@ -49,7 +49,7 @@ export function PostCards({ posts }: { posts: JournalEntry[] }) {
               <Link href={`/journal/${post.slug}`} className="group flex items-center gap-4 py-4">
                 <span className="min-w-0 flex-1">
                   <PostDate iso={post.publishedAt} />
-                  <h3 className="font-journal mt-1 line-clamp-3 text-[1.15rem] leading-snug font-semibold text-bone transition-colors group-hover:text-gold">
+                  <h3 className="font-journal mt-1 line-clamp-3 text-base leading-snug font-semibold text-bone transition-colors group-hover:text-gold">
                     {post.title}
                   </h3>
                 </span>
@@ -69,7 +69,7 @@ export function PostCards({ posts }: { posts: JournalEntry[] }) {
   );
 }
 
-function PostDate({ iso }: { iso: string }) {
+export function PostDate({ iso }: { iso: string }) {
   return (
     <time dateTime={iso} className="font-mono text-[0.68rem] tracking-[0.12em] text-gold uppercase">
       {formatPostDate(new Date(iso))}
