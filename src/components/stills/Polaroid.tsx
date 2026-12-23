@@ -54,9 +54,26 @@ interface PolaroidProps {
    * being waited for, and the wall must not sit behind a loader for a 404.
    */
   onSettled?: () => void;
+  /**
+   * Crop to this width / height ratio and fill the container's width instead of
+   * taking a size from the row packing — the home page's phone grid. Every card
+   * there must be the same size, so the caption is held to one line each as well:
+   * a title that wrapped would make its card taller than its neighbour.
+   */
+  crop?: number;
+  /** The image's `sizes` when cropping, where there is no pixel width to give. */
+  sizes?: string;
 }
 
-export function Polaroid({ photo, height, width, priority = false, onSettled }: PolaroidProps) {
+export function Polaroid({
+  photo,
+  height,
+  width,
+  priority = false,
+  onSettled,
+  crop,
+  sizes,
+}: PolaroidProps) {
   const ratio = photo.height > 0 ? photo.width / photo.height : 1;
   const caption = photoCaption(photo);
 
@@ -74,20 +91,23 @@ export function Polaroid({ photo, height, width, priority = false, onSettled }: 
       // the row packing rather than from flex-grow: growing the box without
       // growing the height would distort the frame, and object-cover would crop
       // away whatever the extra width was meant to reveal.
-      style={{ width: frameWidth + CARD_PADDING }}
+      style={crop ? { width: '100%' } : { width: frameWidth + CARD_PADDING }}
     >
       <div
         className="relative overflow-hidden"
         // The photo's own average colour, not black: a frame that arrives before
         // its image should read as the photo dimmed, not as a hole punched in the
         // card. Costs nothing — the stats are already on the row for the sort.
-        style={{ height: frameHeight, backgroundColor: placeholderColor(photo) }}
+        style={{
+          ...(crop ? { aspectRatio: crop } : { height: frameHeight }),
+          backgroundColor: placeholderColor(photo),
+        }}
       >
         <Image
           src={photo.imageUrl}
           alt={caption.label}
           fill
-          sizes={`${frameWidth}px`}
+          sizes={crop ? sizes : `${frameWidth}px`}
           priority={priority}
           onLoad={onSettled}
           onError={onSettled}
@@ -95,10 +115,14 @@ export function Polaroid({ photo, height, width, priority = false, onSettled }: 
         />
       </div>
       <div className="mt-2.5 px-0.5">
-        <div className="text-xs font-bold tracking-[0.04em] uppercase">{caption.heading}</div>
-        {caption.meta ? (
+        <div className={`text-xs font-bold tracking-[0.04em] uppercase${crop ? ' truncate' : ''}`}>
+          {caption.heading}
+        </div>
+        {/* Kept when cropping even if empty: a card one line shorter than its
+            neighbour would leave the row uneven. */}
+        {caption.meta || crop ? (
           <div className="mt-0.5 truncate font-mono text-[0.65rem] leading-tight tracking-[0.05em] text-gold uppercase">
-            {caption.meta}
+            {caption.meta || '\u00a0'}
           </div>
         ) : null}
       </div>

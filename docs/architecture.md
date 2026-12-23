@@ -40,8 +40,13 @@ stored values, and none are seen.
 row of stills and a few clips dealt at random on every load, and the newsletter
 signup — and it
 carries the `WebSite` and `Person` JSON-LD, since it is where a search for the
-name lands. It reuses each surface's own components rather than restyling them,
-and every action that revalidates a surface revalidates `/` too. The deal happens
+name lands. On a wide screen it reuses each surface's own components rather than
+restyling them. On a phone (below the `strip` breakpoint) each section turns
+picture-first instead: the stills become two level rows, a pair of
+portraits or, on about half of visits, one landscape across the row
+(`PhotoStrip`, `lib/photo/phone-grid.ts`), the clips poster cards with the first at full width
+(`ClipCards`), and the posts a full-width lead with the rest one row each, every cover
+square to keep its framing, and no excerpts (`PostCards`); a hairline rule separates the sections. Every action that revalidates a surface revalidates `/` too. The deal happens
 in the browser (`components/home/useVisitSeed.ts`) so that `/` stays static: the
 page ships the newest 120 stills and every clip, and picks from them after
 hydration. The public
@@ -121,7 +126,11 @@ Photos have no manual sort column.
 [`lib/color/sort.ts`](../src/lib/color/sort.ts) produces a monochrome band
 dark→light followed by a cool→warm sweep, and
 [`lib/photo/justify.ts`](../src/lib/photo/justify.ts) packs that order into
-justified rows.
+justified rows. Below 800px it is a two-column grid instead
+([`lib/photo/phone-grid.ts`](../src/lib/photo/phone-grid.ts)): portraits paired
+at one 4:5 crop, each landscape across a whole row. Pairing moves a portrait past
+the landscapes between it and its partner, so a phone's order can differ from
+the sorted one by a place or two; the lightbox follows the order on screen.
 
 It sorts on **`warmth`** — the average colour projected onto one cool↔warm axis
 — and deliberately not on hue. Measured across this library, half to two-thirds
