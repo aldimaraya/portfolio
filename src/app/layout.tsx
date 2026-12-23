@@ -55,7 +55,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={serif.variable}>
+    // The attribute tells Next to suspend globals.css's smooth scrolling while it
+    // changes page. Without it Next's jump to the top is still gliding when it
+    // checks where the page landed, so it scrolls to the content instead and the
+    // new page opens with its header out of view.
+    <html lang="en" className={serif.variable} data-scroll-behavior="smooth">
       <body className="min-h-screen bg-ink text-bone antialiased">
         {/* In the root layout rather than the site's, so a click in the admin is
             acknowledged the same way. */}

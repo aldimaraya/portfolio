@@ -188,9 +188,8 @@ body {
    outside it, because chrome that re-animates on every navigation reads as a
    full page reload rather than a transition.
 
-   Entry only: the App Router gives no way to hold the outgoing page while the
-   next one renders, so there is nothing to animate out. At this duration the
-   missing exit is not perceptible.
+   A wide window gets the entrance only; at this duration the missing exit is not
+   perceptible. A phone gets both — see [data-leaving] below.
 
    The fill mode is `backwards`, not `both`. `both` implies `forwards`, which
    keeps the last keyframe applied for good — and a held `transform: none`
@@ -201,7 +200,7 @@ body {
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--page-drift, 8px));
   }
   to {
     opacity: 1;
@@ -225,6 +224,26 @@ body {
      dissolve that carries no information should not be the reason a prefetched
      page takes a third of a second to become readable. */
   animation: page-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* On a phone a page fills the whole screen and swapping it reads as a cut, so the
+   old one fades before the link is followed and the new one takes its time. Both
+   attributes are set by PageTransition, which waits it out. `forwards`
+   holds the page dark from there until the router replaces it; opacity alone, so
+   the hold does not make it a containing block. */
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+.page-enter[data-leaving='true'] {
+  animation: page-leave 140ms ease-in forwards;
+}
+/* Not while leaving: a page that arrived this way still carries the attribute, and
+   its 300ms would stretch the exit past the swap, cutting the fade half-way. */
+.page-enter[data-arriving='true']:not([data-leaving='true']) {
+  --page-drift: 14px;
+  animation-duration: 300ms;
 }
 
 /* --- Navigation progress (NavigationProgress.tsx) -------------------------- */

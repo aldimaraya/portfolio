@@ -287,6 +287,11 @@ generation every time a preview was redone.
   page counts as busy, and the click-to-ready progress bar
   ([`NavigationProgress`](../src/components/site/NavigationProgress.tsx)) keeps
   running through it, so a click, the loader and the cascade read as one wait.
+- **Page changes ease out and in on phones**: below 800px a tapped link is held
+  for 160ms while the old page fades, then followed, and the next page rises in
+  over 300ms ([`PageTransition`](../src/components/site/PageTransition.tsx)).
+  Wider windows and back/forward get a 150ms entrance only. View transitions are
+  not used: iOS Safari left the old page's snapshot on top of the new page.
 
 ### Films
 
