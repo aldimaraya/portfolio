@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { formatTagNames, parseTagNames } from '@/lib/tags/parse';
 import { LABEL } from './fields';
@@ -98,6 +99,26 @@ export function SaveStatus({ status }: { status: SaveState }) {
     );
   }
   return <span key="busy" className="ml-auto text-xs text-ash">{status.kind === 'saving' ? 'Saving…' : 'Edited'}</span>;
+}
+
+/**
+ * The selected item as a visitor sees it, from the inspector's sticky header so
+ * it is in reach however far down the panel is scrolled — on a phone the panel
+ * is a sheet, and its bottom is a long swipe away. A new tab, so the library
+ * keeps its place and selection.
+ */
+export function ViewOnSite({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      title="View on the site"
+      className="flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs text-ash transition-colors hover:bg-white/8 hover:text-bone lg:h-8"
+    >
+      <Icon name="external" size={14} />
+      View
+    </Link>
+  );
 }
 
 /**

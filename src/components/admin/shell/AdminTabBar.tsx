@@ -90,7 +90,7 @@ export function AdminTabBar({ attention, unpublished }: { attention: number; unp
               </Link>
             ))}
             <div className="my-1 border-t border-hairline" />
-            <Link href="/photos" className="flex h-12 items-center px-3 text-ash">
+            <Link href="/" className="flex h-12 items-center px-3 text-ash">
               View site ↗
             </Link>
             <button

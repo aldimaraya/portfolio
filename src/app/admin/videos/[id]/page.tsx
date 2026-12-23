@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { AdminPage } from '@/components/admin/shell/AdminPage';
+import { GHOST_BUTTON } from '@/components/admin/fields';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import { listTagNames } from '@/lib/tags';
@@ -37,7 +39,17 @@ export default async function EditVideoPage({
   if (!video) notFound();
 
   return (
-    <AdminPage title="Edit clip">
+    <AdminPage
+      title="Edit clip"
+      actions={
+        // A draft has no public page yet: /films/[id] only serves published clips.
+        video.draft ? null : (
+          <Link href={`/films/${encodeURIComponent(video.id)}`} target="_blank" className={`${GHOST_BUTTON} md:ml-auto`}>
+            View on site ↗
+          </Link>
+        )
+      }
+    >
       <div className="flex flex-col gap-6">
         <VideoForm
           tagOptions={tagOptions}

@@ -58,6 +58,7 @@ const PATHS = {
       <path d="M8 20h8M12 16v4" />
     </>
   ),
+  external: <path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />,
   phone: <rect x="7" y="3" width="10" height="18" rx="2" />,
   outline: (
     <>

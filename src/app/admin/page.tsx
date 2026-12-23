@@ -188,6 +188,10 @@ export default async function AdminOverview() {
           <Link href="/admin/videos#new-roll" className={GHOST_BUTTON}>
             New roll
           </Link>
+          {/* Here as well as in the nav, where a phone keeps it behind More. */}
+          <Link href="/" target="_blank" className={GHOST_BUTTON}>
+            View site ↗
+          </Link>
         </div>
       }
     >
@@ -196,8 +200,13 @@ export default async function AdminOverview() {
           the whole row would start after it and leave a hole on the left. It
           spans both rows instead, and the second row takes any spare height, so
           Recently added sits straight under Needs attention. A phone stacks them
-          in source order: attention, newsletter, numbers, recent. */}
-      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]">
+          in source order: attention, newsletter, numbers, recent.
+
+          minmax(0, …) on every track, because a bare track's floor is its
+          content's min-content width — and a truncated title's min-content is
+          the whole title on one line. Most viewed's long post names widened the
+          phone's only column past the screen, so the page opened zoomed. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
         <section className="overflow-hidden rounded-xl border border-hairline bg-film">
           <h2
             className={`border-b border-hairline px-4 py-3.5 md:px-5 ${LABEL}`}
