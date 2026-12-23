@@ -5,6 +5,7 @@ import { CARD_PADDING, FRAME_HEIGHT, Polaroid, type PolaroidPhoto } from './Pola
 import { Lightbox } from './Lightbox';
 import { DevelopingLoader } from '@/components/site/DevelopingLoader';
 import { justifyRows } from '@/lib/photo/justify';
+import { PHONE_BELOW, PHONE_PORTRAIT_CROP, phoneWallCells } from '@/lib/photo/phone-grid';
 import { photoCaption } from '@/lib/photo/caption';
 import { useAssetsReady } from '@/components/site/useAssetsReady';
 
@@ -81,7 +82,13 @@ export function PolaroidWall({
   /** A photo to open on arrival — see lib/photo/lightbox-link. */
   openPhotoId?: string | null;
 }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  /**
+   * The open photo, by id rather than position: a phone's wall is in a slightly
+   * different order from a wide one (see `cells` below), and the wall only learns
+   * which it is once measured — a position taken before that would name a
+   * different photo after.
+   */
+  const [openId, setOpenId] = useState<string | null>(null);
   /**
    * Acted on once per request, during render rather than in an effect, so the
    * wall's first paint already has the lightbox up instead of flashing the bare
@@ -90,8 +97,7 @@ export function PolaroidWall({
   const [openedFor, setOpenedFor] = useState<string | null>(null);
   if (openPhotoId && openPhotoId !== openedFor) {
     setOpenedFor(openPhotoId);
-    const index = photos.findIndex((photo) => photo.id === openPhotoId);
-    if (index !== -1) setOpenIndex(index);
+    if (photos.some((photo) => photo.id === openPhotoId)) setOpenId(openPhotoId);
   }
   /**
    * The wall waits on the top row only — never on the whole wall. Everything
@@ -115,6 +121,24 @@ export function PolaroidWall({
   const frames = useRef(new Map<string, HTMLButtonElement>());
 
   /**
+   * Below PHONE_BELOW the wall is not justified rows but a two-column grid —
+   * portraits paired at one crop, landscapes across a whole row — because rows
+   * packed to a phone's width put a 120px portrait beside a 230px landscape and
+   * wrapped one title but not the other, so no two cards in a row matched. The
+   * grid needs portraits in pairs, which moves a portrait past a landscape now
+   * and then (phoneWallCells); `shown` is that order, and everything that walks
+   * the wall by position — the lightbox's arrows, its expand and shrink — walks
+   * it rather than `photos`.
+   */
+  const narrow = wallWidth > 0 && wallWidth < PHONE_BELOW;
+  const cells = useMemo(
+    () => (narrow ? phoneWallCells(photos) : photos.map((photo) => ({ photo, wide: false }))),
+    [photos, narrow],
+  );
+  const shown = useMemo(() => cells.map((cell) => cell.photo), [cells]);
+  const openIndex = openId ? shown.findIndex((photo) => photo.id === openId) : -1;
+
+  /**
    * Where the photo at an index currently sits on the wall, for the lightbox's
    * expand and shrink. Read on demand rather than captured at click: by the time
    * it closes you may have arrowed onto a different photo, and it should return
@@ -131,7 +155,7 @@ export function PolaroidWall({
    */
   const originFor = useCallback(
     (index: number) => {
-      const id = photos[index]?.id;
+      const id = shown[index]?.id;
       const frame = id ? frames.current.get(id) : undefined;
       if (!frame) return null;
       const rect = frame.getBoundingClientRect();
@@ -139,7 +163,7 @@ export function PolaroidWall({
       frame.scrollIntoView({ block: 'center', behavior: 'instant' });
       return frame.getBoundingClientRect();
     },
-    [photos],
+    [shown],
   );
 
   // Width, not a breakpoint: the packing has to react to the sidebar-less mobile
@@ -189,8 +213,10 @@ export function PolaroidWall({
     const items = Array.from(wall.children) as HTMLElement[];
     const reduced = prefersReducedMotion();
 
-    items.forEach((item, index) => {
-      const id = photos[index]?.id;
+    // By the id on the element, not by position in `photos`: on a phone the
+    // grid's order is not quite the prop's.
+    items.forEach((item) => {
+      const id = item.dataset.photoId;
       if (!id) return;
 
       const box = item.getBoundingClientRect();
@@ -272,19 +298,20 @@ export function PolaroidWall({
       <div
         ref={wallRef}
         data-assets-loading={ready ? undefined : 'true'}
-        className="flex flex-wrap gap-5"
+        className={narrow ? 'grid grid-cols-2 gap-3.5' : 'flex flex-wrap gap-5'}
       >
-        {photos.map((photo, index) => (
+        {cells.map(({ photo, wide }, index) => (
           <button
             key={photo.id}
+            data-photo-id={photo.id}
             ref={(node) => {
               if (node) frames.current.set(photo.id, node);
               else frames.current.delete(photo.id);
             }}
             type="button"
             aria-label={`Open ${photoCaption(photo).label} full screen`}
-            onClick={() => setOpenIndex(index)}
-            className="stagger-in max-w-full text-left"
+            onClick={() => setOpenId(photo.id)}
+            className={`stagger-in max-w-full text-left${wide ? ' col-span-2' : ''}`}
             // The delay rides on a custom property so the keyframes stay in the
             // stylesheet; only the one per-item number comes from here.
             style={
@@ -293,28 +320,38 @@ export function PolaroidWall({
               } as React.CSSProperties
             }
           >
-            <Polaroid
-              photo={photo}
-              height={placement.get(photo.id)?.height}
-              width={placement.get(photo.id)?.width}
-              priority={index < EAGER_FRAMES}
-              onSettled={index < GATE_FRAMES ? noteSettled : undefined}
-            />
+            {narrow ? (
+              <Polaroid
+                photo={photo}
+                crop={wide ? photo.width / photo.height : PHONE_PORTRAIT_CROP}
+                sizes={wide ? '100vw' : '50vw'}
+                priority={index < EAGER_FRAMES}
+                onSettled={index < GATE_FRAMES ? noteSettled : undefined}
+              />
+            ) : (
+              <Polaroid
+                photo={photo}
+                height={placement.get(photo.id)?.height}
+                width={placement.get(photo.id)?.width}
+                priority={index < EAGER_FRAMES}
+                onSettled={index < GATE_FRAMES ? noteSettled : undefined}
+              />
+            )}
           </button>
         ))}
       </div>
-      {openIndex !== null ? (
+      {openIndex !== -1 ? (
         <Lightbox
-          photos={photos}
+          photos={shown}
           index={openIndex}
           originFor={originFor}
           onClose={() => {
             // The shrink above reads originFor, which already scrolled; reduced
             // motion skips the shrink, so the scroll is made here as well.
             originFor(openIndex);
-            setOpenIndex(null);
+            setOpenId(null);
           }}
-          onNavigate={setOpenIndex}
+          onNavigate={(index) => setOpenId(shown[index]?.id ?? null)}
         />
       ) : null}
     </>

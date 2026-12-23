@@ -126,7 +126,11 @@ Photos have no manual sort column.
 [`lib/color/sort.ts`](../src/lib/color/sort.ts) produces a monochrome band
 dark→light followed by a cool→warm sweep, and
 [`lib/photo/justify.ts`](../src/lib/photo/justify.ts) packs that order into
-justified rows.
+justified rows. Below 800px it is a two-column grid instead
+([`lib/photo/phone-grid.ts`](../src/lib/photo/phone-grid.ts)): portraits paired
+at one 4:5 crop, each landscape across a whole row. Pairing moves a portrait past
+the landscapes between it and its partner, so a phone's order can differ from
+the sorted one by a place or two; the lightbox follows the order on screen.
 
 It sorts on **`warmth`** — the average colour projected onto one cool↔warm axis
 — and deliberately not on hue. Measured across this library, half to two-thirds

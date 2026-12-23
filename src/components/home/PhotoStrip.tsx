@@ -5,7 +5,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GateLoader, useGatedAsset, useGateHold } from '@/components/site/AssetGate';
 import { CARD_PADDING, Polaroid, type PolaroidPhoto } from '@/components/stills/Polaroid';
 import { justifyRows } from '@/lib/photo/justify';
-import { phoneGrid } from '@/lib/photo/phone-grid';
+import { PHONE_BELOW, PHONE_PORTRAIT_CROP, phoneGrid } from '@/lib/photo/phone-grid';
 import { shuffle } from '@/lib/color/sort';
 import { OPEN_PHOTO_PARAM } from '@/lib/photo/lightbox-link';
 import { useVisitSeed } from './useVisitSeed';
@@ -24,9 +24,8 @@ const TARGET_HEIGHT = 220;
  * and a long word ran out of its card. A fixed crop per row and one-line captions
  * keep every row level.
  */
-const NARROW_BELOW = 800;
-/** The paired portraits' shape: the library's portraits are 3:4 and 2:3, and this loses little of either. */
-const NARROW_CROP = 4 / 5;
+const NARROW_BELOW = PHONE_BELOW;
+const NARROW_CROP = PHONE_PORTRAIT_CROP;
 
 /**
  * A frame to draw: sized by the row packing on a wide screen, or a cell of the

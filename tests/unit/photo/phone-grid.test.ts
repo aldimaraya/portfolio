@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLandscape, phoneGrid, type GridPhoto } from '@/lib/photo/phone-grid';
+import { isLandscape, phoneGrid, phoneWallCells, type GridPhoto } from '@/lib/photo/phone-grid';
 
 const P = (id: string): GridPhoto => ({ id, width: 3, height: 4 });
 const L = (id: string): GridPhoto => ({ id, width: 4, height: 3 });
@@ -53,5 +53,35 @@ describe('phoneGrid', () => {
 
   it('returns nothing for no photos', () => {
     expect(phoneGrid([])).toEqual([]);
+  });
+});
+
+describe('phoneWallCells', () => {
+  const ids = (cells: ReturnType<typeof phoneWallCells>) =>
+    cells.map(({ photo, wide }) => (wide ? `[${photo.id}]` : photo.id));
+
+  it('keeps order when portraits already come in pairs', () => {
+    expect(ids(phoneWallCells([P('a'), P('b'), L('x'), P('c'), P('d')]))).toEqual([
+      'a',
+      'b',
+      '[x]',
+      'c',
+      'd',
+    ]);
+  });
+
+  it('lets a landscape go ahead of a portrait still waiting for its pair', () => {
+    expect(ids(phoneWallCells([P('a'), L('x'), L('y'), P('b')]))).toEqual(['[x]', '[y]', 'a', 'b']);
+  });
+
+  it('keeps every photo, ending on a lone portrait if there is one', () => {
+    const photos = [P('a'), L('x'), P('b'), P('c')];
+    const cells = phoneWallCells(photos);
+    expect(cells).toHaveLength(photos.length);
+    expect(ids(cells)).toEqual(['[x]', 'a', 'b', 'c']);
+  });
+
+  it('returns nothing for no photos', () => {
+    expect(phoneWallCells([])).toEqual([]);
   });
 });
