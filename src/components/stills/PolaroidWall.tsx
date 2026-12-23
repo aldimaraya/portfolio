@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CARD_PADDING, FRAME_HEIGHT, Polaroid, type PolaroidPhoto } from './Polaroid';
 import { Lightbox } from './Lightbox';
 import { DevelopingLoader } from '@/components/site/DevelopingLoader';
@@ -208,6 +209,21 @@ export function PolaroidWall({
   }, [photos, wallWidth]);
 
   /**
+   * Keeps the wall at the open photo while the lightbox covers it, rather than
+   * leaving the whole trip to the moment it closes. A photo opened from a link
+   * can be sixty rows down a wall that is still at its top, and a frame that far
+   * away has not revealed or fetched its image: closing onto it showed a gap that
+   * filled in afterwards. Does nothing while the frame is on screen, so a photo
+   * clicked on the wall stays put.
+   *
+   * After the wall is measured, because until then its rows are not where they
+   * will be — hence the two layout values among the dependencies.
+   */
+  useLayoutEffect(() => {
+    if (openIndex !== -1 && wallWidth > 0) originFor(openIndex);
+  }, [openIndex, originFor, wallWidth, placement]);
+
+  /**
    * Filtering rewrites the wall in place — same pathname, so the page itself is
    * not remounted and surviving frames would otherwise jump to their new slots.
    * This is FLIP: read where each one has landed, then play it back from where
@@ -353,21 +369,24 @@ export function PolaroidWall({
           </button>
         ))}
       </div>
-      {openIndex !== -1 ? (
-        <Lightbox
-          photos={shown}
-          index={openIndex}
-          originFor={originFor}
-          expand={!fromLink}
-          onClose={() => {
-            // The shrink above reads originFor, which already scrolled; reduced
-            // motion skips the shrink, so the scroll is made here as well.
-            originFor(openIndex);
-            setOpenId(null);
-          }}
-          onNavigate={(index) => setOpenId(shown[index]?.id ?? null)}
-        />
-      ) : null}
+      {/* On the body rather than in the page. Opened from a link, the lightbox
+          mounts while the page is still rising into place, and a transformed
+          ancestor is what `fixed` measures against: it opened squeezed into the
+          page's column and snapped to full screen when the entrance ended. Only
+          ever open in the browser, so there is always a body to put it on. */}
+      {openIndex !== -1
+        ? createPortal(
+            <Lightbox
+              photos={shown}
+              index={openIndex}
+              originFor={originFor}
+              expand={!fromLink}
+              onClose={() => setOpenId(null)}
+              onNavigate={(index) => setOpenId(shown[index]?.id ?? null)}
+            />,
+            document.body,
+          )
+        : null}
     </>
   );
 }

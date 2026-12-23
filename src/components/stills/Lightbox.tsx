@@ -255,10 +255,15 @@ export function Lightbox({
   /** The shrink, back into whichever frame is now underneath. */
   useLayoutEffect(() => {
     const figure = figureRef.current;
-    if (!closing || !figure || !expanded.current) return;
+    if (!closing || !figure) return;
+
+    // Asked for even when there is no shrink to aim: asking is also what scrolls
+    // the wall to this photo, and that has to happen before the overlay starts
+    // to clear or the wall is seen in the wrong place and then jumping.
+    const origin = originFor?.(index);
+    if (!expanded.current) return;
 
     const box = figure.getBoundingClientRect();
-    const origin = originFor?.(index);
 
     figure.animate(
       [
