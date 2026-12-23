@@ -89,6 +89,8 @@ export function PolaroidWall({
    * different photo after.
    */
   const [openId, setOpenId] = useState<string | null>(null);
+  /** Opened by openPhotoId rather than a click — see Lightbox's `expand`. */
+  const [fromLink, setFromLink] = useState(false);
   /**
    * Acted on once per request, during render rather than in an effect, so the
    * wall's first paint already has the lightbox up instead of flashing the bare
@@ -97,7 +99,10 @@ export function PolaroidWall({
   const [openedFor, setOpenedFor] = useState<string | null>(null);
   if (openPhotoId && openPhotoId !== openedFor) {
     setOpenedFor(openPhotoId);
-    if (photos.some((photo) => photo.id === openPhotoId)) setOpenId(openPhotoId);
+    if (photos.some((photo) => photo.id === openPhotoId)) {
+      setOpenId(openPhotoId);
+      setFromLink(true);
+    }
   }
   /**
    * The wall waits on the top row only — never on the whole wall. Everything
@@ -310,7 +315,10 @@ export function PolaroidWall({
             }}
             type="button"
             aria-label={`Open ${photoCaption(photo).label} full screen`}
-            onClick={() => setOpenId(photo.id)}
+            onClick={() => {
+              setOpenId(photo.id);
+              setFromLink(false);
+            }}
             className={`stagger-in max-w-full text-left${wide ? ' col-span-2' : ''}`}
             // The delay rides on a custom property so the keyframes stay in the
             // stylesheet; only the one per-item number comes from here.
@@ -345,6 +353,7 @@ export function PolaroidWall({
           photos={shown}
           index={openIndex}
           originFor={originFor}
+          expand={!fromLink}
           onClose={() => {
             // The shrink above reads originFor, which already scrolled; reduced
             // motion skips the shrink, so the scroll is made here as well.

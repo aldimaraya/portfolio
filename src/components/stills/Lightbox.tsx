@@ -17,6 +17,13 @@ interface LightboxProps {
   index: number;
   /** The wall frame this photo occupies, or null if it is not on screen. */
   originFor?: (index: number) => DOMRect | null;
+  /**
+   * Whether to grow out of the photo's frame on open. False for a photo opened
+   * from a link: the wall behind it is still on its first, unmeasured layout,
+   * so the frame is not where it is about to be, and the mat swept in from
+   * wherever that was — usually the top of the page. A fade is the honest entry.
+   */
+  expand?: boolean;
   onClose: () => void;
   onNavigate: (index: number) => void;
 }
@@ -72,7 +79,14 @@ function markLoaded(image: HTMLImageElement) {
   if (!image.dataset.loaded) image.dataset.loaded = 'true';
 }
 
-export function Lightbox({ photos, index, originFor, onClose, onNavigate }: LightboxProps) {
+export function Lightbox({
+  photos,
+  index,
+  originFor,
+  expand = true,
+  onClose,
+  onNavigate,
+}: LightboxProps) {
   const photo = photos[index];
   const searchParams = useSearchParams();
   /**
@@ -207,7 +221,7 @@ export function Lightbox({ photos, index, originFor, onClose, onNavigate }: Ligh
   useLayoutEffect(() => {
     const overlay = overlayRef.current;
     const figure = figureRef.current;
-    const origin = originFor?.(index);
+    const origin = expand ? originFor?.(index) : null;
     if (!overlay || !figure || !origin || prefersReducedMotion()) return;
 
     const box = figure.getBoundingClientRect();
