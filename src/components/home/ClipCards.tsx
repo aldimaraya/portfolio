@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { THEATER_HASH } from '@/components/motion/ClipStage';
 import { useGatedAsset } from '@/components/site/AssetGate';
 import { formatDuration } from '@/lib/video/duration';
 import type { PlacedClip } from './ClipSample';
@@ -15,7 +16,8 @@ import type { PlacedClip } from './ClipSample';
  *
  * Every poster is cropped to one 16:9 box, as the photo grid crops to 4:5, so
  * the cards stand level; a portrait clip shows its middle. Posters only — a phone
- * never hovers, so the sprite sheet would never be asked for anyway.
+ * never hovers, so the sprite sheet would never be asked for anyway. A card opens
+ * its clip in theater mode.
  */
 export function ClipCards({ clips }: { clips: PlacedClip[] }) {
   return (
@@ -42,7 +44,9 @@ function ClipCard({
   const runtime = formatDuration(clip.durationSeconds);
   return (
     <Link
-      href={`/films/${clip.id}`}
+      // Straight into theater: these cards are only drawn on a phone, where the
+      // clip page's inline player is a strip under the header.
+      href={`/films/${clip.id}${THEATER_HASH}`}
       className="stagger-in group block"
       style={{ '--stagger': `${index * 45}ms` } as React.CSSProperties}
     >

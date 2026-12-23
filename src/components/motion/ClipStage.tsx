@@ -5,6 +5,9 @@ import { frameCode } from '@/lib/video/roll';
 import { frameRatio, gateStyles } from '@/lib/video/frame';
 import { youtubeWatchUrl } from '@/lib/markdown/media';
 
+/** Link a clip page with this to arrive in theater mode — see ClipStage. */
+export const THEATER_HASH = '#theater';
+
 export interface StageClip {
   videoUrl: string;
   posterImageUrl: string;
@@ -74,6 +77,21 @@ export function ClipStage({
     // Nothing to do on refusal: the poster and the play control are already
     // what the visitor is looking at, because `started` is still false.
     element.play().catch(() => {});
+  }, []);
+
+  // Arriving with #theater opens straight into theater mode: the home page's
+  // phone cards link that way, because a clip at a phone's column width is a
+  // strip of picture under the header. A hash rather than a query parameter, so
+  // the page stays static — reading search params would need a Suspense
+  // boundary or a dynamic render. Dropped once read, so the address bar and a
+  // link copied from it are the plain clip page; leaving theater should not be
+  // undone by a reload.
+  useEffect(() => {
+    if (window.location.hash !== THEATER_HASH) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the hash is only readable after hydration; reading it in render would mismatch the static HTML
+    setTheater(true);
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, '', `${pathname}${search}`);
   }, []);
 
   // `t` toggles, as it does on the players people already know; Escape leaves.

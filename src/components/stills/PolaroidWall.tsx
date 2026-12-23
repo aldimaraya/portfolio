@@ -118,14 +118,26 @@ export function PolaroidWall({
    * Where the photo at an index currently sits on the wall, for the lightbox's
    * expand and shrink. Read on demand rather than captured at click: by the time
    * it closes you may have arrowed onto a different photo, and it should return
-   * to that one's frame. Null when the frame is no longer on screen — scrolled
-   * away, or filtered out — and the lightbox falls back to a plain fade.
+   * to that one's frame. Null when the frame is not on the wall — filtered out —
+   * and the lightbox falls back to a plain fade.
+   *
+   * A frame that is on the wall but off screen is scrolled to first. That is the
+   * photo opened from a link — the home page's frames, an edit's way back —
+   * which arrives with the wall at its top, and the photo arrowed to from the
+   * one clicked; either way, closing the lightbox should leave the visitor at the
+   * photo they were looking at, not wherever the wall happened to be. Instant,
+   * not smooth: it happens behind the overlay, and the shrink that follows needs
+   * the frame's final position.
    */
   const originFor = useCallback(
     (index: number) => {
       const id = photos[index]?.id;
       const frame = id ? frames.current.get(id) : undefined;
-      return frame ? frame.getBoundingClientRect() : null;
+      if (!frame) return null;
+      const rect = frame.getBoundingClientRect();
+      if (rect.top >= 0 && rect.bottom <= window.innerHeight) return rect;
+      frame.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return frame.getBoundingClientRect();
     },
     [photos],
   );
@@ -296,7 +308,12 @@ export function PolaroidWall({
           photos={photos}
           index={openIndex}
           originFor={originFor}
-          onClose={() => setOpenIndex(null)}
+          onClose={() => {
+            // The shrink above reads originFor, which already scrolled; reduced
+            // motion skips the shrink, so the scroll is made here as well.
+            originFor(openIndex);
+            setOpenIndex(null);
+          }}
           onNavigate={setOpenIndex}
         />
       ) : null}
