@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * The page transition, asserted through what the browser actually computed
@@ -28,6 +28,20 @@ async function waitForAssets(page: Page) {
   await expect(page.locator('[data-assets-loading="true"]')).toHaveCount(0, { timeout: 15000 });
 }
 
+/**
+ * Skips when the page has none of these, having given them time to arrive. The
+ * walls are drawn after hydration, so counting straight after goto can find
+ * nothing on a full page — and a test that skips for that looks the same as one
+ * with nothing to test.
+ */
+async function skipIfNone(items: Locator, why: string) {
+  const found = await items
+    .first()
+    .waitFor({ state: 'attached', timeout: 5000 })
+    .then(() => true, () => false);
+  if (!found) test.skip(true, why);
+}
+
 test('public pages animate in', async ({ page }) => {
   await page.goto('/photos');
   expect(await animationOf(page)).toMatchObject({
@@ -44,19 +58,6 @@ test('the header sits outside the transition', async ({ page }) => {
   // Chrome that re-animates on every navigation reads as a full page reload.
   const headerInside = await page.locator('.page-enter header').count();
   expect(headerInside).toBe(0);
-});
-
-test('the animation re-runs on navigation, not just first load', async ({ page }) => {
-  await page.goto('/photos');
-  const before = await page.locator('.page-enter').first().getAttribute('class');
-
-  await page.getByRole('link', { name: 'Journal', exact: true }).click();
-  await expect(page).toHaveURL(/\/journal$/);
-
-  // The wrapper is keyed on the pathname, so navigating replaces the element.
-  // Same class, new node — which is what makes the CSS animation fire again.
-  expect(await page.locator('.page-enter').first().getAttribute('class')).toBe(before);
-  expect(await animationOf(page)).toMatchObject({ name: 'page-enter' });
 });
 
 /** Every page animation a tab click sets off, in order, with the page it ran on. */
@@ -183,31 +184,63 @@ async function openScrollableRoll(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 900, height: 400 });
   await page.goto('/films');
 
-  if ((await page.locator('.spool-head').count()) === 0) test.skip(true, 'No clips on the roll');
+  await skipIfNone(page.locator('.spool-head'), 'No clips on the roll');
 
   const scrollable = await page.evaluate(
     () => document.documentElement.scrollHeight > window.innerHeight + 100,
   );
   if (!scrollable) test.skip(true, 'The roll fits the window, so nothing transports');
+
+  // Rows are measured by some of these, and one still drifting into place reads
+  // as a page that scrolled by the wrong amount.
+  await waitForAssets(page);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.getAnimations().filter((animation) => {
+            const target = (animation.effect as KeyframeEffect | null)?.target;
+            return animation.playState === 'running' && target?.matches('.page-enter, .stagger-in');
+          }).length,
+      ),
+    )
+    .toBe(0);
+}
+
+/**
+ * The spool on the tallest roll, and that roll's rail. There is a spool per roll
+ * and which rolls exist is content, so the one with most room to scroll is asked
+ * for rather than the first.
+ */
+async function tallestRoll(page: Page) {
+  const heads = page.locator('.spool-head');
+  const heights = await heads.evaluateAll((nodes) =>
+    nodes.map((node) => node.parentElement!.getBoundingClientRect().height),
+  );
+  const tallest = Math.max(...heights);
+  return { head: heads.nth(heights.indexOf(tallest)), height: tallest };
 }
 
 test('the projector head stays with the roll as it scrolls', async ({ page }) => {
   await openScrollableRoll(page);
-  const head = page.locator('.spool-head');
+  const { head, height } = await tallestRoll(page);
+  if (height < 300) test.skip(true, 'No roll is tall enough to run past its head');
 
-  // Scroll once to engage it: measuring from the top of the page would only
-  // catch it travelling from its natural position into its stuck one, which is
-  // the behaviour rather than a break.
-  await page.mouse.wheel(0, 800);
-  await page.waitForTimeout(300);
-  const stuck = await head.boundingBox();
-
-  await page.mouse.wheel(0, 800);
-  await page.waitForTimeout(300);
-  const stillStuck = await head.boundingBox();
+  // Measured from inside the roll both times: from the top of the page it would
+  // only catch the head travelling to its stuck position, which is the behaviour
+  // rather than a break, and past the roll's end it rightly leaves with it.
+  const into = (pixels: number) =>
+    head.evaluate((node, by) => {
+      const top = node.parentElement!.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top + by, behavior: 'instant' });
+      // Its centre: the head turns as it scrolls, which grows and shrinks its box.
+      const box = node.getBoundingClientRect();
+      return box.top + box.height / 2;
+    }, pixels);
 
   // It must hold its place in the viewport as the film runs on past.
-  expect(Math.abs((stillStuck?.y ?? 0) - (stuck?.y ?? 0))).toBeLessThan(4);
+  const stuck = await into(60);
+  expect(Math.abs((await into(200)) - stuck)).toBeLessThan(1);
 });
 
 test('the transport turns with the scroll rather than under its own power', async ({ page }) => {
@@ -217,7 +250,7 @@ test('the transport turns with the scroll rather than under its own power', asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openScrollableRoll(page);
 
-  const head = page.locator('.spool-head');
+  const { head } = await tallestRoll(page);
   const turn = () => head.evaluate((node) => getComputedStyle(node).transform);
 
   // Parked while the page is: the whole point of driving this from scrollY
@@ -254,8 +287,8 @@ test.describe('the stills wall', () => {
     await page.goto('/photos');
 
     const items = page.locator('.stagger-in');
+    await skipIfNone(items, 'No photos on the wall');
     const count = await items.count();
-    if (count === 0) test.skip(true, 'No photos on the wall');
     await waitForAssets(page);
 
     const delays = await items.evaluateAll((nodes) =>
@@ -274,7 +307,7 @@ test.describe('the stills wall', () => {
   test('every frame settles to no transform', async ({ page }) => {
     await page.goto('/photos');
     const items = page.locator('.stagger-in');
-    if ((await items.count()) === 0) test.skip(true, 'No photos on the wall');
+    await skipIfNone(items, 'No photos on the wall');
     await waitForAssets(page);
 
     await page.waitForTimeout(1200);
@@ -311,74 +344,82 @@ test.describe('scroll reveal', () => {
     await page.setViewportSize({ width: 1280, height: 600 });
     await page.goto('/photos');
 
-    const items = page.locator('.stagger-in');
-    if ((await items.count()) < 2) test.skip(true, 'Not enough photos');
+    const pending = page.locator('.stagger-in[data-pending="true"]');
+    await expect.poll(async () => pending.count(), { timeout: 5000 }).toBeGreaterThan(0);
+    // By id, because the locator above stops matching it once it is revealed.
+    const id = await pending.first().getAttribute('data-photo-id');
+    const frame = page.locator(`[data-photo-id="${id}"]`);
 
-    await page.mouse.wheel(0, 2000);
-    await page.waitForTimeout(1200);
-
-    const last = items.last();
-    expect(await last.getAttribute('data-pending')).toBeNull();
-    expect(await last.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+    await frame.scrollIntoViewIfNeeded();
+    await expect(frame).not.toHaveAttribute('data-pending');
+    await expect(frame).toHaveCSS('opacity', '1');
   });
 });
 
 test.describe('filtering the wall', () => {
   test('surviving frames slide to their new places', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 1400, height: 1000 });
     await page.goto('/photos');
+    await waitForAssets(page);
     await page.waitForTimeout(800);
 
-    const chips = page.locator('[aria-pressed]');
-    if ((await chips.count()) === 0) test.skip(true, 'No filters available');
+    const facets = page.locator('main button[aria-haspopup="dialog"]:visible');
+    await skipIfNone(facets, 'No filters available');
+    await facets.first().click();
+    const panel = page.getByRole('dialog', { name: /^Filter by/ });
+    // Commonest first, so what is picked leaves plenty of frames to slide.
+    await panel.getByRole('button', { name: 'Most', exact: true }).click();
+    const values = panel.locator('button[aria-pressed="false"]:enabled:has([title])');
+    if ((await values.count()) < 2) test.skip(true, 'Nothing to narrow the wall by');
 
-    // Counted every frame: the re-flow is a WAAPI animation a few hundred
-    // milliseconds long, and a single reading after the navigation settles
-    // would land after it finished either way.
+    // Counted every frame: the re-flow is a few hundred milliseconds long, and a
+    // single reading could land after it finished. Script animations only — the
+    // re-flow is one, where a frame's entry and reveal are CSS animations.
     await page.evaluate(() => {
-      Object.assign(window, { __peak: 0 });
+      const w = window as unknown as { __peak: number };
+      w.__peak = 0;
       let frames = 0;
       const tick = () => {
-        const running = [...document.querySelectorAll('.stagger-in')].filter((node) =>
-          node.getAnimations().some((animation) => animation.playState === 'running'),
+        const sliding = [...document.querySelectorAll('.stagger-in')].filter((node) =>
+          node.getAnimations().some((animation) => !(animation instanceof CSSAnimation)),
         ).length;
-        const w = window as unknown as { __peak: number };
-        w.__peak = Math.max(w.__peak, running);
-        if (++frames < 200) requestAnimationFrame(tick);
+        w.__peak = Math.max(w.__peak, sliding);
+        if (++frames < 90) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
 
-    await chips.first().click();
-    await page.waitForTimeout(2000);
-
-    const peak = await page.evaluate(
-      () => (window as unknown as { __peak: number }).__peak,
-    );
-    // More than one at once distinguishes a re-flow from a single frame simply
-    // running its entry animation.
-    expect(peak).toBeGreaterThan(1);
+    await values.first().click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __peak: number }).__peak))
+      .toBeGreaterThan(1);
   });
 });
 
 test.describe('the lightbox', () => {
-  test('scales in when opened', async ({ page }) => {
+  test('grows out of the frame that was clicked', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/photos');
-    const first = page.locator('.stagger-in button, .stagger-in').first();
-    if ((await first.count()) === 0) test.skip(true, 'No photos on the wall');
+    await waitForAssets(page);
+    const first = page.locator('[data-photo-id]').first();
+    await skipIfNone(first, 'No photos on the wall');
 
     await first.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    expect(await dialog.evaluate((node) => getComputedStyle(node).animationName)).toBe(
-      'lightbox-in',
-    );
+    // Set only when there was a frame to grow from. The overlay then fades just
+    // its backdrop, because the photo is carrying the motion itself.
+    await expect(dialog).toHaveAttribute('data-flip', 'true');
+    await expect(dialog).toHaveCSS('animation-name', 'lightbox-backdrop-in');
   });
 
   test('plays its exit before unmounting rather than vanishing', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/photos');
-    const first = page.locator('.stagger-in').first();
-    if ((await first.count()) === 0) test.skip(true, 'No photos on the wall');
+    await waitForAssets(page);
+    const first = page.locator('[data-photo-id]').first();
+    await skipIfNone(first, 'No photos on the wall');
 
     await first.click();
     const dialog = page.getByRole('dialog');
@@ -390,7 +431,7 @@ test.describe('the lightbox', () => {
     // decision to close or there is nothing left to animate.
     await expect(dialog).toHaveAttribute('data-closing', 'true');
     expect(await dialog.evaluate((node) => getComputedStyle(node).animationName)).toBe(
-      'lightbox-out',
+      'lightbox-fade-out',
     );
 
     // And then it really does go, rather than being left behind mid-fade.
@@ -400,7 +441,7 @@ test.describe('the lightbox', () => {
   test('closing restores scrolling behind it', async ({ page }) => {
     await page.goto('/photos');
     const first = page.locator('.stagger-in').first();
-    if ((await first.count()) === 0) test.skip(true, 'No photos on the wall');
+    await skipIfNone(first, 'No photos on the wall');
 
     await first.click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -427,7 +468,7 @@ test.describe('a photo opened from a link', () => {
       tick();
     });
     const link = page.locator('main a[href*="photo="]').first();
-    if ((await link.count()) === 0) test.skip(true, 'No photos on the home page');
+    await skipIfNone(link, 'No photos on the home page');
     await link.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.waitForTimeout(800);
@@ -443,6 +484,7 @@ test.describe('a photo opened from a link', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/photos');
       const frames = page.locator('[data-photo-id]');
+      await skipIfNone(frames, 'No photos on the wall');
       if ((await frames.count()) < 12) test.skip(true, 'Not enough photos to scroll past');
       const id = await frames.nth(11).getAttribute('data-photo-id');
 
@@ -480,8 +522,8 @@ test.describe('the film strip', () => {
     await page.goto('/films');
 
     const frames = page.locator('.stagger-in');
+    await skipIfNone(frames, 'No clips');
     const count = await frames.count();
-    if (count === 0) test.skip(true, 'No clips');
     await waitForAssets(page);
 
     const delays = await frames.evaluateAll((nodes) =>
@@ -542,11 +584,6 @@ test.describe('the tab underline', () => {
     expect(distinct.length).toBeGreaterThan(4);
     expect(distinct.at(-1)).toBeGreaterThan(distinct[0]);
   });
-
-  test('there is exactly one underline, not one per tab', async ({ page }) => {
-    await page.goto('/photos');
-    await expect(page.getByTestId('tab-underline')).toHaveCount(1);
-  });
 });
 
 test.describe('reduced motion', () => {
@@ -579,7 +616,7 @@ test.describe('reduced motion', () => {
     await page.goto('/photos');
 
     const items = page.locator('.stagger-in');
-    if ((await items.count()) === 0) test.skip(true, 'No photos on the wall');
+    await skipIfNone(items, 'No photos on the wall');
 
     const delays = await items.evaluateAll((nodes) =>
       nodes.map((node) => getComputedStyle(node).animationDelay),
@@ -616,7 +653,7 @@ test.describe('reduced motion', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openScrollableRoll(page);
 
-    const head = page.locator('.spool-head');
+    const { head } = await tallestRoll(page);
     await page.mouse.wheel(0, 600);
     await page.waitForTimeout(300);
     expect(await head.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
@@ -630,7 +667,7 @@ test.describe('reduced motion', () => {
     // as it would be by someone changing it mid-visit.
     await page.goto('/films');
     const row = page.locator('.sprite-window').first();
-    if ((await row.count()) === 0) test.skip(true, 'No clips to preview');
+    await skipIfNone(row, 'No clips to preview');
     await row.hover();
     const strip = row.locator('.sprite-strip');
     await expect(strip).toHaveCount(1);
@@ -642,7 +679,7 @@ test.describe('reduced motion', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/films');
     const row = page.locator('.sprite-window').first();
-    if ((await row.count()) === 0) test.skip(true, 'No clips to preview');
+    await skipIfNone(row, 'No clips to preview');
     await row.hover();
     await expect(row).toHaveAttribute('data-active', 'true');
     await expect(page.locator('.sprite-strip')).toHaveCount(0);

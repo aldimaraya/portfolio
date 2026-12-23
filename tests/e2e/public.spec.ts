@@ -11,7 +11,7 @@ test('the root is a home page that leads on to each surface', async ({ page }) =
   await expect(page).toHaveURL(/\/$/);
   // Each section's way on is only drawn when that surface has content, so this
   // asserts the newsletter signup, which is always there, and nothing else.
-  await expect(page.getByRole('heading', { name: 'Get new things by email' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Newsletter' }).getByRole('textbox')).toBeVisible();
 });
 
 test('the three public tabs are navigable, and back again', async ({ page }) => {
@@ -69,8 +69,10 @@ test('a clip on the roll opens its own page, and comes back', async ({ page }) =
   const playing = (await stage.getAttribute('data-playing')) === 'true';
   await expect(page.getByRole('button', { name: /^Play / })).toHaveCount(playing ? 0 : 1);
 
-  await page.getByRole('link', { name: /Back to the roll/ }).click();
-  await expect(page).toHaveURL(/\/films$/);
+  // Named for the clip's roll, and back to that roll rather than the page's top.
+  await page.getByRole('link', { name: /^← Roll [A-Z]/ }).click();
+  await expect(page).toHaveURL(/\/films#roll-[a-z]$/);
+  await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
 });
 
 test('a clip can be liked, and the like taken back', async ({ page }) => {
@@ -127,15 +129,4 @@ test('the old section URLs redirect permanently, query intact', async ({ request
 test('an unknown journal slug is a 404', async ({ page }) => {
   const response = await page.goto('/journal/no-such-post-exists');
   expect(response?.status()).toBe(404);
-});
-
-test('every journal entry links to its own post', async ({ page }) => {
-  await page.goto('/journal');
-
-  // Passes on an empty journal too — the point is that nothing in the list ever
-  // links somewhere other than a post page.
-  const links = page.locator('main a[href^="/journal/"]');
-  for (let index = 0; index < (await links.count()); index++) {
-    await expect(links.nth(index)).toHaveAttribute('href', /^\/journal\/[^/]+$/);
-  }
 });

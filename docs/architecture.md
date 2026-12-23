@@ -785,18 +785,21 @@ one rule.
 ## Testing
 
 Every pure module in `src/lib/<concern>/` has a mirrored suite in
-`tests/unit/<concern>/`. Around 357 unit tests (Vitest) plus three Playwright
+`tests/unit/<concern>/`. Around 880 unit tests (Vitest) plus three Playwright
 specs covering the public site, the admin, and animation/transition behaviour.
 
-Two things worth knowing before trusting a red run:
+Worth knowing before trusting a red run:
 
 - **The e2e suite runs against the live Neon database and the real R2 bucket**,
   and reuses an already-running dev server locally. Its environment is whatever
   that server was started with.
-- **Tests that assert animation fail on a machine with reduced motion enabled at
-  the OS level** — the CSS correctly takes its reduced branch while the test
-  asserts the full one. Three stills tests currently do this. Tests that care
-  either way now set `emulateMedia` explicitly; these three predate that.
+- **Reduced motion comes from the test, not the machine.** Playwright's browser
+  contexts report `no-preference` whatever the OS is set to, so a test for the
+  reduced branch has to ask for it with `emulateMedia`.
+- **A test must not depend on how much is published.** Adding a second roll and a
+  longer wall once broke several that assumed one spool, or that one scroll
+  reached the last photo. Pick the element the check needs, and skip when the
+  library cannot supply one.
 
 ---
 
