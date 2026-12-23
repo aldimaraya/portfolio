@@ -45,8 +45,8 @@ restyling them. On a phone (below the `strip` breakpoint) each section turns
 picture-first instead: the stills become two level rows, a pair of
 portraits or, on about half of visits, one landscape across the row
 (`PhotoStrip`, `lib/photo/phone-grid.ts`), the clips poster cards with the first at full width
-(`ClipCards`), and the posts one row each of date, title and square cover, with no
-excerpts (`PostCards`); a hairline rule separates the sections. Every action that revalidates a surface revalidates `/` too. The deal happens
+(`ClipCards`), and the posts a full-width lead with the rest one row each, every cover
+square to keep its framing, and no excerpts (`PostCards`); a hairline rule separates the sections. Every action that revalidates a surface revalidates `/` too. The deal happens
 in the browser (`components/home/useVisitSeed.ts`) so that `/` stays static: the
 page ships the newest 120 stills and every clip, and picks from them after
 hydration. The public
