@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ClipSample } from '@/components/home/ClipSample';
 import { PhotoStrip } from '@/components/home/PhotoStrip';
+import { PostCards } from '@/components/home/PostCards';
 import { PostList } from '@/components/journal/PostList';
 import { SubscribeForm } from '@/components/newsletter/SubscribeForm';
 import { AssetGate } from '@/components/site/AssetGate';
@@ -53,7 +54,14 @@ export default async function HomePage() {
       where: { draft: false },
       orderBy: { publishedAt: 'desc' },
       take: LATEST_POSTS,
-      select: { id: true, slug: true, title: true, content: true, markdownContent: true, publishedAt: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        content: true,
+        markdownContent: true,
+        publishedAt: true,
+      },
     }),
     db.blogPost.count({ where: { draft: false } }),
     db.photo.findMany({
@@ -155,8 +163,17 @@ export default async function HomePage() {
             href="/journal"
             more="All posts"
           />
-          <div className="journal-sheet">
-            <PostList posts={entries} headingLevel="h3" />
+          {/* Both trees are in the HTML and CSS picks one: nothing here is gated,
+              so the hidden one costs only markup — its lazy covers are never
+              fetched. A wrapper carries the toggle because .journal-sheet's own
+              rules are unlayered and would beat a utility on it. */}
+          <div className="max-strip:hidden">
+            <div className="journal-sheet">
+              <PostList posts={entries} headingLevel="h3" />
+            </div>
+          </div>
+          <div className="strip:hidden">
+            <PostCards posts={entries} />
           </div>
         </section>
       ) : null}
@@ -169,8 +186,8 @@ export default async function HomePage() {
           Get new things by email
         </h2>
         <p className="mt-1 mb-5 max-w-[60ch] text-sm text-ash">
-          One email when something new goes up — pick which kinds below. Nothing else,
-          and one click to leave.
+          One email when something new goes up — pick which kinds below. Nothing else, and one click
+          to leave.
         </p>
         <div className="max-w-xl">
           <SubscribeForm inline />

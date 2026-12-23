@@ -46,7 +46,7 @@ export function PostList({
             <p className="journal-entry-excerpt">{post.excerpt}</p>
             {post.cover ? (
               <span className="journal-entry-thumb">
-                <Thumb src={post.cover.url} focus={post.cover.focus} />
+                <CoverThumb src={post.cover.url} focus={post.cover.focus} />
               </span>
             ) : null}
           </Link>
@@ -63,7 +63,11 @@ function EntryLine({ location, topics }: { location: string | null; topics: stri
   return (
     <p className="journal-entry-line">
       {location ? <span>{location}</span> : null}
-      {location && about ? <span aria-hidden="true" className="journal-entry-dot">·</span> : null}
+      {location && about ? (
+        <span aria-hidden="true" className="journal-entry-dot">
+          ·
+        </span>
+      ) : null}
       {about ? <span>{about}</span> : null}
     </p>
   );
@@ -72,14 +76,23 @@ function EntryLine({ location, topics }: { location: string | null; topics: stri
 /**
  * Decorative — the title beside it names the link — so it carries no alt.
  * `sizes` is the box at either width, which keeps the optimiser on its two
- * smallest renditions; a cover from outside our bucket is drawn as it is.
+ * smallest renditions; a cover from outside our bucket is drawn as it is. The
+ * home page's phone cards (components/home/PostCards) pass their own.
  */
-function Thumb({ src, focus }: { src: string; focus?: CoverFocus }) {
+export function CoverThumb({
+  src,
+  focus,
+  sizes = '(max-width: 56rem) 76px, 112px',
+}: {
+  src: string;
+  focus?: CoverFocus;
+  sizes?: string;
+}) {
   // The crop set in the editor (PostDetails); the centre without one.
   const style = focus ? { objectPosition: focusPosition(focus) } : undefined;
   if (!isOptimisableUrl(src, MEDIA_HOST)) {
     // eslint-disable-next-line @next/next/no-img-element -- not ours to optimise
     return <img src={src} alt="" loading="lazy" decoding="async" style={style} />;
   }
-  return <Image src={src} alt="" fill sizes="(max-width: 56rem) 76px, 112px" style={style} />;
+  return <Image src={src} alt="" fill sizes={sizes} style={style} />;
 }

@@ -37,11 +37,15 @@ old paths permanently, because sent newsletters link to them. The internal names
 stored values, and none are seen.
 
 `/` is a home page summarising the other three — the latest posts, a justified
-row of stills (a 2×2 grid of same-size cards on a phone) and a few clips dealt at random on every load, and the newsletter
+row of stills and a few clips dealt at random on every load, and the newsletter
 signup — and it
 carries the `WebSite` and `Person` JSON-LD, since it is where a search for the
-name lands. It reuses each surface's own components rather than restyling them,
-and every action that revalidates a surface revalidates `/` too. The deal happens
+name lands. On a wide screen it reuses each surface's own components rather than
+restyling them. On a phone (below the `strip` breakpoint) each section turns
+picture-first instead: the stills become a 2×2 grid of same-size cards
+(`PhotoStrip`), the clips poster cards with the first at full width
+(`ClipCards`), and the posts a lead cover with the rest as one-line rows and no
+excerpts (`PostCards`). Every action that revalidates a surface revalidates `/` too. The deal happens
 in the browser (`components/home/useVisitSeed.ts`) so that `/` stays static: the
 page ships the newest 120 stills and every clip, and picks from them after
 hydration. The public
