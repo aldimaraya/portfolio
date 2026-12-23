@@ -33,6 +33,7 @@ export function SpritePreview({
   className = '',
   onSettled,
   onPosterRatio,
+  eager = false,
 }: {
   spriteUrl: string;
   posterUrl: string;
@@ -53,6 +54,8 @@ export function SpritePreview({
   onSettled?: () => void;
   /** The poster's own shape, once it has loaded — a cover need not be the clip's. */
   onPosterRatio?: (ratio: number) => void;
+  /** Fetch the poster wherever it sits on the page, for a caller whose gate waits on it. */
+  eager?: boolean;
 }) {
   function settle(node: HTMLImageElement) {
     if (node.naturalWidth > 0 && node.naturalHeight > 0) {
@@ -95,7 +98,7 @@ export function SpritePreview({
         alt={alt}
         onLoad={(event) => settle(event.currentTarget)}
         onError={onSettled}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         className="sprite-poster"
       />
       {armed ? (

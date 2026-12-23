@@ -89,7 +89,7 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
       // Held open before measurement so the sections below do not jump up and
       // back down when the frames arrive. A little under what either layout comes
       // to, so it only ever settles downwards.
-      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[46vw] wall:min-h-[580px]'}`}
+      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[46vw] wall:min-h-[530px]'}`}
     >
       <GateLoader />
       {phone ? (
@@ -131,7 +131,8 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
                   key={photo.id}
                   photo={photo}
                   crop={FEATURE_SIDE_CROP}
-                  sizes="220px"
+                  // A lone card beside the lead is far wider than one of a block.
+                  sizes={feature.sides.length === 1 ? '40vw' : '220px'}
                   index={index + 1}
                 />
               ))}

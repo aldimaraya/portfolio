@@ -24,24 +24,37 @@ import type { PlacedClip } from './ClipSample';
  *
  * With G = 1.25rem and C = 1.75rem that is 66.667% + 0.944rem. The caption's
  * height is fixed in CSS (h-5 under mt-2) so that C holds.
+ *
+ * Two clips have nothing to stack, so they share the strip evenly instead.
  */
 const COLUMNS = 'minmax(0, calc(66.667% + 0.944rem)) minmax(0, 1fr)';
+const PAIR_COLUMNS = 'repeat(2, minmax(0, 1fr))';
 
-export function ClipFeature({ clips }: { clips: PlacedClip[] }) {
-  const several = clips.length > 1;
+export function ClipFeature({
+  clips,
+  eager,
+  className = '',
+}: {
+  clips: PlacedClip[];
+  /** Fetch the posters at once — see ClipSample. */
+  eager: boolean;
+  className?: string;
+}) {
+  const stacked = clips.length > 2;
+  const columns = stacked ? COLUMNS : clips.length === 2 ? PAIR_COLUMNS : undefined;
   return (
-    <div className="rounded-[3px] bg-chip shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+    <div className={`rounded-[3px] bg-chip shadow-[0_6px_18px_rgba(0,0,0,0.5)] ${className}`}>
       <div aria-hidden className="film-perforations" />
       <ul
         className="grid gap-5 px-5"
-        style={several ? { gridTemplateColumns: COLUMNS } : undefined}
+        style={columns ? { gridTemplateColumns: columns } : undefined}
       >
         {clips.map((placed, position) => (
           <li
             key={placed.clip.id}
-            className={position === 0 && several ? 'row-span-2' : undefined}
+            className={position === 0 && stacked ? 'row-span-2' : undefined}
           >
-            <FeatureClip {...placed} position={position} />
+            <FeatureClip {...placed} position={position} eager={eager} />
           </li>
         ))}
       </ul>
@@ -51,7 +64,13 @@ export function ClipFeature({ clips }: { clips: PlacedClip[] }) {
 }
 
 /** One frame. Hover and focus run its preview exactly as a roll's row does — see ClipRow. */
-function FeatureClip({ clip, index, letter, position }: PlacedClip & { position: number }) {
+function FeatureClip({
+  clip,
+  index,
+  letter,
+  position,
+  eager,
+}: PlacedClip & { position: number; eager: boolean }) {
   const [previewing, setPreviewing] = useState(false);
   const onSettled = useGatedAsset();
   const runtime = formatDuration(clip.durationSeconds);
@@ -77,6 +96,7 @@ function FeatureClip({ clip, index, letter, position }: PlacedClip & { position:
         // Decorative: the title under it names the link.
         alt=""
         onSettled={onSettled}
+        eager={eager}
         boxStyle={{ width: '100%', aspectRatio: '16 / 9' }}
         className="rounded-xs border border-goldline transition-colors group-hover:border-gold group-focus-visible:border-gold"
       />

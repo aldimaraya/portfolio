@@ -21,7 +21,7 @@ const LEAD_RATIO_MAX = 8 / 5;
 /** Below this content width a 2×2 block's cards are too narrow for their captions, so one column of two stands in. */
 const TWO_COLUMNS_FROM = 1000;
 
-/** Rows in the block beside the lead, at every width. */
+/** Rows in the block beside the lead, at every width — unless there is only one photo to put there. */
 const ROWS = 2;
 
 export interface FeatureOptions {
@@ -49,21 +49,22 @@ export interface FeatureGrid<T> {
  * it. Both heights are linear in their widths, and the widths share the
  * container, so this is one equation solved for the lead:
  *
- *   (x − cx)/r + cy  =  ROWS·((w − cx)/s + cy) + gap,   w = (W − x − k·gap)/k
+ *   (x − cx)/r + cy  =  rows·((w − cx)/s + cy) + gap,   w = (W − x − k·gap)/k
  */
 export function leadWidthFor(
   width: number,
   ratio: number,
   columns: number,
   { gap, chromeX, chromeY }: FeatureOptions,
+  rows = ROWS,
 ): number {
   const side = FEATURE_SIDE_CROP;
-  const perSideWidth = ROWS / (side * columns);
+  const perSideWidth = rows / (side * columns);
   const target =
     perSideWidth * (width - columns * gap) -
-    (ROWS * chromeX) / side +
+    (rows * chromeX) / side +
     chromeX / ratio +
-    (ROWS - 1) * (chromeY + gap);
+    (rows - 1) * (chromeY + gap);
   return target / (1 / ratio + perSideWidth);
 }
 
@@ -83,14 +84,14 @@ export function featureGrid<T extends GridPhoto>(
   // a library too short of them.
   const rest = shuffled.filter((photo) => photo !== lead);
   const pool = [...rest.filter((p) => !isLandscape(p)), ...rest.filter(isLandscape)];
-  const columns =
-    width >= TWO_COLUMNS_FROM && pool.length >= 2 * ROWS ? 2 : pool.length >= ROWS ? 1 : 0;
+  const rows = Math.min(ROWS, pool.length);
+  const columns = rows === 0 ? 0 : width >= TWO_COLUMNS_FROM && pool.length >= 2 * ROWS ? 2 : 1;
 
   return {
     lead,
     leadRatio,
-    leadWidth: columns === 0 ? width : leadWidthFor(width, leadRatio, columns, options),
-    sides: pool.slice(0, columns * ROWS),
+    leadWidth: columns === 0 ? width : leadWidthFor(width, leadRatio, columns, options, rows),
+    sides: pool.slice(0, columns * rows),
     columns,
   };
 }

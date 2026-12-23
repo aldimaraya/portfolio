@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HOME_INTRO, SITE_NAME } from '@/lib/site';
 import portrait from './portrait.jpg';
 
@@ -24,8 +24,12 @@ let developed = false;
  */
 export function HomeIntro() {
   const [still, setStill] = useState(() => developed);
+  const portraitRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
     developed = true;
+    // On a slow connection the entrance can be over before React is listening
+    // for its end. Nothing running by now means it has played, or never will.
+    if (portraitRef.current?.getAnimations().length === 0) setStill(true);
   }, []);
 
   return (
@@ -44,6 +48,7 @@ export function HomeIntro() {
           height: four lines of 2rem, then three, then three of 2.25rem. */}
       <span className="block size-[166px] min-[950px]:size-[125px] wall:size-[140px] shrink-0 rounded-full border border-gold/50 p-1.5 max-strip:hidden">
         <Image
+          ref={portraitRef}
           src={portrait}
           alt={SITE_NAME}
           // Already cropped and sized for this one circle at 2×, so the optimiser

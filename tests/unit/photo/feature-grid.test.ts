@@ -61,6 +61,15 @@ describe('featureGrid', () => {
     expect(featureGrid([pano], 1252, OPTIONS)?.leadRatio).toBe(8 / 5);
   });
 
+  it('stands two photos side by side at one height', () => {
+    const grid = featureGrid([L('x'), P('a')], 1252, OPTIONS);
+    expect(ids(grid?.sides)).toEqual(['a']);
+    const { gap, chromeX } = OPTIONS;
+    const lead = grid!.leadWidth;
+    const side = 1252 - lead - gap;
+    expect((lead - chromeX) / grid!.leadRatio).toBeCloseTo((side - chromeX) / FEATURE_SIDE_CROP, 6);
+  });
+
   it('gives a lone photo the row, and an empty library nothing', () => {
     expect(featureGrid([L('x')], 1252, OPTIONS)).toMatchObject({ leadWidth: 1252, sides: [], columns: 0 });
     expect(featureGrid([], 1252, OPTIONS)).toBeNull();
