@@ -478,6 +478,21 @@ test.describe('a photo opened from a link', () => {
     expect([...new Set(widths)]).toEqual([390]);
   });
 
+  test('opens without the page erroring', async ({ page }) => {
+    await page.goto('/photos');
+    const frames = page.locator('[data-photo-id]');
+    await skipIfNone(frames, 'No photos on the wall');
+    const id = await frames.first().getAttribute('data-photo-id');
+
+    // React recovers from a failed server render by starting over in the
+    // browser, so the photo opens either way and only the error gives it away.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`/photos?photo=${id}`);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     test(`closes onto its place on the wall without a jump (${reducedMotion})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
