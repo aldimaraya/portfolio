@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 /**
  * Every section's heading. The page's type steps down once per level — greeting,
  * section, lead title, smaller titles — so nothing inside a section is set larger
- * than the heading over it. On a wide screen 36 / 26 / 22 / 18px, on a phone
+ * than the heading over it. On a wide screen 28 / 26 / 22 / 18px, on a phone
  * 24 / 20 / 18 / 16: change one here, in HomeIntro, PostFeature or PostCards and
  * check it against the others.
  */
@@ -44,7 +44,8 @@ const LATEST_POSTS = 3;
 const SECTION_RULE = 'border-t border-hairline pt-10 max-strip:pt-7';
 /** The space above that rule; the same between sections inside the gate and out. */
 const SECTION_GAP = 'flex flex-col gap-16 max-strip:gap-9';
-const SAMPLE_CLIPS = 3;
+/** The widest strip's worth; narrower ones draw fewer (ClipFeature). */
+const SAMPLE_CLIPS = 7;
 /**
  * What the strip deals from: the newest this many, which today is the whole
  * library. PhotoStrip shuffles them and keeps only the few it draws. A
@@ -65,7 +66,7 @@ const STRIP_POOL = 120;
  *
  * Every section links on to the full surface it was cut from, and on a wide
  * screen each is the same arrangement: one thing at size on the left, a few more
- * around it.
+ * around it, kept short enough that no one section takes over the page.
  */
 export default async function HomePage() {
   const [links, posts, postCount, photos, rolls, videos] = await Promise.all([

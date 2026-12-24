@@ -7,6 +7,9 @@ import { ClipCards } from './ClipCards';
 import { ClipFeature } from './ClipFeature';
 import { useVisitSeed } from './useVisitSeed';
 
+/** What ClipCards lays out: one across, two under it. */
+const PHONE_CLIPS = 3;
+
 export interface PlacedClip {
   clip: RollClip;
   /** Its place on its own roll, worked out on the server — see groupIntoRolls. */
@@ -36,7 +39,7 @@ export function ClipSample({ clips, count }: { clips: PlacedClip[]; count: numbe
   const narrow = useNarrow();
   const shown = (seed === null ? clips : shuffle(clips, seed)).slice(0, count);
 
-  if (narrow) return <ClipCards clips={shown} />;
+  if (narrow) return <ClipCards clips={shown.slice(0, PHONE_CLIPS)} />;
   return (
     <>
       {narrow === null ? (

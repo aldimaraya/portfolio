@@ -61,6 +61,8 @@ interface PolaroidProps {
    * a title that wrapped would make its card taller than its neighbour.
    */
   crop?: number;
+  /** Leave the caption off, for a card too small to carry one. The image's alt still names it. */
+  bare?: boolean;
   /** The image's `sizes` when cropping, where there is no pixel width to give. */
   sizes?: string;
 }
@@ -72,6 +74,7 @@ export function Polaroid({
   priority = false,
   onSettled,
   crop,
+  bare = false,
   sizes,
 }: PolaroidProps) {
   const ratio = photo.height > 0 ? photo.width / photo.height : 1;
@@ -114,18 +117,20 @@ export function Polaroid({
           className="object-cover"
         />
       </div>
-      <div className="mt-2.5 px-0.5">
-        <div className={`text-xs font-bold tracking-[0.04em] uppercase${crop ? ' truncate' : ''}`}>
-          {caption.heading}
-        </div>
-        {/* Kept when cropping even if empty: a card one line shorter than its
-            neighbour would leave the row uneven. */}
-        {caption.meta || crop ? (
-          <div className="mt-0.5 truncate font-mono text-[0.65rem] leading-tight tracking-[0.05em] text-gold uppercase">
-            {caption.meta || '\u00a0'}
+      {bare ? null : (
+        <div className="mt-2.5 px-0.5">
+          <div className={`text-xs font-bold tracking-[0.04em] uppercase${crop ? ' truncate' : ''}`}>
+            {caption.heading}
           </div>
-        ) : null}
-      </div>
+          {/* Kept when cropping even if empty: a card one line shorter than its
+              neighbour would leave the row uneven. */}
+          {caption.meta || crop ? (
+            <div className="mt-0.5 truncate font-mono text-[0.65rem] leading-tight tracking-[0.05em] text-gold uppercase">
+              {caption.meta || '\u00a0'}
+            </div>
+          ) : null}
+        </div>
+      )}
     </article>
   );
 }
