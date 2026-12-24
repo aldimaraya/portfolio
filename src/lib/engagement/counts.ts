@@ -65,13 +65,14 @@ export async function setLike({ kind, id }: Target, visitor: string, liked: bool
   }
 }
 
-/** One view per visitor per day; a second one that day is a no-op, not an error. */
+/** One view per visitor per UTC day; a second one that day is a no-op, not an error. */
 export async function recordView(
   { kind, id }: Target,
   day: Date,
+  seenAt: Date,
   visitor: string,
 ): Promise<void> {
-  await db.view.createMany({ data: [{ kind, refId: id, day, visitor }], skipDuplicates: true });
+  await db.view.createMany({ data: [{ kind, refId: id, day, seenAt, visitor }], skipDuplicates: true });
 }
 
 /**

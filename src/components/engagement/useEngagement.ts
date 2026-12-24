@@ -27,6 +27,9 @@ const requested = new Set<string>();
 const NO_LIKES: Counts = { likes: 0, liked: false };
 let wallLoaded = false;
 
+/** Whether this is one of the owner's browsers, as every answer says — see isUncounted. */
+let uncounted = false;
+
 /**
  * The wall's likes as first fetched, for the popular order — deliberately not
  * kept up to date. The lightbox tracks its photo by position on the wall, so a
@@ -54,7 +57,10 @@ async function request(url: string, body?: unknown): Promise<Counts | null> {
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
-    return response.ok ? ((await response.json()) as Counts) : null;
+    if (!response.ok) return null;
+    const { uncounted: mine, ...result } = (await response.json()) as Counts & { uncounted: boolean };
+    uncounted = mine;
+    return result;
   } catch {
     // A failed read leaves the numbers off, which is what the page looked like
     // before they arrived anyway — there is nothing useful to say about it.
@@ -75,7 +81,8 @@ async function loadWall(): Promise<void> {
   try {
     const response = await fetch('/api/engagement?kind=stills');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const wall = (await response.json()) as { likes: Record<string, number>; liked: string[] };
+    const wall = (await response.json()) as { likes: Record<string, number>; liked: string[]; uncounted: boolean };
+    uncounted = wall.uncounted;
     const liked = new Set(wall.liked);
     // A reload replaces the wall outright: a still that has dropped back to no
     // likes is absent from the answer, and would otherwise keep its old entry.
@@ -199,7 +206,7 @@ export function useEngagement(
   kind: LikeableKind,
   id: string,
   { view = false }: { view?: boolean } = {},
-): { counts: Counts | undefined; toggleLike: () => void } {
+): { counts: Counts | undefined; locked: boolean; toggleLike: () => void } {
   const subscribeAndLoad = useCallback(
     (onChange: () => void) => {
       const unsubscribe = subscribe(onChange);
@@ -219,8 +226,15 @@ export function useEngagement(
     () => undefined,
   );
 
+  const mine = useSyncExternalStore(
+    subscribe,
+    () => uncounted,
+    () => false,
+  );
+
   const toggleLike = useCallback(() => toggle(kind, id), [kind, id]);
-  return { counts: value, toggleLike };
+  // A like left before the browser was marked can still be taken back.
+  return { counts: value, locked: mine && !value?.liked, toggleLike };
 }
 
 /**

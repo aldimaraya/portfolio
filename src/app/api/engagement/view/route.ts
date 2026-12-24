@@ -1,11 +1,10 @@
 import type { NextRequest } from 'next/server';
-import { isAuthenticated } from '@/lib/auth/guard';
 import { clientKey } from '@/lib/auth/rate-limit';
 import { countsFor, isPublicTarget, recordView } from '@/lib/engagement/counts';
 import { viewSchema } from '@/lib/engagement/kinds';
-import { failed, json, visitorKey } from '@/lib/engagement/respond';
+import { failed, isUncounted, json, visitorKey } from '@/lib/engagement/respond';
 import { allowWrite } from '@/lib/engagement/throttle';
-import { isBot, utcDay, viewerHash } from '@/lib/engagement/visitor';
+import { isBot, quarterHour, utcDay, viewerHash } from '@/lib/engagement/visitor';
 import { authEnv } from '@/lib/env';
 import { isProductionDeployment } from '@/lib/newsletter/send';
 
@@ -22,7 +21,7 @@ export const dynamic = 'force-dynamic';
  * several reasons one is not:
  * - Outside production. Development and previews share production's database,
  *   and every reload while working on a page would otherwise count.
- * - The admin. Their own visits are not readers.
+ * - The admin, signed in or on a browser they have signed in on: see isUncounted.
  * - A self-announced bot, or an address past its budget.
  */
 export async function POST(request: NextRequest) {
@@ -34,22 +33,26 @@ export async function POST(request: NextRequest) {
   const userAgent = request.headers.get('user-agent');
 
   try {
-    // Cheapest first: the session check is a JWT verify and the target check a
-    // query, and neither should be spent on a request already turned away.
+    const uncounted = await isUncounted(request);
+    // Cheapest first: the target check is a query, and should not be spent on a
+    // request already turned away. Uncounted comes before the throttle, so the
+    // admin's browsing does not use up the budget of others at their address.
     const record =
       isProductionDeployment() &&
       !isBot(userAgent) &&
+      !uncounted &&
       allowWrite('view', address) &&
-      !(await isAuthenticated()) &&
       (await isPublicTarget(target));
 
     if (record) {
-      const day = utcDay(new Date());
-      await recordView(target, day, viewerHash(authEnv().SESSION_SECRET, day, address, userAgent ?? ''));
+      const now = new Date();
+      const day = utcDay(now);
+      const visitor = viewerHash(authEnv().SESSION_SECRET, day, address, userAgent ?? '');
+      await recordView(target, day, quarterHour(now), visitor);
     }
 
     if (target.kind === 'stills') return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
-    return json(await countsFor(target, visitorKey(request)));
+    return json({ ...(await countsFor(target, visitorKey(request))), uncounted });
   } catch (cause) {
     return failed('view', cause);
   }

@@ -53,6 +53,16 @@ describe('windowStart', () => {
     expect(windowStart(new Date('2026-10-29T00:10:00Z'), 30).toISOString()).toBe('2026-09-30T00:00:00.000Z');
   });
 
+  it('counts back from today in the zone given', () => {
+    // 23:30 UTC is already the 30th in Jakarta, and 02:00 UTC still the 28th in New York.
+    expect(windowStart(new Date('2026-10-29T23:30:00Z'), 7, 'Asia/Jakarta').toISOString()).toBe(
+      '2026-10-24T00:00:00.000Z',
+    );
+    expect(windowStart(new Date('2026-10-29T02:00:00Z'), 1, 'America/New_York').toISOString()).toBe(
+      '2026-10-28T00:00:00.000Z',
+    );
+  });
+
   it('is today alone for a one-day range', () => {
     expect(windowStart(new Date('2026-10-29T12:00:00Z'), 1).toISOString()).toBe('2026-10-29T00:00:00.000Z');
   });
@@ -87,6 +97,7 @@ describe('markedDays', () => {
     const start = new Date('2026-10-01T00:00:00Z');
     const sends = [new Date('2026-10-02T23:59:00Z'), new Date('2026-09-20T08:00:00Z')];
     expect(markedDays(sends, start, 3)).toEqual([false, true, false]);
+    expect(markedDays(sends, start, 3, 'Asia/Jakarta')).toEqual([false, false, true]);
   });
 });
 

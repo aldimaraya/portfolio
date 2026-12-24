@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isAuthenticated } from '@/lib/auth/guard';
+import { UNCOUNTED_COOKIE } from './uncounted';
 import { hashVisitor, isVisitorId, VISITOR_COOKIE } from './visitor';
 
 /**
@@ -25,6 +27,15 @@ export function json(body: unknown, status = 200): NextResponse {
 export function failed(scope: string, cause: unknown): NextResponse {
   console.error(`Engagement: ${scope} failed`, cause);
   return json({ error: 'Something went wrong on our end. Try again in a moment.' }, 500);
+}
+
+/**
+ * Whether this request is the owner's rather than a reader's: a browser marked
+ * by signing in, or one signed in right now, whatever its mark says. Sent back
+ * with the counts, so the heart can be off there instead of failing on a click.
+ */
+export async function isUncounted(request: NextRequest): Promise<boolean> {
+  return request.cookies.has(UNCOUNTED_COOKIE) || (await isAuthenticated());
 }
 
 /** The cookie's id, if it carries one this site issued. */

@@ -1,7 +1,8 @@
 import { db } from '@/lib/db';
 import type { ContentKind } from '@/lib/newsletter/kinds';
-import { daySeries, windowStart } from './engagement';
+import { daySeries, viewDaySql, viewsBetween, windowStart } from './engagement';
 import { countOf } from './format';
+import { DEFAULT_TIME_ZONE } from './time-zone';
 
 /**
  * The Overview's numbers beyond the chrome's counts (lib/admin/counts.ts): what
@@ -46,14 +47,18 @@ export function countsSummary(counts: Partial<Record<ContentKind, number>>): str
 /** Days in the Overview's window: today and the six before it. */
 export const WEEK_DAYS = 7;
 
-/** The start of the UTC day six days before `now`; see windowStart. */
-export function weekStartDay(now: Date): Date {
-  return windowStart(now, WEEK_DAYS);
+/** The day six days before today in `zone`; see windowStart. */
+export function weekStartDay(now: Date, zone: string = DEFAULT_TIME_ZONE): Date {
+  return windowStart(now, WEEK_DAYS, zone);
 }
 
 /** Distinct visitors per day over the Overview's week; see daySeries. */
-export function dailySeries(rows: { day: Date; visitors: number }[], now: Date): number[] {
-  return daySeries(rows, weekStartDay(now), WEEK_DAYS);
+export function dailySeries(
+  rows: { day: Date; visitors: number }[],
+  now: Date,
+  zone: string = DEFAULT_TIME_ZONE,
+): number[] {
+  return daySeries(rows, weekStartDay(now, zone), WEEK_DAYS);
 }
 
 const MOST_VIEWED = 5;
@@ -70,6 +75,8 @@ export type WeekEngagement = {
   visitors: number;
   /** `visitors` split by day, oldest first; see dailySeries. */
   daily: number[];
+  /** The day `daily` starts on. */
+  start: Date;
   likes: number;
   subscribers: number;
   /** The single most-liked item this week, by likes given this week. */
@@ -78,16 +85,20 @@ export type WeekEngagement = {
   mostViewed: { kind: ContentKind; id: string; title: string; views: number }[];
 };
 
-export async function loadWeekEngagement(now: Date = new Date()): Promise<WeekEngagement> {
+export async function loadWeekEngagement(
+  zone: string = DEFAULT_TIME_ZONE,
+  now: Date = new Date(),
+): Promise<WeekEngagement> {
   const since = new Date(now.getTime() - WEEK_MS);
-  const weekStart = weekStartDay(now);
+  const weekStart = weekStartDay(now, zone);
+  const viewDay = viewDaySql(zone);
   const [views, perDay, likes, subscribers, top, viewed] = await Promise.all([
-    db.view.count({ where: { day: { gte: weekStart } } }),
+    db.view.count({ where: viewsBetween(zone, weekStart) }),
     // Raw, because Prisma's groupBy cannot count distinct values: grouping by
     // (day, visitor) instead would ship every visitor-day row over the wire.
     db.$queryRaw<{ day: Date; visitors: number }[]>`
-      SELECT "day", COUNT(DISTINCT "visitor")::int AS "visitors"
-      FROM "View" WHERE "day" >= ${weekStart}::date GROUP BY "day"`,
+      SELECT ${viewDay} AS "day", COUNT(DISTINCT "visitor")::int AS "visitors"
+      FROM "View" WHERE ${viewDay} >= ${weekStart}::date GROUP BY 1`,
     db.like.count({ where: { createdAt: { gte: since } } }),
     db.subscriber.count({ where: { confirmedAt: { gte: since } } }),
     db.like.groupBy({
@@ -101,7 +112,7 @@ export async function loadWeekEngagement(now: Date = new Date()): Promise<WeekEn
     }),
     db.view.groupBy({
       by: ['kind', 'refId'],
-      where: { day: { gte: weekStart } },
+      where: viewsBetween(zone, weekStart),
       _count: { _all: true },
       orderBy: { _count: { refId: 'desc' } },
       // Spare rows for the same reason as above.
@@ -126,9 +137,9 @@ export async function loadWeekEngagement(now: Date = new Date()): Promise<WeekEn
     .filter((item): item is WeekEngagement['mostViewed'][number] => item.title !== null)
     .slice(0, MOST_VIEWED);
 
-  const daily = dailySeries(perDay, now);
+  const daily = dailySeries(perDay, now, zone);
   const visitors = daily.reduce((sum, count) => sum + count, 0);
-  return { views, visitors, daily, likes, subscribers, mostLiked, mostViewed };
+  return { views, visitors, daily, start: weekStart, likes, subscribers, mostLiked, mostViewed };
 }
 
 /** Null for an item that no longer exists. */

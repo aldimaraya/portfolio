@@ -42,6 +42,13 @@ export function utcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
+const QUARTER_HOUR_MS = 15 * 60 * 1000;
+
+/** `now` rounded down to the quarter hour — what View.seenAt stores, and why is there. */
+export function quarterHour(now: Date): Date {
+  return new Date(Math.floor(now.getTime() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS);
+}
+
 /** Domain separation, so this can never derive the same key as the session's HKDF. */
 const VIEW_KEY_INFO = 'portfolio view key v1';
 

@@ -4,6 +4,7 @@ import { CONTENT_KINDS, type ContentKind } from '@/lib/newsletter/kinds';
 import { first } from '@/lib/admin/query';
 import { OPEN_PHOTO_PARAM } from '@/lib/photo/lightbox-link';
 import { adminClipHref } from '@/lib/video/edit-link';
+import { DEFAULT_TIME_ZONE, zoneDay, zoneMidnight } from './time-zone';
 
 /**
  * The Engagement page: the Overview's week of numbers, opened out to a chosen
@@ -54,14 +55,36 @@ export function engagementHref(query: EngagementQuery): string {
 }
 
 /**
- * Midnight UTC `days - 1` days before `now`, so a range of N days is today and
- * the N - 1 before it. Views are stored by UTC day, not instant, so every window
- * here starts on one.
+ * The day `days - 1` before today in `zone`, so a range of N days is today and
+ * the N - 1 before it. A day label (see time-zone.ts); zoneMidnight gives the
+ * instant it began.
  */
-export function windowStart(now: Date, days: number): Date {
-  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+export function windowStart(now: Date, days: number, zone: string = DEFAULT_TIME_ZONE): Date {
+  const day = zoneDay(now, zone);
   day.setUTCDate(day.getUTCDate() - (days - 1));
   return day;
+}
+
+/**
+ * Views from the day `start` on in `zone`, up to but not including `end`. A row
+ * from before View.seenAt existed has only its UTC day, which stands in for the
+ * local one.
+ */
+export function viewsBetween(zone: string, start: Date, end?: Date): Prisma.ViewWhereInput {
+  const instants = { gte: zoneMidnight(start, zone), ...(end ? { lt: zoneMidnight(end, zone) } : {}) };
+  return {
+    OR: [{ seenAt: instants }, { seenAt: null, day: { gte: start, ...(end ? { lt: end } : {}) } }],
+  };
+}
+
+/**
+ * viewsBetween's day for raw SQL. The column is a timestamp without a zone
+ * holding UTC, so it is first read as UTC and then moved. Group by its position
+ * in the SELECT, never by repeating it: each use binds `zone` as a separate
+ * parameter, and Postgres would not see the two as one expression.
+ */
+export function viewDaySql(zone: string): Prisma.Sql {
+  return Prisma.sql`COALESCE(("seenAt" AT TIME ZONE 'UTC' AT TIME ZONE ${zone}::text)::date, "day")`;
 }
 
 /**
@@ -96,11 +119,11 @@ export function daySeries(rows: { day: Date; visitors: number }[], start: Date, 
 }
 
 /** Which days of the window a newsletter went out on, as flags beside daySeries. */
-export function markedDays(times: Date[], start: Date, days: number): boolean[] {
+export function markedDays(times: Date[], start: Date, days: number, zone: string = DEFAULT_TIME_ZONE): boolean[] {
   const marks = new Array<boolean>(days).fill(false);
   for (const at of times) {
-    // Floored: these are instants, and 23:59 belongs to the day it is in.
-    const index = Math.floor((at.getTime() - start.getTime()) / DAY_MS);
+    // These are instants, and 23:59 belongs to the day it is in.
+    const index = Math.round((zoneDay(at, zone).getTime() - start.getTime()) / DAY_MS);
     if (index >= 0 && index < days) marks[index] = true;
   }
   return marks;
@@ -164,10 +187,15 @@ export type Engagement = {
 
 export async function loadEngagement(
   { days, surface, sort }: EngagementQuery,
+  zone: string = DEFAULT_TIME_ZONE,
   now: Date = new Date(),
 ): Promise<Engagement> {
-  const start = windowStart(now, days);
+  const start = windowStart(now, days, zone);
   const before = new Date(start.getTime() - days * DAY_MS);
+  // The same two days as instants, for the tables that store one.
+  const startAt = zoneMidnight(start, zone);
+  const beforeAt = zoneMidnight(before, zone);
+  const viewDay = viewDaySql(zone);
   const kind = surface === 'all' ? {} : { kind: surface };
   // Raw SQL takes the filter as a fragment: Prisma's groupBy cannot count
   // distinct values, and these are counts of distinct visitors.
@@ -175,23 +203,23 @@ export async function loadEngagement(
 
   const [viewsNow, viewsBefore, perDay, visitorsBefore, likesNow, likesBefore, subsNow, subsBefore, bySurface, sent, top] =
     await Promise.all([
-      db.view.count({ where: { ...kind, day: { gte: start } } }),
-      db.view.count({ where: { ...kind, day: { gte: before, lt: start } } }),
+      db.view.count({ where: { ...kind, ...viewsBetween(zone, start) } }),
+      db.view.count({ where: { ...kind, ...viewsBetween(zone, before, start) } }),
       db.$queryRaw<{ day: Date; visitors: number }[]>`
-        SELECT "day", COUNT(DISTINCT "visitor")::int AS "visitors"
-        FROM "View" WHERE "day" >= ${start}::date ${kindSql} GROUP BY "day"`,
+        SELECT ${viewDay} AS "day", COUNT(DISTINCT "visitor")::int AS "visitors"
+        FROM "View" WHERE ${viewDay} >= ${start}::date ${kindSql} GROUP BY 1`,
       db.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS "count" FROM (
-          SELECT DISTINCT "day", "visitor" FROM "View"
-          WHERE "day" >= ${before}::date AND "day" < ${start}::date ${kindSql}
+          SELECT DISTINCT ${viewDay} AS "day", "visitor" FROM "View"
+          WHERE ${viewDay} >= ${before}::date AND ${viewDay} < ${start}::date ${kindSql}
         ) AS "days"`,
-      db.like.count({ where: { ...kind, createdAt: { gte: start } } }),
-      db.like.count({ where: { ...kind, createdAt: { gte: before, lt: start } } }),
-      db.subscriber.count({ where: { confirmedAt: { gte: start } } }),
-      db.subscriber.count({ where: { confirmedAt: { gte: before, lt: start } } }),
-      db.like.groupBy({ by: ['kind'], where: { createdAt: { gte: start } }, _count: { _all: true } }),
-      db.dispatch.findMany({ where: { createdAt: { gte: start } }, select: { createdAt: true } }),
-      loadTop(surface, sort, start),
+      db.like.count({ where: { ...kind, createdAt: { gte: startAt } } }),
+      db.like.count({ where: { ...kind, createdAt: { gte: beforeAt, lt: startAt } } }),
+      db.subscriber.count({ where: { confirmedAt: { gte: startAt } } }),
+      db.subscriber.count({ where: { confirmedAt: { gte: beforeAt, lt: startAt } } }),
+      db.like.groupBy({ by: ['kind'], where: { createdAt: { gte: startAt } }, _count: { _all: true } }),
+      db.dispatch.findMany({ where: { createdAt: { gte: startAt } }, select: { createdAt: true } }),
+      loadTop(surface, sort, start, zone),
     ]);
 
   const daily = daySeries(perDay, start, days);
@@ -209,6 +237,7 @@ export async function loadEngagement(
       sent.map((row) => row.createdAt),
       start,
       days,
+      zone,
     ),
     likesBySurface,
     top,
@@ -220,10 +249,10 @@ export async function loadEngagement(
  * beside it. Ranked by one table, then the other is counted for just those
  * items, so the ranking is never cut short by the second table's own top N.
  */
-async function loadTop(surface: Surface, sort: Ranking, start: Date): Promise<TopItem[]> {
+async function loadTop(surface: Surface, sort: Ranking, start: Date, zone: string): Promise<TopItem[]> {
   const kind = surface === 'all' ? {} : { kind: surface };
-  const likesWhere = { ...kind, createdAt: { gte: start } };
-  const viewsWhere = { ...kind, day: { gte: start } };
+  const likesWhere = { ...kind, createdAt: { gte: zoneMidnight(start, zone) } };
+  const viewsWhere = { ...kind, ...viewsBetween(zone, start) };
   // Spare rows, because a top item may be deleted content whose engagement the
   // delete action failed to clear (see forgetEngagement).
   const take = TOP + 5;

@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { countsFor, wallCounts } from '@/lib/engagement/counts';
 import { targetSchema } from '@/lib/engagement/kinds';
-import { failed, json, visitorKey } from '@/lib/engagement/respond';
+import { failed, isUncounted, json, visitorKey } from '@/lib/engagement/respond';
 
 export const runtime = 'nodejs';
 /** Reads a cookie and answers per visitor, so it must never be prerendered or cached. */
@@ -21,14 +21,15 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
 
   try {
+    const uncounted = await isUncounted(request);
     if (params.get('kind') === 'stills' && !params.has('id')) {
-      return json(await wallCounts(visitorKey(request)));
+      return json({ ...(await wallCounts(visitorKey(request))), uncounted });
     }
 
     const parsed = targetSchema.safeParse({ kind: params.get('kind'), id: params.get('id') });
     if (!parsed.success) return json({ error: 'Unknown item' }, 400);
 
-    return json(await countsFor(parsed.data, visitorKey(request)));
+    return json({ ...(await countsFor(parsed.data, visitorKey(request))), uncounted });
   } catch (cause) {
     return failed('counts', cause);
   }

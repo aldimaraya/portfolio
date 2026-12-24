@@ -105,7 +105,10 @@ Load-bearing constraints — these are why the code is shaped this way:
 - **Likes and views are fetched after hydration, never rendered into a page** (`components/engagement/`,
   `app/api/engagement/*`): the pages are static and shared by every visitor, so their HTML cannot say who
   liked what. Views are recorded only when `VERCEL_ENV` is `production` — dev and previews share the live
-  DB — and never for the admin. No IP or cookie value is stored, only hashes (`lib/engagement/visitor.ts`).
+  DB. Neither views nor new likes are taken from the admin's own browsers: signing in sets a year-long cookie that
+  outlives the session (`lib/engagement/uncounted.ts`). No IP or cookie value is stored, only hashes
+  (`lib/engagement/visitor.ts`). The admin's charts group views by the admin's timezone, from `View.seenAt`
+  (`lib/admin/time-zone.ts`); `View.day` stays UTC, because the visitor hash is keyed by it.
 
 ## Conventions that bite
 
