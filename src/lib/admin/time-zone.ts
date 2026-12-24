@@ -55,5 +55,9 @@ export function zoneMidnight(day: Date, zone: string): Date {
   // Twice, because the first offset is read at midnight UTC, which can be on
   // the other side of a clock change from midnight in the zone.
   const guess = day.getTime() - offset(day.getTime());
-  return new Date(day.getTime() - offset(guess));
+  const at = new Date(day.getTime() - offset(guess));
+  // Where clocks go forward at midnight itself (Santiago, Havana) that midnight
+  // never happens and the second pass lands an hour into the day before; the
+  // first guess is then the moment the day really began.
+  return zoneDay(at, zone) < day ? new Date(guess) : at;
 }

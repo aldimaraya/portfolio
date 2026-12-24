@@ -37,4 +37,9 @@ describe('zoneMidnight', () => {
     expect(midnight('2026-10-04', 'Australia/Sydney')).toBe('2026-10-03T14:00:00.000Z');
     expect(midnight('2026-10-05', 'Australia/Sydney')).toBe('2026-10-04T13:00:00.000Z');
   });
+
+  it('is the first moment of a day whose midnight the clocks skip', () => {
+    expect(midnight('2026-09-06', 'America/Santiago')).toBe('2026-09-06T04:00:00.000Z');
+    expect(midnight('2026-03-08', 'America/Havana')).toBe('2026-03-08T05:00:00.000Z');
+  });
 });
