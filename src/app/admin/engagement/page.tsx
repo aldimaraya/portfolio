@@ -1,8 +1,10 @@
+import { cookies } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AdminPage } from '@/components/admin/shell/AdminPage';
 import { Icon } from '@/components/admin/shell/Icon';
-import { LABEL } from '@/components/admin/fields';
+import { GHOST_BUTTON, LABEL } from '@/components/admin/fields';
+import { TimeZoneSync } from '@/components/admin/TimeZoneSync';
 import { VisitorBars } from '@/components/admin/VisitorBars';
 import {
   RANGES,
@@ -16,8 +18,11 @@ import {
   type TopItem,
 } from '@/lib/admin/engagement';
 import { countOf } from '@/lib/admin/overview';
+import { requestTimeZone } from '@/lib/admin/request-time-zone';
 import { placeholderColor } from '@/lib/color/analyze';
+import { UNCOUNTED_COOKIE } from '@/lib/engagement/uncounted';
 import { CONTENT_KINDS, KIND_LABELS } from '@/lib/newsletter/kinds';
+import { setUncounted } from './actions';
 
 // Counts must reflect the database on every visit, never a build-time snapshot.
 export const dynamic = 'force-dynamic';
@@ -25,7 +30,7 @@ export const dynamic = 'force-dynamic';
 const START_LABEL = new Intl.DateTimeFormat('en', {
   day: 'numeric',
   month: 'short',
-  // Views are stored by UTC day, so the range is labelled in UTC too.
+  // `start` is a day label at midnight UTC, already in the admin's timezone.
   timeZone: 'UTC',
 });
 
@@ -35,7 +40,9 @@ export default async function AdminEngagementPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = parseEngagementQuery(await searchParams);
-  const data = await loadEngagement(query);
+  const zone = await requestTimeZone();
+  const data = await loadEngagement(query, zone);
+  const uncounted = (await cookies()).has(UNCOUNTED_COOKIE);
   const { days, surface, sort } = query;
   const range = `last ${days} days`;
   const peak = Math.max(...data.daily, 0);
@@ -66,6 +73,7 @@ export default async function AdminEngagementPage({
         </div>
       }
     >
+      <TimeZoneSync zone={zone} />
       <div className="flex flex-col gap-6">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Views" pair={data.views} days={days} />
@@ -77,6 +85,7 @@ export default async function AdminEngagementPage({
         <section className="flex flex-col gap-3.5 rounded-xl border border-hairline bg-film p-4 md:p-5">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 className={LABEL}>Visitors per day</h2>
+            <span className="text-xs text-ash">{zone.replaceAll('_', ' ')} time</span>
             {anySent ? <span className="text-xs text-ash">Gold ticks mark a newsletter going out</span> : null}
             <span className="ml-auto text-xs text-ash">
               Peak <span className="text-bone tabular-nums">{countOf(peak, ['visitor', 'visitors'])}</span>
@@ -170,7 +179,11 @@ export default async function AdminEngagementPage({
               <ul className="flex list-disc flex-col gap-2 pl-4 text-xs leading-relaxed text-smoke">
                 <li>
                   A view is one visitor, one item, one day: a clip or post opened, or a photo held in the lightbox for
-                  a second. Only the live site counts — never previews, never you.
+                  a second. Only views on the live site count, never on previews.
+                </li>
+                <li>
+                  Signing in here leaves that browser’s views and likes out for a year, even after you sign out. A
+                  private window, or a browser you have never signed in on, still counts.
                 </li>
                 <li>
                   Visitors are counted per day and summed: nothing ties one day’s visitor to the next, so this is
@@ -178,6 +191,16 @@ export default async function AdminEngagementPage({
                 </li>
                 <li>Nothing here can name a visitor. Only hashes are stored.</li>
               </ul>
+              <form action={setUncounted.bind(null, !uncounted)} className="flex flex-col gap-2.5 pt-1">
+                <p className="text-xs leading-relaxed text-smoke">
+                  {uncounted
+                    ? 'This browser isn’t counted.'
+                    : 'This browser will be counted once you sign out, until you next sign in.'}
+                </p>
+                <button type="submit" className={`${GHOST_BUTTON} self-start`}>
+                  {uncounted ? 'Count this browser' : 'Don’t count this browser'}
+                </button>
+              </form>
             </section>
           </div>
         </div>

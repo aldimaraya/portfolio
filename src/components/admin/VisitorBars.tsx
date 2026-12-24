@@ -7,7 +7,8 @@ const DAY_LABEL = new Intl.DateTimeFormat('en', {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
-  // Views are stored by UTC day, so the days are labelled in UTC too.
+  // `start` is a day label at midnight UTC, already in the admin's timezone
+  // (lib/admin/time-zone.ts); formatting it in any other zone would shift it.
   timeZone: 'UTC',
 });
 

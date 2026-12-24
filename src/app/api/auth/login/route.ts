@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authEnv } from '@/lib/env';
 import { verifyPassword } from '@/lib/auth/password';
 import { checkRateLimit, clearFailures, clientKey, recordFailure } from '@/lib/auth/rate-limit';
+import { UNCOUNTED_COOKIE, UNCOUNTED_COOKIE_OPTIONS } from '@/lib/engagement/uncounted';
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 
 // bcrypt is Node-only, so this route stays pinned to the Node runtime.
@@ -46,5 +47,7 @@ export async function POST(request: Request) {
     path: '/',
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
+  // Outlives the session on purpose, and signing out leaves it alone.
+  response.cookies.set(UNCOUNTED_COOKIE, '1', UNCOUNTED_COOKIE_OPTIONS);
   return response;
 }

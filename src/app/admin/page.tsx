@@ -6,6 +6,7 @@ import { ADD_MEDIA_HREF } from "@/components/admin/shell/nav";
 import { GHOST_BUTTON, LABEL } from "@/components/admin/fields";
 import { LocalTime } from "@/components/admin/newsletter/LocalTime";
 import { NewPostButton } from "@/components/admin/NewPostButton";
+import { TimeZoneSync } from "@/components/admin/TimeZoneSync";
 import { VisitorBars } from "@/components/admin/VisitorBars";
 import { placeholderColor } from "@/lib/color/analyze";
 import { db } from "@/lib/db";
@@ -14,9 +15,9 @@ import {
   batchSummary,
   countOf,
   loadWeekEngagement,
-  weekStartDay,
 } from "@/lib/admin/overview";
 import { adminItemHref } from "@/lib/admin/engagement";
+import { requestTimeZone } from "@/lib/admin/request-time-zone";
 import { OPEN_PHOTO_PARAM } from "@/lib/photo/lightbox-link";
 import { pendingBatch } from "@/lib/newsletter/queue";
 import { estimatedSendTime } from "@/lib/newsletter/schedule";
@@ -58,6 +59,7 @@ type Attention = {
 };
 
 export default async function AdminOverview() {
+  const zone = await requestTimeZone();
   const [
     counts,
     undated,
@@ -91,7 +93,7 @@ export default async function AdminOverview() {
       select: { sent: true },
     }),
     pendingBatch(),
-    loadWeekEngagement(),
+    loadWeekEngagement(zone),
     db.photo.findMany({
       where: { draft: false },
       select: { ...colourSelect, imageUrl: true, width: true, height: true },
@@ -195,6 +197,7 @@ export default async function AdminOverview() {
         </div>
       }
     >
+      <TimeZoneSync zone={zone} />
       {/* One grid, not a row and then a section below it: the right column is
           usually taller than a short attention list, and a section underneath
           the whole row would start after it and leave a hole on the left. It
@@ -273,7 +276,7 @@ export default async function AdminOverview() {
               <Stat value={week.likes} label="likes" />
               <Stat value={week.subscribers} label="new subscribers" />
             </dl>
-            <DailyVisitors daily={week.daily} />
+            <DailyVisitors daily={week.daily} start={week.start} />
             {week.mostLiked ? (
               <span className="text-xs text-ash">
                 Most liked:{" "}
@@ -419,10 +422,10 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 /** The week's visitors per day, captioned; the bars themselves are shared with Engagement. */
-function DailyVisitors({ daily }: { daily: number[] }) {
+function DailyVisitors({ daily, start }: { daily: number[]; start: Date }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <VisitorBars daily={daily} start={weekStartDay(new Date())} />
+      <VisitorBars daily={daily} start={start} />
       <span
         className="flex justify-between text-[11px] text-ash"
         aria-hidden="true"

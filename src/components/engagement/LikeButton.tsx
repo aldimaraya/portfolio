@@ -34,7 +34,7 @@ export function LikeButton({
   tone?: 'dark' | 'mat';
   className?: string;
 }) {
-  const { counts, toggleLike } = useEngagement(kind, id, { view });
+  const { counts, locked, toggleLike } = useEngagement(kind, id, { view });
   const liked = counts?.liked ?? false;
   const printed = formatCount(counts?.likes ?? 0);
   // Set by a click, never by the counts arriving: a heart already filled when
@@ -55,8 +55,10 @@ export function LikeButton({
       aria-pressed={liked}
       aria-label={printed ? `Like (${counts?.likes})` : 'Like'}
       // Disabled until the counts land: there is no state to change from yet,
-      // and a click that did nothing would read as broken.
-      disabled={!counts}
+      // and a click that did nothing would read as broken. Locked is the
+      // owner's own browser, whose likes are refused.
+      disabled={!counts || locked}
+      title={locked ? 'Likes from this browser aren’t counted' : undefined}
       onClick={(event) => {
         // In the lightbox a click that bubbles is a dismissal.
         event.stopPropagation();

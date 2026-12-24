@@ -441,6 +441,12 @@ model View {
   // "a view" means here.
   day DateTime @db.Date
 
+  // When it happened, rounded down to the quarter hour, so the admin's charts can
+  // group views by the admin's own day: every timezone's midnight falls on a
+  // quarter hour, and nothing here needs to know more than that. Null on rows
+  // from before the column existed; those keep their UTC day.
+  seenAt DateTime?
+
   // A keyed hash of the address and user agent under a key that changes every
   // day (lib/engagement/visitor.ts). No cookie is set for a view, no address is
   // stored, and two days' hashes of one visitor cannot be matched up.
