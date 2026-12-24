@@ -37,12 +37,12 @@ const SECTION_TITLE =
 
 const LATEST_POSTS = 3;
 /**
- * A hairline above each media section. They are all pictures, and one section's
- * last cards ran straight into the next one's heading with nothing but a gap to
- * say where one ended.
+ * A hairline above each section on a phone, where the gaps are tight and one
+ * section's last cards ran straight into the next one's heading. A wide screen's
+ * gap and larger headings say where one ends without it.
  */
-const SECTION_RULE = 'border-t border-hairline pt-10 max-strip:pt-7';
-/** The space above that rule; the same between sections inside the gate and out. */
+const SECTION_RULE = 'max-strip:border-t max-strip:border-hairline max-strip:pt-7';
+/** The space between sections; the same inside the gate and out. */
 const SECTION_GAP = 'flex flex-col gap-16 max-strip:gap-9';
 /** The widest strip's worth; narrower ones draw fewer (ClipFeature). */
 const SAMPLE_CLIPS = 7;
@@ -69,7 +69,7 @@ const STRIP_POOL = 120;
  * around it, kept short enough that no one section takes over the page.
  */
 export default async function HomePage() {
-  const [links, posts, postCount, photos, rolls, videos] = await Promise.all([
+  const [links, posts, postCount, photos, photoCount, rolls, videos] = await Promise.all([
     loadSiteLinks(),
     db.blogPost.findMany({
       where: { draft: false },
@@ -106,6 +106,8 @@ export default async function HomePage() {
         takenAt: true,
       },
     }),
+    // Counted apart from the pool, which stops at STRIP_POOL.
+    db.photo.count({ where: { draft: false } }),
     loadRolls(),
     // Every clip: a clip's frame code is its place on its roll, so the rolls have
     // to be laid out in full before any can be quoted — and every one is in the
@@ -152,7 +154,13 @@ export default async function HomePage() {
       <AssetGate className={SECTION_GAP}>
         {strip.length > 0 ? (
           <section aria-labelledby="home-stills" className={SECTION_RULE}>
-            <SectionHeading id="home-stills" title="Photos" href="/photos" more="The whole wall" />
+            <SectionHeading
+              id="home-stills"
+              title="Photos"
+              count={`${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`}
+              href="/photos"
+              more="The whole wall"
+            />
             <PhotoStrip photos={strip} />
           </section>
         ) : null}
