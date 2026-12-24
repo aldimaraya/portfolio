@@ -25,6 +25,9 @@ const CARD_BORDER = 2;
  */
 const CARD_CHROME_Y = 67;
 
+/** The same without the caption. */
+const BARE_CHROME_Y = 26;
+
 /**
  * The crop on a phone (useNarrow), which gets two rows of level cards instead
  * (lib/photo/phone-grid.ts). A fixed crop per row and one-line captions keep
@@ -34,8 +37,8 @@ const NARROW_CROP = PHONE_PORTRAIT_CROP;
 
 /**
  * A fresh deal of stills on every load, as the wall's own polaroids: one
- * landscape at size with four portraits beside it, or two on a narrower window
- * (lib/photo/feature-grid.ts). On a phone, a grid of pairs and the odd
+ * landscape at size with two rows of smaller ones beside it, in as many columns
+ * as keep the section short (lib/photo/feature-grid.ts). On a phone, a grid of pairs and the odd
  * full-width landscape instead (see NARROW_CROP).
  *
  * Each frame opens that photo in the wall's lightbox rather than leading to a
@@ -72,7 +75,8 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
         ? featureGrid(dealt, width, {
             gap: GAP,
             chromeX: CARD_PADDING + CARD_BORDER,
-            chromeY: CARD_CHROME_Y,
+            leadChromeY: CARD_CHROME_Y,
+            sideChromeY: BARE_CHROME_Y,
           })
         : null,
     [dealt, narrow, width],
@@ -89,7 +93,7 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
       // Held open before measurement so the sections below do not jump up and
       // back down when the frames arrive. A little under what either layout comes
       // to, so it only ever settles downwards.
-      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[46vw] wall:min-h-[530px]'}`}
+      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[310px]'}`}
     >
       <GateLoader />
       {phone ? (
@@ -131,9 +135,9 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
                   key={photo.id}
                   photo={photo}
                   crop={FEATURE_SIDE_CROP}
-                  // A lone card beside the lead is far wider than one of a block.
-                  sizes={feature.sides.length === 1 ? '40vw' : '220px'}
+                  sizes={`${Math.ceil((width - feature.leadWidth) / feature.columns - GAP)}px`}
                   index={index + 1}
+                  bare
                 />
               ))}
             </div>
@@ -150,12 +154,15 @@ function StripFrame({
   crop,
   sizes,
   index,
+  bare = false,
   className = '',
 }: {
   photo: PolaroidPhoto;
   crop: number;
   sizes: string;
   index: number;
+  /** No caption — see Polaroid. */
+  bare?: boolean;
   className?: string;
 }) {
   const onSettled = useGatedAsset();
@@ -168,6 +175,7 @@ function StripFrame({
       <Polaroid
         photo={photo}
         crop={crop}
+        bare={bare}
         sizes={sizes}
         priority={index < 2}
         onSettled={onSettled}

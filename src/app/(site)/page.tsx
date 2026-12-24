@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 /**
  * Every section's heading. The page's type steps down once per level — greeting,
  * section, lead title, smaller titles — so nothing inside a section is set larger
- * than the heading over it. On a wide screen 36 / 26 / 22 / 18px, on a phone
+ * than the heading over it. On a wide screen 28 / 26 / 22 / 18px, on a phone
  * 24 / 20 / 18 / 16: change one here, in HomeIntro, PostFeature or PostCards and
  * check it against the others.
  */
@@ -37,14 +37,15 @@ const SECTION_TITLE =
 
 const LATEST_POSTS = 3;
 /**
- * A hairline above each media section. They are all pictures, and one section's
- * last cards ran straight into the next one's heading with nothing but a gap to
- * say where one ended.
+ * A hairline above each section on a phone, where the gaps are tight and one
+ * section's last cards ran straight into the next one's heading. A wide screen's
+ * gap and larger headings say where one ends without it.
  */
-const SECTION_RULE = 'border-t border-hairline pt-10 max-strip:pt-7';
-/** The space above that rule; the same between sections inside the gate and out. */
+const SECTION_RULE = 'max-strip:border-t max-strip:border-hairline max-strip:pt-7';
+/** The space between sections; the same inside the gate and out. */
 const SECTION_GAP = 'flex flex-col gap-16 max-strip:gap-9';
-const SAMPLE_CLIPS = 3;
+/** The widest strip's worth; narrower ones draw fewer (ClipFeature). */
+const SAMPLE_CLIPS = 7;
 /**
  * What the strip deals from: the newest this many, which today is the whole
  * library. PhotoStrip shuffles them and keeps only the few it draws. A
@@ -65,10 +66,10 @@ const STRIP_POOL = 120;
  *
  * Every section links on to the full surface it was cut from, and on a wide
  * screen each is the same arrangement: one thing at size on the left, a few more
- * around it.
+ * around it, kept short enough that no one section takes over the page.
  */
 export default async function HomePage() {
-  const [links, posts, postCount, photos, rolls, videos] = await Promise.all([
+  const [links, posts, postCount, photos, photoCount, rolls, videos] = await Promise.all([
     loadSiteLinks(),
     db.blogPost.findMany({
       where: { draft: false },
@@ -105,6 +106,8 @@ export default async function HomePage() {
         takenAt: true,
       },
     }),
+    // Counted apart from the pool, which stops at STRIP_POOL.
+    db.photo.count({ where: { draft: false } }),
     loadRolls(),
     // Every clip: a clip's frame code is its place on its roll, so the rolls have
     // to be laid out in full before any can be quoted — and every one is in the
@@ -151,7 +154,13 @@ export default async function HomePage() {
       <AssetGate className={SECTION_GAP}>
         {strip.length > 0 ? (
           <section aria-labelledby="home-stills" className={SECTION_RULE}>
-            <SectionHeading id="home-stills" title="Photos" href="/photos" more="The whole wall" />
+            <SectionHeading
+              id="home-stills"
+              title="Photos"
+              count={`${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`}
+              href="/photos"
+              more="The whole wall"
+            />
             <PhotoStrip photos={strip} />
           </section>
         ) : null}
@@ -225,14 +234,14 @@ function SectionHeading({
   more: string;
 }) {
   return (
-    <div className="mb-5 flex items-baseline gap-4">
+    <div className="mb-5 flex items-baseline gap-4 max-strip:gap-2.5">
       <h2 id={id} className={SECTION_TITLE}>
         {title}
       </h2>
-      {count ? <span className="font-mono text-xs text-ash">{count}</span> : null}
+      {count ? <span className="font-mono text-xs whitespace-nowrap text-ash max-[350px]:hidden">{count}</span> : null}
       <Link
         href={href}
-        className="ml-auto font-mono text-xs tracking-[0.15em] text-ash uppercase transition hover:text-gold"
+        className="ml-auto font-mono text-xs tracking-[0.15em] whitespace-nowrap text-ash max-strip:tracking-[0.08em] uppercase transition hover:text-gold"
       >
         {more} →
       </Link>

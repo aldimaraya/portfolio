@@ -1,36 +1,43 @@
 /**
- * The home page's photos on a wide screen: one landscape at size, with smaller
- * portraits stacked beside it, both sides starting and ending on the same line.
+ * The home page's photos on a wide screen: one landscape at size, with two rows
+ * of smaller ones beside it, both sides starting and ending on the same line.
  *
- * The lead is always a landscape. A portrait at that width would run some 840px
- * tall, and the library is close enough to half landscape that there is always
- * one to deal.
+ * What keeps the section short is the number of columns in that block: every
+ * column added takes width from the lead, and so height from the whole. The
+ * small cards are landscapes without captions for the same reason — two rows of
+ * captioned portraits cannot be this short and still be worth looking at.
  *
  * Pure, like phone-grid.ts: the caller shuffles and measures, this arranges.
  */
 
 import { isLandscape, type GridPhoto } from './phone-grid';
 
-/** The small cards' crop, as on a phone: the portraits are 3:4 and 2:3, and this loses little of either. */
-export const FEATURE_SIDE_CROP = 4 / 5;
+/** The small cards' crop. */
+export const FEATURE_SIDE_CROP = 3 / 2;
 
 /** The lead keeps its own shape between these, so a panorama or a near-square cannot throw the row's height. */
 const LEAD_RATIO_MIN = 5 / 4;
 const LEAD_RATIO_MAX = 8 / 5;
 
-/** Below this content width a 2×2 block's cards are too narrow for their captions, so one column of two stands in. */
-const TWO_COLUMNS_FROM = 1000;
-
-/** Rows in the block beside the lead, at every width — unless there is only one photo to put there. */
+/** Rows in the block beside the lead. */
 const ROWS = 2;
+const MAX_COLUMNS = 3;
+
+/** Card height the lead aims for: the column count that lands nearest is used. */
+const TARGET_HEIGHT = 365;
+
+/** A lead with nothing to stand beside it would otherwise fill the page. */
+const ALONE_WIDTH = 520;
 
 export interface FeatureOptions {
   /** Space between any two cards. */
   gap: number;
   /** Horizontal space a card adds around its image: padding and border, both sides. */
   chromeX: number;
-  /** Vertical space it adds: padding, border and the two caption lines. */
-  chromeY: number;
+  /** Vertical space the lead adds: padding, border and the two caption lines. */
+  leadChromeY: number;
+  /** The same for a small card, which has no caption. */
+  sideChromeY: number;
 }
 
 export interface FeatureGrid<T> {
@@ -49,22 +56,22 @@ export interface FeatureGrid<T> {
  * it. Both heights are linear in their widths, and the widths share the
  * container, so this is one equation solved for the lead:
  *
- *   (x − cx)/r + cy  =  rows·((w − cx)/s + cy) + gap,   w = (W − x − k·gap)/k
+ *   (x − cx)/r + cl  =  2·((w − cx)/s + cs) + gap,   w = (W − x − k·gap)/k
  */
 export function leadWidthFor(
   width: number,
   ratio: number,
   columns: number,
-  { gap, chromeX, chromeY }: FeatureOptions,
-  rows = ROWS,
+  { gap, chromeX, leadChromeY, sideChromeY }: FeatureOptions,
 ): number {
-  const side = FEATURE_SIDE_CROP;
-  const perSideWidth = rows / (side * columns);
+  const perSideWidth = ROWS / (FEATURE_SIDE_CROP * columns);
   const target =
     perSideWidth * (width - columns * gap) -
-    (rows * chromeX) / side +
+    (ROWS * chromeX) / FEATURE_SIDE_CROP +
     chromeX / ratio +
-    (rows - 1) * (chromeY + gap);
+    ROWS * sideChromeY +
+    (ROWS - 1) * gap -
+    leadChromeY;
   return target / (1 / ratio + perSideWidth);
 }
 
@@ -80,18 +87,28 @@ export function featureGrid<T extends GridPhoto>(
   const natural = lead.height > 0 ? lead.width / lead.height : LEAD_RATIO_MIN;
   const leadRatio = Math.min(LEAD_RATIO_MAX, Math.max(LEAD_RATIO_MIN, natural));
 
-  // Portraits first, which the crop suits; landscapes only make up the number in
+  // Landscapes first, which the crop suits; portraits only make up the number in
   // a library too short of them.
   const rest = shuffled.filter((photo) => photo !== lead);
-  const pool = [...rest.filter((p) => !isLandscape(p)), ...rest.filter(isLandscape)];
-  const rows = Math.min(ROWS, pool.length);
-  const columns = rows === 0 ? 0 : width >= TWO_COLUMNS_FROM && pool.length >= 2 * ROWS ? 2 : 1;
+  const pool = [...rest.filter(isLandscape), ...rest.filter((p) => !isLandscape(p))];
+
+  const most = Math.min(MAX_COLUMNS, Math.floor(pool.length / ROWS));
+  if (most === 0) {
+    return { lead, leadRatio, leadWidth: Math.min(width, ALONE_WIDTH), sides: [], columns: 0 };
+  }
+
+  const miss = (columns: number) => {
+    const card = leadWidthFor(width, leadRatio, columns, options);
+    return Math.abs((card - options.chromeX) / leadRatio + options.leadChromeY - TARGET_HEIGHT);
+  };
+  let columns = 1;
+  while (columns < most && miss(columns + 1) < miss(columns)) columns += 1;
 
   return {
     lead,
     leadRatio,
-    leadWidth: columns === 0 ? width : leadWidthFor(width, leadRatio, columns, options, rows),
-    sides: pool.slice(0, columns * rows),
+    leadWidth: leadWidthFor(width, leadRatio, columns, options),
+    sides: pool.slice(0, columns * ROWS),
     columns,
   };
 }

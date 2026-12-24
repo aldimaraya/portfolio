@@ -44,9 +44,9 @@ export function HomeIntro() {
       }}
       className="home-intro flex items-center gap-9 pt-2 strip:pt-5"
     >
-      {/* As tall as the words beside it, which is their line count times the line
-          height: four lines of 2rem, then three, then three of 2.25rem. */}
-      <span className="block size-[166px] min-[950px]:size-[125px] wall:size-[140px] shrink-0 rounded-full border border-gold/50 p-1.5 max-strip:hidden">
+      {/* As tall as the words beside it, three lines of 1.75rem at 1.3; the
+          narrowest windows run to a fourth, and it is centred against them. */}
+      <span className="block size-[110px] shrink-0 rounded-full border border-gold/50 p-1.5 max-strip:hidden">
         <Image
           ref={portraitRef}
           src={portrait}
@@ -60,7 +60,7 @@ export function HomeIntro() {
           className="home-portrait size-full rounded-full"
         />
       </span>
-      <p className="font-journal text-2xl leading-snug text-pretty text-bone strip:text-balance strip:max-w-[26.5em] strip:text-[2rem] strip:leading-[1.3] wall:text-4xl wall:leading-[1.3]">
+      <p className="font-journal text-2xl leading-snug text-pretty text-bone strip:text-balance strip:max-w-[26.5em] strip:text-[1.75rem] strip:leading-[1.3]">
         {HOME_INTRO.split(' ').map((word, index) => (
           // The space sits outside the inline-block, where it can still break
           // the line and still be read.
