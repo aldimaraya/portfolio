@@ -234,14 +234,14 @@ function SectionHeading({
   more: string;
 }) {
   return (
-    <div className="mb-5 flex items-baseline gap-4">
+    <div className="mb-5 flex items-baseline gap-4 max-strip:gap-2.5">
       <h2 id={id} className={SECTION_TITLE}>
         {title}
       </h2>
-      {count ? <span className="font-mono text-xs text-ash">{count}</span> : null}
+      {count ? <span className="font-mono text-xs whitespace-nowrap text-ash max-[350px]:hidden">{count}</span> : null}
       <Link
         href={href}
-        className="ml-auto font-mono text-xs tracking-[0.15em] text-ash uppercase transition hover:text-gold"
+        className="ml-auto font-mono text-xs tracking-[0.15em] whitespace-nowrap text-ash max-strip:tracking-[0.08em] uppercase transition hover:text-gold"
       >
         {more} →
       </Link>

@@ -8,6 +8,7 @@ import { formatDuration } from '@/lib/video/duration';
 import { frameRatio } from '@/lib/video/frame';
 import { frameCode } from '@/lib/video/roll';
 import type { PlacedClip } from './ClipSample';
+import { useStripRoom } from './useStripRoom';
 
 /**
  * The home page's clips on a wide screen: a length of film, the first clip at
@@ -37,13 +38,16 @@ function columnsFor(count: number): string {
   return [ONE, count >= 5 ? TWO : '', count >= 7 ? THREE : ''].join(' ');
 }
 
-/** Keeps each clip off the strip until there is a column for it, and an odd one off for good. */
+/** The most the strip can use: a lead and whole columns of two, so an even number leaves one out. */
+function usable(count: number): number {
+  return count > 2 && count % 2 === 0 ? count - 1 : count;
+}
+
+/** Until useStripRoom answers, keeps a clip off the strip where there is no column for it. */
 function placeFor(position: number, count: number): string {
   if (count < 3) return '';
   if (position === 0) return 'row-span-2';
   if (position < 3) return '';
-  const pairComplete = position % 2 === 1 ? position + 1 < count : true;
-  if (!pairComplete || position > 6) return 'hidden';
   return position < 5 ? 'max-[950px]:hidden' : 'max-wall:hidden';
 }
 
@@ -57,12 +61,14 @@ export function ClipFeature({
   eager: boolean;
   className?: string;
 }) {
+  const count = usable(clips.length);
+  const room = useStripRoom() ?? count;
   return (
     <div className={`rounded-[3px] bg-chip shadow-[0_6px_18px_rgba(0,0,0,0.5)] ${className}`}>
       <div aria-hidden className="film-perforations" />
-      <ul className={`grid gap-5 px-5 ${columnsFor(clips.length)}`}>
-        {clips.map((placed, position) => (
-          <li key={placed.clip.id} className={placeFor(position, clips.length)}>
+      <ul className={`grid gap-5 px-5 ${columnsFor(count)}`}>
+        {clips.slice(0, Math.min(count, room)).map((placed, position) => (
+          <li key={placed.clip.id} className={placeFor(position, count)}>
             <FeatureClip {...placed} position={position} eager={eager} />
           </li>
         ))}

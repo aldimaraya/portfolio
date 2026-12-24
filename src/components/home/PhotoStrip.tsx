@@ -93,7 +93,7 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
       // Held open before measurement so the sections below do not jump up and
       // back down when the frames arrive. A little under what either layout comes
       // to, so it only ever settles downwards.
-      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[325px]'}`}
+      className={`relative ${placed ? '' : 'min-h-[278px] strip:min-h-[310px]'}`}
     >
       <GateLoader />
       {phone ? (
@@ -135,7 +135,7 @@ export function PhotoStrip({ photos }: { photos: PolaroidPhoto[] }) {
                   key={photo.id}
                   photo={photo}
                   crop={FEATURE_SIDE_CROP}
-                  sizes="250px"
+                  sizes={`${Math.ceil((width - feature.leadWidth) / feature.columns - GAP)}px`}
                   index={index + 1}
                   bare
                 />
