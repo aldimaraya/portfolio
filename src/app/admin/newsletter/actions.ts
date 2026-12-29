@@ -14,16 +14,16 @@ const idSchema = z.string().min(1);
 const kindSchema = z.enum(CONTENT_KINDS);
 
 /**
- * Sends the pending batch now instead of waiting for it to go quiet. Also
- * resumes a dispatch that stopped partway, since runDispatch always finishes
- * the unfinished one first.
+ * Sends the pending batch — the only way a newsletter goes out. Also resumes a
+ * dispatch that stopped partway, since runDispatch always finishes the
+ * unfinished one first.
  */
 export async function sendNow(): Promise<{ error?: string; message?: string }> {
   return attempt('sendNow', async () => {
     if (!(await isAuthenticated())) return { error: 'Unauthorized' };
     if (!emailConfigured()) return { error: 'Email is not configured — set RESEND_API_KEY and EMAIL_FROM.' };
 
-    const report = await runDispatch({ force: true });
+    const report = await runDispatch();
     revalidatePath('/admin/newsletter');
 
     switch (report.status) {
@@ -34,9 +34,6 @@ export async function sendNow(): Promise<{ error?: string; message?: string }> {
         };
       case 'idle':
         return { error: 'Nothing is pending.' };
-      case 'waiting':
-        // Unreachable with force, but the type allows it.
-        return { error: 'The batch is not ready yet.' };
       case 'partial':
         return { error: `Sent ${report.sent} before stopping. ${report.error}` };
       case 'sent':

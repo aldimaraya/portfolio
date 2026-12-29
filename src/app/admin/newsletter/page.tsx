@@ -11,7 +11,6 @@ import { db } from '@/lib/db';
 import { preferenceGroups, reach } from '@/lib/newsletter/audience';
 import type { ContentKind } from '@/lib/newsletter/kinds';
 import { loadDraft, pendingBatch, renderPreviews, skippedItems, type BatchItem } from '@/lib/newsletter/queue';
-import { estimatedSendTime, QUIET_HOURS, quietHours } from '@/lib/newsletter/schedule';
 import { emailConfigured, isProductionDeployment, testRecipients } from '@/lib/newsletter/send';
 
 export const dynamic = 'force-dynamic';
@@ -94,9 +93,6 @@ export default async function AdminNewsletterPage() {
     .filter((section) => section.items.length);
   const reached = reach(batch.content, groups);
 
-  const now = new Date();
-  const quiet = batch.newest ? quietHours(batch.newest, now) : 0;
-
   return (
     <AdminPage
       title="Newsletter"
@@ -148,7 +144,7 @@ export default async function AdminNewsletterPage() {
         {unfinished ? (
           <p role="alert" className="rounded-xl border border-red-400/40 p-4 text-sm text-red-400 md:px-5">
             A send that started <LocalTime value={unfinished.createdAt.toISOString()} /> stopped after{' '}
-            {countOf(unfinished.sent, ['email', 'emails'])}. The next daily run finishes it, or use Finish sending.
+            {countOf(unfinished.sent, ['email', 'emails'])}. Use Finish sending to send the rest.
           </p>
         ) : null}
 
@@ -161,34 +157,9 @@ export default async function AdminNewsletterPage() {
               <>
                 <span className="text-lg">{batchSummary(live)}</span>
                 <span className="text-sm text-ash">
-                  Goes out once nothing new is added for {QUIET_HOURS} hours — around{' '}
-                  <span className="text-bone">
-                    <LocalTime value={estimatedSendTime(batch.newest).toISOString()} />
-                  </span>
-                  . Adding more pushes it back.
+                  Last added <LocalTime value={batch.newest.toISOString()} />. Nothing goes out until you press
+                  Send now.
                 </span>
-                {/* How far through the quiet spell the batch is. Full means it is
-                      only waiting on the daily run. */}
-                <div
-                  role="progressbar"
-                  aria-label="Quiet so far"
-                  aria-valuemin={0}
-                  aria-valuemax={QUIET_HOURS}
-                  aria-valuenow={quiet}
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-frame"
-                >
-                  <div className="h-full rounded-full bg-gold" style={{ width: `${(quiet / QUIET_HOURS) * 100}%` }} />
-                </div>
-                <div className="flex flex-wrap justify-between gap-x-4 text-[11px] text-ash">
-                  <span>
-                    Last added <LocalTime value={batch.newest.toISOString()} />
-                  </span>
-                  <span>
-                    {quiet >= QUIET_HOURS
-                      ? 'Quiet — waiting for the daily run'
-                      : `Quiet for ${quiet} of ${QUIET_HOURS} h`}
-                  </span>
-                </div>
               </>
             ) : (
               <span className="text-sm text-ash">

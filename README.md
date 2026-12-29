@@ -53,7 +53,7 @@ against its own Neon branch. E2E is left out because it needs its own server and
   There is no migration history, so a merge ships code but not schema.
 - **Preview deployments share production's database and bucket**, so a preview's `/admin` edits the live
   site. Keep Vercel's Deployment Protection on.
-- **Set `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET` on Production only**, and leave
+- **Set `RESEND_API_KEY` and `EMAIL_FROM` on Production only**, and leave
   `NEXT_PUBLIC_SITE_URL` unset on Preview.
 - **Each preview has its own image cache.** Browsing the whole photo wall on one uses up the Vercel plan's
   image transformations again.

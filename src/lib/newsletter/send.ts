@@ -73,7 +73,7 @@ export class EmailError extends Error {
  * Sends up to BATCH_LIMIT emails in one request. Returns how many were actually
  * handed to Resend after the environment guard. Throws EmailError on any
  * refusal — including the daily quota, which is how a large dispatch stops
- * partway and resumes on the next cron run.
+ * partway, to be resumed by the admin's Finish sending.
  */
 export async function sendEmails(emails: OutgoingEmail[], idempotencyKey?: string): Promise<number> {
   if (emails.length > BATCH_LIMIT) {

@@ -10,7 +10,8 @@ import { subscriberEmailSchema } from '@/lib/newsletter/email';
 import { preferencesSchema, type Preferences } from '@/lib/newsletter/kinds';
 import { confirmUrl, newToken } from '@/lib/newsletter/links';
 import { linkOrigin } from '@/lib/newsletter/origin';
-import { CONFIRM_RESEND_MS } from '@/lib/newsletter/schedule';
+import { deleteStaleSignups } from '@/lib/newsletter/queue';
+import { CONFIRM_RESEND_MS, staleSignupCutoff } from '@/lib/newsletter/schedule';
 import { emailConfigured, sendEmails } from '@/lib/newsletter/send';
 import { allowSignup } from '@/lib/newsletter/throttle';
 
@@ -56,6 +57,13 @@ export async function subscribe(input: SubscribeInput): Promise<Result> {
     }
 
     const now = new Date();
+    // Signups are the only thing that creates unconfirmed rows, so this is where
+    // the week-old ones are cleared — there is no cron to do it. Before the
+    // lookup, so a stale row for this same address is replaced by a fresh one
+    // rather than reused. Never allowed to fail the signup: it is housekeeping.
+    await deleteStaleSignups(now).catch((cause) => {
+      console.error('Newsletter: could not clear stale signups', cause);
+    });
     const existing = await db.subscriber.findUnique({ where: { email } });
 
     // Every path below returns the same `{}`, so the form cannot be used to find
@@ -103,15 +111,17 @@ export async function confirmSubscription(token: string): Promise<Result> {
   return attemptOr('confirmSubscription', FAILED, async () => {
     if (!tokenSchema.safeParse(token).success) return { error: 'This link isn’t valid.' };
 
+    const now = new Date();
     const { count } = await db.subscriber.updateMany({
-      where: { token, confirmedAt: null },
-      data: { confirmedAt: new Date() },
+      where: { token, confirmedAt: null, createdAt: { gte: staleSignupCutoff(now) } },
+      data: { confirmedAt: now },
     });
     if (count) return {};
 
-    // Nothing to update is fine if they had already confirmed.
-    const subscriber = await db.subscriber.findUnique({ where: { token }, select: { id: true } });
-    return subscriber ? {} : { error: 'This link has expired. Sign up again and use the newest email.' };
+    // Nothing to update is fine if they had already confirmed — not if the row
+    // is only still here because no signup has come along to delete it.
+    const subscriber = await db.subscriber.findUnique({ where: { token }, select: { confirmedAt: true } });
+    return subscriber?.confirmedAt ? {} : { error: 'This link has expired. Sign up again and use the newest email.' };
   });
 }
 

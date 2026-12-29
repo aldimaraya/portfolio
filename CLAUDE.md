@@ -101,7 +101,9 @@ Load-bearing constraints — these are why the code is shaped this way:
   `searchParams` in a public page or layout makes it dynamic; do that on the client instead.
 - **Only production emails subscribers** (`lib/newsletter/send.ts`): elsewhere, anyone not in
   `NEWSLETTER_TEST_EMAIL` is dropped, because dev and previews read the real subscriber list. Publishing only
-  queues an `Announcement`; a daily cron sends the batch once it has been quiet for `QUIET_HOURS`.
+  queues an `Announcement`; nothing sends on a timer — the admin's "Send now" is the only way a batch goes out.
+  There was a daily cron, removed because Hobby fires it at no predictable time; there are no crons now, so
+  week-old unconfirmed signups are cleared by the next signup instead.
 - **Likes and views are fetched after hydration, never rendered into a page** (`components/engagement/`,
   `app/api/engagement/*`): the pages are static and shared by every visitor, so their HTML cannot say who
   liked what. Views are recorded only when `VERCEL_ENV` is `production` — dev and previews share the live
