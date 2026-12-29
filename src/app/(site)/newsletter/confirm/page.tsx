@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ConfirmButton } from '@/components/newsletter/ConfirmButton';
 import { db } from '@/lib/db';
+import { staleSignupCutoff } from '@/lib/newsletter/schedule';
 
 // A personal link, not a page: nothing here belongs in a search index.
 export const metadata: Metadata = {
@@ -16,9 +17,11 @@ export default async function ConfirmPage({
 }) {
   const { token } = await searchParams;
   const value = typeof token === 'string' ? token : '';
-  const subscriber = value
-    ? await db.subscriber.findUnique({ where: { token: value }, select: { confirmedAt: true } })
+  const found = value
+    ? await db.subscriber.findUnique({ where: { token: value }, select: { confirmedAt: true, createdAt: true } })
     : null;
+  // An expired signup can outlive its week until a later signup deletes it.
+  const subscriber = found && (found.confirmedAt || found.createdAt >= staleSignupCutoff(new Date())) ? found : null;
 
   return (
     <main className="mx-auto max-w-md py-6">

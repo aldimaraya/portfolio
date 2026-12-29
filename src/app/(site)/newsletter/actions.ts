@@ -11,7 +11,7 @@ import { preferencesSchema, type Preferences } from '@/lib/newsletter/kinds';
 import { confirmUrl, newToken } from '@/lib/newsletter/links';
 import { linkOrigin } from '@/lib/newsletter/origin';
 import { deleteStaleSignups } from '@/lib/newsletter/queue';
-import { CONFIRM_RESEND_MS } from '@/lib/newsletter/schedule';
+import { CONFIRM_RESEND_MS, staleSignupCutoff } from '@/lib/newsletter/schedule';
 import { emailConfigured, sendEmails } from '@/lib/newsletter/send';
 import { allowSignup } from '@/lib/newsletter/throttle';
 
@@ -111,15 +111,17 @@ export async function confirmSubscription(token: string): Promise<Result> {
   return attemptOr('confirmSubscription', FAILED, async () => {
     if (!tokenSchema.safeParse(token).success) return { error: 'This link isn’t valid.' };
 
+    const now = new Date();
     const { count } = await db.subscriber.updateMany({
-      where: { token, confirmedAt: null },
-      data: { confirmedAt: new Date() },
+      where: { token, confirmedAt: null, createdAt: { gte: staleSignupCutoff(now) } },
+      data: { confirmedAt: now },
     });
     if (count) return {};
 
-    // Nothing to update is fine if they had already confirmed.
-    const subscriber = await db.subscriber.findUnique({ where: { token }, select: { id: true } });
-    return subscriber ? {} : { error: 'This link has expired. Sign up again and use the newest email.' };
+    // Nothing to update is fine if they had already confirmed — not if the row
+    // is only still here because no signup has come along to delete it.
+    const subscriber = await db.subscriber.findUnique({ where: { token }, select: { confirmedAt: true } });
+    return subscriber?.confirmedAt ? {} : { error: 'This link has expired. Sign up again and use the newest email.' };
   });
 }
 

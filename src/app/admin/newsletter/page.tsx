@@ -93,7 +93,6 @@ export default async function AdminNewsletterPage() {
     .filter((section) => section.items.length);
   const reached = reach(batch.content, groups);
 
-
   return (
     <AdminPage
       title="Newsletter"

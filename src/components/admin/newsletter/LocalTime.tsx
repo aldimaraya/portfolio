@@ -29,12 +29,22 @@ function useInBrowser(): boolean {
 function formatter(format: keyof typeof FORMATS, inBrowser: boolean): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(
     undefined,
-    inBrowser ? FORMATS[format] : { ...FORMATS[format], timeZone: 'UTC', timeZoneName: 'short' },
+    inBrowser
+      ? FORMATS[format]
+      : { ...FORMATS[format], timeZone: 'UTC', ...(format === 'full' ? { timeZoneName: 'short' } : {}) },
   );
 }
 
 /** A date in the admin's own timezone. */
 export function LocalTime({ value, format = 'full' }: { value: string; format?: keyof typeof FORMATS }) {
   const inBrowser = useInBrowser();
-  return <time dateTime={value}>{formatter(format, inBrowser).format(new Date(value))}</time>;
+  // suppressHydrationWarning still earns its place: the hydrating pass formats in
+  // the browser's locale, which need not be the server's, and React would
+  // otherwise throw the tree away over "Dec 29" against "29 Dec". The pass after
+  // it is what swaps in the local zone.
+  return (
+    <time dateTime={value} suppressHydrationWarning>
+      {formatter(format, inBrowser).format(new Date(value))}
+    </time>
+  );
 }

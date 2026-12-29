@@ -16,7 +16,7 @@ import { DEFAULT_PREFERENCES, type ContentKind, type Preferences } from './kinds
 import { byPosition, sectionOrder } from './layout';
 import { manageUrl, unsubscribeHeaders } from './links';
 import { linkOrigin } from './origin';
-import { UNCONFIRMED_TTL_MS } from './schedule';
+import { staleSignupCutoff } from './schedule';
 import {
   BATCH_LIMIT,
   batchKey,
@@ -500,7 +500,7 @@ export async function sendPreview(): Promise<{ error?: string; sent?: number }> 
 /** Drops signups never confirmed, so a mistyped or unwanted address is not kept. */
 export async function deleteStaleSignups(now: Date = new Date()): Promise<number> {
   const { count } = await db.subscriber.deleteMany({
-    where: { confirmedAt: null, createdAt: { lt: new Date(now.getTime() - UNCONFIRMED_TTL_MS) } },
+    where: { confirmedAt: null, createdAt: { lt: staleSignupCutoff(now) } },
   });
   return count;
 }
