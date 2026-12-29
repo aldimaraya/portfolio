@@ -291,7 +291,7 @@ function StillTile({
             </svg>
           </button>
         ) : null}
-        {/* Deleted content is dropped by the next run whatever is ticked. */}
+        {/* Deleted content is dropped by the next send whatever is ticked. */}
         {missing ? null : (
           <button
             type="button"

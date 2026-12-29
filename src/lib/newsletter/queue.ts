@@ -16,7 +16,7 @@ import { DEFAULT_PREFERENCES, type ContentKind, type Preferences } from './kinds
 import { byPosition, sectionOrder } from './layout';
 import { manageUrl, unsubscribeHeaders } from './links';
 import { linkOrigin } from './origin';
-import { estimatedSendTime, isQuiet, UNCONFIRMED_TTL_MS } from './schedule';
+import { UNCONFIRMED_TTL_MS } from './schedule';
 import {
   BATCH_LIMIT,
   batchKey,
@@ -268,22 +268,20 @@ export async function skippedItems(): Promise<BatchItem[]> {
 export type DispatchReport =
   | { status: 'blocked' }
   | { status: 'idle' }
-  | { status: 'waiting'; sendAfter: Date }
   | { status: 'sent'; dispatchId: string; sent: number }
   | { status: 'partial'; dispatchId: string; sent: number; error: string };
 
 /**
- * Sends the pending batch if it has gone quiet (or `force`, from the admin's
- * "Send now"), resuming an unfinished dispatch first.
+ * Sends the pending batch — the admin's "Send now" — resuming an unfinished
+ * dispatch first. Nothing calls this on a timer: every newsletter is sent by hand.
  *
  * Production only. Development and previews share production's database, and a
  * dispatch run from either would mark real subscribers as sent while the
  * environment guard in send.ts dropped every one of their emails — the batch
  * would be spent and nobody would get it.
  */
-export async function runDispatch(options: { force?: boolean; now?: Date } = {}): Promise<DispatchReport> {
+export async function runDispatch(): Promise<DispatchReport> {
   if (!isProductionDeployment()) return { status: 'blocked' };
-  const now = options.now ?? new Date();
 
   // One dispatch at a time. Starting a second while one is unfinished would
   // move `lastDispatchId` under the first and send its subscribers a repeat.
@@ -304,9 +302,6 @@ export async function runDispatch(options: { force?: boolean; now?: Date } = {})
   }
 
   if (!pending.newest) return { status: 'idle' };
-  if (!options.force && !isQuiet(pending.newest, now)) {
-    return { status: 'waiting', sendAfter: estimatedSendTime(pending.newest) };
-  }
 
   // The id is minted here so the create and the claim can go in one array
   // transaction. Only live items are claimed; a held draft stays pending.
@@ -329,7 +324,7 @@ export async function runDispatch(options: { force?: boolean; now?: Date } = {})
     }),
   ]);
 
-  // Two runs racing (a cron retry, or "Send now" at the same moment) both get
+  // Two sends racing ("Send now" pressed in two tabs, or twice) both get
   // here, but only one can claim the items. The loser backs out before it
   // touches a single subscriber. It cannot have taken the note either: the
   // claim blocks until the winner commits, and by then the note is cleared.
@@ -406,12 +401,12 @@ async function deliver(dispatch: {
         );
       } catch (cause) {
         // Most often the provider's daily cap. Everyone not yet marked is
-        // exactly who the next run will pick up.
+        // exactly who Finish sending will pick up.
         console.error('Newsletter: dispatch stopped partway', dispatch.id, cause);
         const error =
           cause instanceof EmailError && cause.status === 429
-            ? 'The email provider’s sending limit was reached. The rest go out on the next run.'
-            : 'The email provider refused the send. Details are in the server log.';
+            ? 'The email provider’s sending limit was reached. Use Finish sending once it resets to send the rest.'
+            : 'The email provider refused the send. Details are in the server log; Finish sending retries the rest.';
         return { status: 'partial', dispatchId: dispatch.id, sent, error };
       }
     }

@@ -360,7 +360,7 @@ function QueueRow({
       <span aria-hidden="true" className={`hidden w-3 text-center text-[#5a5a60] select-none md:block ${draggable ? '' : 'invisible'}`}>
         ⠿
       </span>
-      {/* Deleted content is dropped by the next run whatever is ticked. */}
+      {/* Deleted content is dropped by the next send whatever is ticked. */}
       {missing ? (
         <span className="size-4.5 shrink-0" />
       ) : (
@@ -391,7 +391,7 @@ function QueueRow({
           {item.state === 'held' ? (
             'Back in draft — goes once it is published again'
           ) : missing ? (
-            'Deleted — dropped on the next run'
+            'Deleted — dropped when you next send'
           ) : (
             <>
               {item.kind === 'journal' ? 'Published' : 'Added'} <LocalTime value={item.at} />

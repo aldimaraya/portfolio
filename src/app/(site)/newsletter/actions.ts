@@ -10,6 +10,7 @@ import { subscriberEmailSchema } from '@/lib/newsletter/email';
 import { preferencesSchema, type Preferences } from '@/lib/newsletter/kinds';
 import { confirmUrl, newToken } from '@/lib/newsletter/links';
 import { linkOrigin } from '@/lib/newsletter/origin';
+import { deleteStaleSignups } from '@/lib/newsletter/queue';
 import { CONFIRM_RESEND_MS } from '@/lib/newsletter/schedule';
 import { emailConfigured, sendEmails } from '@/lib/newsletter/send';
 import { allowSignup } from '@/lib/newsletter/throttle';
@@ -56,6 +57,13 @@ export async function subscribe(input: SubscribeInput): Promise<Result> {
     }
 
     const now = new Date();
+    // Signups are the only thing that creates unconfirmed rows, so this is where
+    // the week-old ones are cleared — there is no cron to do it. Before the
+    // lookup, so a stale row for this same address is replaced by a fresh one
+    // rather than reused. Never allowed to fail the signup: it is housekeeping.
+    await deleteStaleSignups(now).catch((cause) => {
+      console.error('Newsletter: could not clear stale signups', cause);
+    });
     const existing = await db.subscriber.findUnique({ where: { email } });
 
     // Every path below returns the same `{}`, so the form cannot be used to find

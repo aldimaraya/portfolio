@@ -20,7 +20,6 @@ import { adminItemHref } from "@/lib/admin/engagement";
 import { requestTimeZone } from "@/lib/admin/request-time-zone";
 import { OPEN_PHOTO_PARAM } from "@/lib/photo/lightbox-link";
 import { pendingBatch } from "@/lib/newsletter/queue";
-import { estimatedSendTime } from "@/lib/newsletter/schedule";
 
 // Counts must reflect the database on every visit, never a build-time snapshot.
 export const dynamic = "force-dynamic";
@@ -107,7 +106,7 @@ export default async function AdminOverview() {
     rows.push({
       href: "/admin/newsletter",
       text: "A newsletter send stopped partway",
-      note: `${countOf(unfinished.sent, ["email", "emails"])} went out before it stopped. The next daily run finishes it.`,
+      note: `${countOf(unfinished.sent, ["email", "emails"])} went out before it stopped. Finish sending from the newsletter page.`,
       action: "Look",
       urgent: true,
       icon: "newsletter",
@@ -238,11 +237,9 @@ export default async function AdminOverview() {
               <>
                 <span className="text-lg">{batchSummary(live)}</span>
                 <span className="text-sm text-ash">
-                  Goes out once nothing new is added for a while — around{" "}
-                  <LocalTime
-                    value={estimatedSendTime(batch.newest).toISOString()}
-                  />
-                  .
+                  Last added{" "}
+                  <LocalTime value={batch.newest.toISOString()} />. Nothing
+                  goes out until you send it.
                 </span>
               </>
             ) : (
