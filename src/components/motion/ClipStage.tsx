@@ -55,9 +55,12 @@ export function ClipStage({
   // reduced motion honoured. From `playing`, never `play`: Safari fires `play`
   // and then `pause` for an autoplay it refuses, so `play` proves nothing.
   const [started, setStarted] = useState(false);
-  // Pressed, but no frame yet. iOS ignores `preload`, so on a phone the first
-  // press can wait on the network, and the cover would look dead meanwhile.
+  // Asked to play, but no frame yet. iOS ignores `preload`, so on a phone the
+  // first press can wait on the network, and the cover would look dead meanwhile.
   const [cueing, setCueing] = useState(false);
+  // The cover hides the browser's own error state, so it has to say so itself.
+  const [failed, setFailed] = useState(false);
+  const coverRef = useRef<HTMLButtonElement>(null);
   // The stored dimensions shape the gate before the file has said anything, so
   // nothing jumps on load — but a clip uploaded before width/height were stored
   // carries 0×0 and is shaped by FRAME_FALLBACK_RATIO's guess, which mattes a
@@ -88,8 +91,14 @@ export function ClipStage({
   }, []);
 
   function start() {
-    setCueing(true);
-    videoRef.current?.play().catch(() => setCueing(false));
+    const element = videoRef.current;
+    if (!element) return;
+    // An element that has errored refuses every play() until it is reloaded.
+    if (element.error) {
+      setFailed(false);
+      element.load();
+    }
+    element.play().catch(() => {});
   }
 
   // Arriving with #theater opens straight into theater mode: the home page's
@@ -217,9 +226,11 @@ export function ClipStage({
             src={clip.videoUrl}
             poster={clip.posterImageUrl}
             title={clip.title}
-            // Withheld while the cover is up, which would hide them anyway but
-            // leave them in the tab order. The cover is the one control until then.
-            controls={started}
+            controls
+            // The controls sit under the cover until the clip runs, so they are
+            // kept out of the tab order rather than out of the HTML: without
+            // scripting the cover is hidden and they are all there is.
+            tabIndex={started ? undefined : -1}
             // The clip is meant to start on its own, so its first seconds are
             // wanted immediately — `metadata` would leave the gate empty while
             // the opening play() waits on data that was never asked for.
@@ -234,22 +245,42 @@ export function ClipStage({
             // Both states come from the element rather than from the click that
             // caused them, so the native controls and a clip reaching its end move
             // the spool too.
-            onPlaying={() => {
+            onPlay={() => setCueing(true)}
+            onError={() => {
+              setCueing(false);
+              setPlaying(false);
+              setFailed(true);
+            }}
+            onPlaying={(event) => {
+              // The cover is about to unmount; a keyboard that pressed it moves
+              // to the player instead of being dropped at the top of the page.
+              if (coverRef.current && document.activeElement === coverRef.current) {
+                event.currentTarget.focus();
+              }
+              setCueing(false);
               setPlaying(true);
               setStarted(true);
             }}
-            onPause={() => setPlaying(false)}
+            onPause={() => {
+              setCueing(false);
+              setPlaying(false);
+            }}
             onEnded={() => setPlaying(false)}
             className="h-full w-full bg-black"
           />
 
           {/* Up until the clip first runs, whatever the reason it has not. Once it
             has, the native controls own starting and stopping it. */}
+          <noscript>
+            <style>{'.clip-cover { display: none !important; }'}</style>
+          </noscript>
           {!started ? (
             <button
+              ref={coverRef}
               type="button"
               onClick={start}
-              className="absolute inset-0 flex items-center justify-center bg-black"
+              aria-busy={cueing}
+              className="clip-cover absolute inset-0 flex items-center justify-center bg-black"
               aria-label={`Play ${clip.title}`}
             >
               {clip.posterImageUrl ? (
@@ -268,6 +299,14 @@ export function ClipStage({
               >
                 ▶
               </span>
+              {failed ? (
+                <span
+                  role="status"
+                  className="absolute inset-x-0 bottom-3 text-center font-mono text-xs text-gold"
+                >
+                  <span className="bg-ink/80 px-2 py-1">Could not load. Press to try again.</span>
+                </span>
+              ) : null}
             </button>
           ) : null}
         </div>
