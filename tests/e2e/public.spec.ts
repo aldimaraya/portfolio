@@ -75,6 +75,72 @@ test('a clip on the roll opens its own page, and comes back', async ({ page }) =
   await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
 });
 
+// Safari fires `play` then `pause` for an autoplay it refuses, and drops the
+// native poster as it does. Reading that as "started" once left visitors from a
+// shared link on a black first frame with no play button.
+test('a refused autoplay leaves the cover and the play button up', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      this.dispatchEvent(new Event('play'));
+      this.dispatchEvent(new Event('pause'));
+      this.dataset.refused = 'true';
+      return Promise.reject(new DOMException('Refused', 'NotAllowedError'));
+    };
+  });
+  await page.goto('/films');
+
+  const rows = page.locator('ul a[href^="/films/"]');
+  if ((await rows.count()) === 0) test.skip(true, 'No clips on the roll');
+
+  // A fresh load, as from a shared link, rather than a click through the site.
+  await page.goto((await rows.first().getAttribute('href'))!);
+  await expect(page.locator('video[data-refused]')).toHaveCount(1);
+  const cover = page.getByRole('button', { name: /^Play / });
+  await expect(cover).toBeVisible();
+  await expect(cover.locator('img')).toBeVisible();
+});
+
+test('a clip that fails to load says so, and can be retried', async ({ page }) => {
+  await page.goto('/films');
+  const rows = page.locator('ul a[href^="/films/"]');
+  if ((await rows.count()) === 0) test.skip(true, 'No clips on the roll');
+  const href = (await rows.first().getAttribute('href'))!;
+
+  // By extension, not resource type: the poster comes from the same host.
+  const clips = /\.(mp4|mov|webm|m4v)(\?|$)/i;
+  let requests = 0;
+  await page.route(clips, (route) => {
+    requests += 1;
+    return route.abort();
+  });
+  await page.goto(href);
+  const cover = page.getByRole('button', { name: /^Play / });
+  await expect(cover).toBeVisible();
+  // The failure can land before hydration; pressing reports it either way.
+  await expect.poll(() => requests).toBeGreaterThan(0);
+  await cover.click();
+  await expect(cover.getByText(/Could not load/)).toBeVisible();
+
+  await page.unroute(clips);
+  await cover.click();
+  await expect(cover).toHaveCount(0);
+  await expect(page.locator('video')).toBeFocused();
+});
+
+test('without scripting the clip keeps its native controls', async ({ browser, page }) => {
+  await page.goto('/films');
+  const rows = page.locator('ul a[href^="/films/"]');
+  if ((await rows.count()) === 0) test.skip(true, 'No clips on the roll');
+  const url = new URL((await rows.first().getAttribute('href'))!, page.url()).href;
+
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto(url);
+  await expect(plain.locator('video[controls]')).toHaveCount(1);
+  await expect(plain.locator('.clip-cover')).toBeHidden();
+  await context.close();
+});
+
 test('a clip can be liked, and the like taken back', async ({ page }) => {
   await page.goto('/films');
 

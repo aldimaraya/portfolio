@@ -26,8 +26,12 @@ export interface StageClip {
  * outright on a metered connection with Low Power Mode on. So playback is
  * started by hand from an effect rather than by the `autoPlay` attribute: the
  * attribute gives no way to find out that it was denied, which is exactly the
- * case that has to be handled. On refusal the poster stays up with a play
+ * case that has to be handled. On refusal the cover stays up with a play
  * control over it, which is what the visitor needs anyway.
+ *
+ * The cover is drawn here, over the video, not left to the `poster` attribute:
+ * Safari drops its poster the moment play() is called, refused or not, and shows
+ * the first frame instead — which for a clip that fades in is a black box.
  *
  * Deliberately not muted-to-force-it. A silent autoplay always succeeds, so it
  * would look like the better default, but these clips are graded and mixed —
@@ -47,9 +51,16 @@ export function ClipStage({
   const [playing, setPlaying] = useState(false);
   // Whether the clip has ever run. Both states are set from the element's own
   // events rather than from the attempt below, which is what lets one flag cover
-  // every reason the clip might be sitting on its poster — autoplay refused,
-  // reduced motion honoured, or the visitor having paused it themselves.
+  // every reason the clip might be sitting on its cover — autoplay refused, or
+  // reduced motion honoured. From `playing`, never `play`: Safari fires `play`
+  // and then `pause` for an autoplay it refuses, so `play` proves nothing.
   const [started, setStarted] = useState(false);
+  // Asked to play, but no frame yet. iOS ignores `preload`, so on a phone the
+  // first press can wait on the network, and the cover would look dead meanwhile.
+  const [cueing, setCueing] = useState(false);
+  // The cover hides the browser's own error state, so it has to say so itself.
+  const [failed, setFailed] = useState(false);
+  const coverRef = useRef<HTMLButtonElement>(null);
   // The stored dimensions shape the gate before the file has said anything, so
   // nothing jumps on load — but a clip uploaded before width/height were stored
   // carries 0×0 and is shaped by FRAME_FALLBACK_RATIO's guess, which mattes a
@@ -74,10 +85,21 @@ export function ClipStage({
     // and keeps that rule whole.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    // Nothing to do on refusal: the poster and the play control are already
+    // Nothing to do on refusal: the cover and the play control are already
     // what the visitor is looking at, because `started` is still false.
     element.play().catch(() => {});
   }, []);
+
+  function start() {
+    const element = videoRef.current;
+    if (!element) return;
+    // An element that has errored refuses every play() until it is reloaded.
+    if (element.error) {
+      setFailed(false);
+      element.load();
+    }
+    element.play().catch(() => {});
+  }
 
   // Arriving with #theater opens straight into theater mode: the home page's
   // phone cards link that way, because a clip at a phone's column width is a
@@ -205,6 +227,10 @@ export function ClipStage({
             poster={clip.posterImageUrl}
             title={clip.title}
             controls
+            // The controls sit under the cover until the clip runs, so they are
+            // kept out of the tab order rather than out of the HTML: without
+            // scripting the cover is hidden and they are all there is.
+            tabIndex={started ? undefined : -1}
             // The clip is meant to start on its own, so its first seconds are
             // wanted immediately — `metadata` would leave the gate empty while
             // the opening play() waits on data that was never asked for.
@@ -219,29 +245,68 @@ export function ClipStage({
             // Both states come from the element rather than from the click that
             // caused them, so the native controls and a clip reaching its end move
             // the spool too.
-            onPlay={() => {
+            onPlay={() => setCueing(true)}
+            onError={() => {
+              setCueing(false);
+              setPlaying(false);
+              setFailed(true);
+            }}
+            onPlaying={(event) => {
+              // The cover is about to unmount; a keyboard that pressed it moves
+              // to the player instead of being dropped at the top of the page.
+              if (coverRef.current && document.activeElement === coverRef.current) {
+                event.currentTarget.focus();
+              }
+              setCueing(false);
               setPlaying(true);
               setStarted(true);
             }}
-            onPause={() => setPlaying(false)}
+            onPause={() => {
+              setCueing(false);
+              setPlaying(false);
+            }}
             onEnded={() => setPlaying(false)}
             className="h-full w-full bg-black"
           />
 
           {/* Up until the clip first runs, whatever the reason it has not. Once it
             has, the native controls own starting and stopping it. */}
+          <noscript>
+            <style>{'.clip-cover { display: none !important; }'}</style>
+          </noscript>
           {!started ? (
             <button
+              ref={coverRef}
               type="button"
-              onClick={() => videoRef.current?.play().catch(() => {})}
-              // Sits clear of the native control bar along the bottom, so the one
-              // that starts the clip is not covering the one that scrubs it.
-              className="absolute inset-x-0 top-0 bottom-12 flex items-center justify-center"
+              onClick={start}
+              aria-busy={cueing}
+              className="clip-cover absolute inset-0 flex items-center justify-center bg-black"
               aria-label={`Play ${clip.title}`}
             >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-gold/70 bg-ink/60 pl-1 text-xl text-gold transition hover:bg-ink/80">
+              {clip.posterImageUrl ? (
+                // Plain <img>: video assets are served straight from R2 — see
+                // SpritePreview. Contained, as the video is: a cover need not
+                // share its clip's shape, and cropping one cuts into its title.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={clip.posterImageUrl}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-contain"
+                />
+              ) : null}
+              <span
+                className={`relative flex h-16 w-16 items-center justify-center rounded-full border border-gold/70 bg-ink/60 pl-1 text-xl text-gold transition hover:bg-ink/80 ${cueing ? 'opacity-60 motion-safe:animate-pulse' : ''}`}
+              >
                 ▶
               </span>
+              {failed ? (
+                <span
+                  role="status"
+                  className="absolute inset-x-0 bottom-3 text-center font-mono text-xs text-gold"
+                >
+                  <span className="bg-ink/80 px-2 py-1">Could not load. Press to try again.</span>
+                </span>
+              ) : null}
             </button>
           ) : null}
         </div>
