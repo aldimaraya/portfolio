@@ -75,6 +75,31 @@ test('a clip on the roll opens its own page, and comes back', async ({ page }) =
   await expect(page.locator(new URL(page.url()).hash)).toBeInViewport();
 });
 
+// Safari fires `play` then `pause` for an autoplay it refuses, and drops the
+// native poster as it does. Reading that as "started" once left visitors from a
+// shared link on a black first frame with no play button.
+test('a refused autoplay leaves the cover and the play button up', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      this.dispatchEvent(new Event('play'));
+      this.dispatchEvent(new Event('pause'));
+      this.dataset.refused = 'true';
+      return Promise.reject(new DOMException('Refused', 'NotAllowedError'));
+    };
+  });
+  await page.goto('/films');
+
+  const rows = page.locator('ul a[href^="/films/"]');
+  if ((await rows.count()) === 0) test.skip(true, 'No clips on the roll');
+
+  // A fresh load, as from a shared link, rather than a click through the site.
+  await page.goto((await rows.first().getAttribute('href'))!);
+  await expect(page.locator('video[data-refused]')).toHaveCount(1);
+  const cover = page.getByRole('button', { name: /^Play / });
+  await expect(cover).toBeVisible();
+  await expect(cover.locator('img')).toBeVisible();
+});
+
 test('a clip can be liked, and the like taken back', async ({ page }) => {
   await page.goto('/films');
 

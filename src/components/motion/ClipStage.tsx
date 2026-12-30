@@ -26,8 +26,12 @@ export interface StageClip {
  * outright on a metered connection with Low Power Mode on. So playback is
  * started by hand from an effect rather than by the `autoPlay` attribute: the
  * attribute gives no way to find out that it was denied, which is exactly the
- * case that has to be handled. On refusal the poster stays up with a play
+ * case that has to be handled. On refusal the cover stays up with a play
  * control over it, which is what the visitor needs anyway.
+ *
+ * The cover is drawn here, over the video, not left to the `poster` attribute:
+ * Safari drops its poster the moment play() is called, refused or not, and shows
+ * the first frame instead — which for a clip that fades in is a black box.
  *
  * Deliberately not muted-to-force-it. A silent autoplay always succeeds, so it
  * would look like the better default, but these clips are graded and mixed —
@@ -47,9 +51,13 @@ export function ClipStage({
   const [playing, setPlaying] = useState(false);
   // Whether the clip has ever run. Both states are set from the element's own
   // events rather than from the attempt below, which is what lets one flag cover
-  // every reason the clip might be sitting on its poster — autoplay refused,
-  // reduced motion honoured, or the visitor having paused it themselves.
+  // every reason the clip might be sitting on its cover — autoplay refused, or
+  // reduced motion honoured. From `playing`, never `play`: Safari fires `play`
+  // and then `pause` for an autoplay it refuses, so `play` proves nothing.
   const [started, setStarted] = useState(false);
+  // Pressed, but no frame yet. iOS ignores `preload`, so on a phone the first
+  // press can wait on the network, and the cover would look dead meanwhile.
+  const [cueing, setCueing] = useState(false);
   // The stored dimensions shape the gate before the file has said anything, so
   // nothing jumps on load — but a clip uploaded before width/height were stored
   // carries 0×0 and is shaped by FRAME_FALLBACK_RATIO's guess, which mattes a
@@ -74,10 +82,15 @@ export function ClipStage({
     // and keeps that rule whole.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    // Nothing to do on refusal: the poster and the play control are already
+    // Nothing to do on refusal: the cover and the play control are already
     // what the visitor is looking at, because `started` is still false.
     element.play().catch(() => {});
   }, []);
+
+  function start() {
+    setCueing(true);
+    videoRef.current?.play().catch(() => setCueing(false));
+  }
 
   // Arriving with #theater opens straight into theater mode: the home page's
   // phone cards link that way, because a clip at a phone's column width is a
@@ -204,7 +217,9 @@ export function ClipStage({
             src={clip.videoUrl}
             poster={clip.posterImageUrl}
             title={clip.title}
-            controls
+            // Withheld while the cover is up, which would hide them anyway but
+            // leave them in the tab order. The cover is the one control until then.
+            controls={started}
             // The clip is meant to start on its own, so its first seconds are
             // wanted immediately — `metadata` would leave the gate empty while
             // the opening play() waits on data that was never asked for.
@@ -219,7 +234,7 @@ export function ClipStage({
             // Both states come from the element rather than from the click that
             // caused them, so the native controls and a clip reaching its end move
             // the spool too.
-            onPlay={() => {
+            onPlaying={() => {
               setPlaying(true);
               setStarted(true);
             }}
@@ -233,13 +248,24 @@ export function ClipStage({
           {!started ? (
             <button
               type="button"
-              onClick={() => videoRef.current?.play().catch(() => {})}
-              // Sits clear of the native control bar along the bottom, so the one
-              // that starts the clip is not covering the one that scrubs it.
-              className="absolute inset-x-0 top-0 bottom-12 flex items-center justify-center"
+              onClick={start}
+              className="absolute inset-0 flex items-center justify-center bg-black"
               aria-label={`Play ${clip.title}`}
             >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-gold/70 bg-ink/60 pl-1 text-xl text-gold transition hover:bg-ink/80">
+              {clip.posterImageUrl ? (
+                // Plain <img>: video assets are served straight from R2 — see
+                // SpritePreview. Contained, as the video is: a cover need not
+                // share its clip's shape, and cropping one cuts into its title.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={clip.posterImageUrl}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-contain"
+                />
+              ) : null}
+              <span
+                className={`relative flex h-16 w-16 items-center justify-center rounded-full border border-gold/70 bg-ink/60 pl-1 text-xl text-gold transition hover:bg-ink/80 ${cueing ? 'opacity-60 motion-safe:animate-pulse' : ''}`}
+              >
                 ▶
               </span>
             </button>
